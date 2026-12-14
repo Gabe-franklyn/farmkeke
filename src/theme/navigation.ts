@@ -15,13 +15,20 @@ export const APPLE_EASE = Easing.bezier(0.32, 0.72, 0, 1);
 /** The same curve for Reanimated (worklet-safe), for in-screen motion. */
 export const APPLE_EASE_UI = ReanimatedEasing.bezier(0.32, 0.72, 0, 1);
 
-/** Durations (ms) for screen changes. Opening a little slower than closing, like iOS. */
+/**
+ * Durations (ms) for screen changes. Opening a little slower than closing,
+ * like iOS. The push itself uses UIKit's spring (screenMotion.tsx); these are
+ * for the scale, lift, sheet and fade transitions. Tightened in Dec 2026 so
+ * screens arrive swiftly rather than drifting in.
+ */
 export const transition = {
   open: 300,
   close: 240,
-  scaleOpen: 280,
-  scaleClose: 220,
-  fade: 180,
+  scaleOpen: 250,
+  scaleClose: 200,
+  liftOpen: 230,
+  liftClose: 190,
+  fade: 160,
 } as const;
 
 /**

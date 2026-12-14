@@ -8,8 +8,8 @@
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import { StatusBar } from "expo-status-bar";
-import { useEffect, useState, type ReactNode } from "react";
+import { StatusBar, setStatusBarStyle } from "expo-status-bar";
+import { useEffect, type ReactNode } from "react";
 import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import Animated, {
   Easing,
@@ -17,10 +17,12 @@ import Animated, {
   ReduceMotion,
   interpolate,
   runOnJS,
+  scrollTo,
   useAnimatedReaction,
   useAnimatedRef,
   useAnimatedScrollHandler,
   useAnimatedStyle,
+  useDerivedValue,
   useSharedValue,
   withDelay,
   withRepeat,
@@ -33,6 +35,7 @@ import { ArrowRight, Bike, Check, ChevronLeft, Leaf, ShieldCheck, Shop, Verified
 import { Reveal } from "@/components/motion/reveal";
 import { ForestBackdrop, Glass } from "@/components/premium";
 import { Button, Text, Wordmark } from "@/components/ui";
+import { APPLE_EASE_UI } from "@/theme/navigation";
 import { colors } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
 // The photos, with their blurhash placeholders; they're decoded at launch (src/lib/preloadImages.ts)
@@ -45,29 +48,51 @@ export default function Welcome() {
   const insets = useSafeAreaInsets();
   const scroller = useAnimatedRef<Animated.ScrollView>();
   const scrollX = useSharedValue(0);
-  const [index, setIndex] = useState(0);
+  // Next/Back: the page position the buttons animate, and whether that's running
+  const pageX = useSharedValue(0);
+  const driving = useSharedValue(false);
 
-  const onScroll = useAnimatedScrollHandler((e) => {
-    scrollX.value = e.contentOffset.x;
+  const onScroll = useAnimatedScrollHandler({
+    onScroll: (e) => {
+      scrollX.value = e.contentOffset.x;
+    },
+    // A finger on the screen takes over from a button's slide at once
+    onBeginDrag: () => {
+      driving.value = false;
+    },
   });
+  // The status bar follows the slide without re-rendering the screen: setting
+  // state here redrew every slide mid-swipe and dropped frames (Dec 2026)
   useAnimatedReaction(
     () => Math.round(scrollX.value / Math.max(width, 1)),
     (now, before) => {
-      if (now !== before) runOnJS(setIndex)(now);
+      if (now !== before) runOnJS(setStatusBarStyle)(now === 1 ? "dark" : "light", true);
     },
   );
+  // Next/Back slide the pages on the UI thread with the app's Apple curve
+  // (the scroll view's own animated scrollTo can't be timed, and felt slow)
+  useDerivedValue(() => {
+    if (driving.value) scrollTo(scroller, pageX.value, 0, false);
+  });
 
-  const goTo = (i: number) => scroller.current?.scrollTo({ x: i * width, animated: true });
+  const goTo = (i: number) => {
+    pageX.value = scrollX.value;
+    driving.value = true;
+    pageX.value = withTiming(i * width, { duration: 360, easing: APPLE_EASE_UI, reduceMotion: ReduceMotion.System }, (done) => {
+      if (done) driving.value = false;
+    });
+  };
   const finish = () => router.replace("/get-started");
   const slide = { width, height, paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, 16) + 22 };
 
   return (
     <View style={styles.screen}>
-      <StatusBar style={index === 1 ? "dark" : "light"} />
+      <StatusBar style="light" />
       <Animated.ScrollView
         ref={scroller}
         horizontal
         pagingEnabled
+        decelerationRate="fast"
         bounces={false}
         showsHorizontalScrollIndicator={false}
         onScroll={onScroll}

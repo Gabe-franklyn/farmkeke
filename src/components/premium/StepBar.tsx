@@ -3,7 +3,8 @@
 // opens, so moving to the next step reads as the bar growing.
 import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
-import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
+import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
+import { APPLE_EASE_UI } from "@/theme/navigation";
 import { colors } from "@/theme/tokens";
 
 type Props = {
@@ -31,7 +32,8 @@ export function StepBar({ total, current, progress = 0.5, tone = "light" }: Prop
 function Segment({ fill, animate, dark }: { fill: number; animate: boolean; dark: boolean }) {
   const width = useSharedValue(animate ? 0 : fill);
   useEffect(() => {
-    width.value = withDelay(120, withTiming(fill, { duration: 600, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System }));
+    // Quick and on the app's curve, so the bar keeps pace with the screen sliding in (Dec 2026)
+    width.value = withDelay(60, withTiming(fill, { duration: 380, easing: APPLE_EASE_UI, reduceMotion: ReduceMotion.System }));
   }, [fill, width]);
   const style = useAnimatedStyle(() => ({ width: `${width.value * 100}%` }));
   return (

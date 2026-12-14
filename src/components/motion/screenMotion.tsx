@@ -11,11 +11,13 @@
 //   farm, all farms, a category, an order.
 // - "lift": the screen rises a few points while fading in. Settings, help,
 //   legal, support, messages, alerts.
-// One curve (APPLE_EASE) and 220-300 ms throughout. With the phone's "reduce
-// motion" setting on, every screen simply cross-fades.
+// The push uses UIKit's own spring; scale and lift use one curve (APPLE_EASE)
+// at 190-250 ms. Screens underneath are frozen while hidden, so nothing
+// competes with the animation. With the phone's "reduce motion" setting on,
+// every screen simply cross-fades.
 import { useState, type ReactNode } from "react";
 import { Animated, Platform } from "react-native";
-import { CardStyleInterpolators, type StackCardStyleInterpolator, type StackNavigationOptions } from "expo-router/js-stack";
+import { CardStyleInterpolators, TransitionSpecs, type StackCardStyleInterpolator, type StackNavigationOptions } from "expo-router/js-stack";
 import { APPLE_EASE, transition } from "@/theme/navigation";
 import { colors } from "@/theme/tokens";
 
@@ -74,12 +76,18 @@ const forLift: StackCardStyleInterpolator = ({ current: { progress }, layouts: {
 /** Sign-in rises from the bottom over the screen you were on; swipe down to close on iPhone. */
 const forSheet: StackCardStyleInterpolator = CardStyleInterpolators.forVerticalIOS;
 
-const base: StackNavigationOptions = { headerShown: false, cardStyle: { backgroundColor: colors.white } };
+// freezeOnBlur (Dec 2026): screens underneath stop re-rendering while hidden
+// (data still arrives; they catch up when shown again), so a screen sliding in
+// never competes with work on the screens behind it, the usual cause of a
+// stutter on the first frames of a transition.
+const base: StackNavigationOptions = { headerShown: false, cardStyle: { backgroundColor: colors.white }, freezeOnBlur: true };
 
 const TRANSITIONS: Record<ScreenMotion, StackNavigationOptions> = {
   push: {
     cardStyleInterpolator: CardStyleInterpolators.forHorizontalIOS,
-    transitionSpec: { open: timing(transition.open), close: timing(transition.close) },
+    // UIKit's own push spring (critically damped, no bounce): a quick start
+    // that settles naturally, exactly how an iPhone slides a screen in
+    transitionSpec: { open: TransitionSpecs.TransitionIOSSpec, close: TransitionSpecs.TransitionIOSSpec },
     gestureDirection: "horizontal",
     cardOverlayEnabled: true,
   },
@@ -91,7 +99,7 @@ const TRANSITIONS: Record<ScreenMotion, StackNavigationOptions> = {
   },
   lift: {
     cardStyleInterpolator: forLift,
-    transitionSpec: { open: timing(transition.open - 40), close: timing(transition.close - 40) },
+    transitionSpec: { open: timing(transition.liftOpen), close: timing(transition.liftClose) },
     gestureDirection: "horizontal",
     cardOverlayEnabled: false,
   },
