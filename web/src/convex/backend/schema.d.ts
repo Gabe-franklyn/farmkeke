@@ -814,6 +814,7 @@ declare const _default: import("convex/server").SchemaDefinition<{
         decisionNote?: string | undefined;
         invitePending?: boolean | undefined;
         lastSignInAt?: number | undefined;
+        alertEmails?: boolean | undefined;
         name: string;
         email: string;
         userId: import("convex/values").GenericId<"users">;
@@ -836,7 +837,8 @@ declare const _default: import("convex/server").SchemaDefinition<{
         decisionNote: import("convex/values").VString<string | undefined, "optional">;
         invitePending: import("convex/values").VBoolean<boolean | undefined, "optional">;
         lastSignInAt: import("convex/values").VFloat64<number | undefined, "optional">;
-    }, "required", "phone" | "name" | "email" | "note" | "userId" | "status" | "decidedAt" | "jobTitle" | "roleId" | "appliedAt" | "emailConfirmedAt" | "decidedBy" | "decisionNote" | "invitePending" | "lastSignInAt">, {
+        alertEmails: import("convex/values").VBoolean<boolean | undefined, "optional">;
+    }, "required", "phone" | "name" | "email" | "note" | "userId" | "status" | "decidedAt" | "jobTitle" | "roleId" | "appliedAt" | "emailConfirmedAt" | "decidedBy" | "decisionNote" | "invitePending" | "lastSignInAt" | "alertEmails">, {
         by_userId: ["userId", "_creationTime"];
         by_email: ["email", "_creationTime"];
         by_status: ["status", "_creationTime"];
@@ -1869,12 +1871,14 @@ declare const _default: import("convex/server").SchemaDefinition<{
         by_userId: ["userId", "_creationTime"];
     }, {}, {}>;
     notificationThrottles: import("convex/server").TableDefinition<import("convex/values").VObject<{
+        followUpAt?: number | undefined;
         key: string;
         lastAt: number;
     }, {
         key: import("convex/values").VString<string, "required">;
         lastAt: import("convex/values").VFloat64<number, "required">;
-    }, "required", "key" | "lastAt">, {
+        followUpAt: import("convex/values").VFloat64<number | undefined, "optional">;
+    }, "required", "key" | "lastAt" | "followUpAt">, {
         by_key: ["key", "_creationTime"];
         by_lastAt: ["lastAt", "_creationTime"];
     }, {}, {}>;

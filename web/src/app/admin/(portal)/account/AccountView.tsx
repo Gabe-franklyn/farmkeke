@@ -1,6 +1,7 @@
 "use client";
 
-// The signed-in staff member: role, what it allows, session, password.
+// The signed-in staff member: role, what it allows, session, password, and
+// which critical alerts come by email (convex/admin/alertEmails.ts).
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useAction, useMutation, useQuery } from "convex/react";
 import { useRouter } from "next/navigation";
@@ -10,6 +11,7 @@ import { adminError } from "@/components/admin/errors";
 import { adminRoutes } from "@/components/admin/routes";
 import { Facts, Notice, PageHeader, Panel } from "@/components/admin/ui";
 import { Button } from "@/components/ui/Button";
+import { Switch } from "@/components/ui/Switch";
 import { admin } from "@/convex/admin";
 import { api } from "@/convex/api";
 import { initials } from "@/lib/format";
@@ -32,6 +34,7 @@ export function AccountView() {
       <div className="grid grid-cols-[1fr_1fr] gap-6 m:grid-cols-1">
         <div className="flex flex-col gap-6">
           <PhotoPanel />
+          <AlertEmailsPanel />
           <Panel title="Details">
             <Facts
               items={[
@@ -91,6 +94,71 @@ export function AccountView() {
         </Panel>
       </div>
     </>
+  );
+}
+
+/** Critical alerts by email: on/off, which ones this role gets, and a test email. */
+function AlertEmailsPanel() {
+  const mine = useQuery(admin.alertEmails.mine, {});
+  const set = useMutation(admin.alertEmails.set);
+  const sendTest = useMutation(admin.alertEmails.sendTest);
+  const [note, setNote] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  if (mine === undefined) return null;
+  return (
+    <Panel
+      title="Email alerts"
+      description={`Urgent alerts for your role (${mine.role}) are emailed to ${mine.email}, so you hear about them even when the portal isn't open. They're always in Alerts too.`}
+    >
+      <div className="flex flex-col gap-4">
+        <Switch
+          checked={mine.on}
+          label="Email me urgent alerts"
+          onChange={async (on) => {
+            setNote(null);
+            try {
+              await set({ on });
+            } catch (e) {
+              setNote({ tone: "err", text: adminError(e) });
+            }
+          }}
+        />
+        {mine.alerts.length > 0 ? (
+          <div>
+            <p className="sm m-0 mb-2">{mine.on ? "You'll get an email for:" : "With emails on, you'd get one for:"}</p>
+            <ul className="m-0 flex list-disc flex-col gap-1 pl-5 text-sm leading-5 text-ink-2">
+              {mine.alerts.map((a) => (
+                <li key={a}>{a}</li>
+              ))}
+            </ul>
+            <p className="sm mt-3 mb-0">At most one email per kind of alert every 15 minutes. Anything more in that time comes together in one follow-up email.</p>
+          </div>
+        ) : (
+          <p className="sm m-0">Your role doesn&apos;t handle any urgent alerts yet.</p>
+        )}
+        {note ? <Notice tone={note.tone}>{note.text}</Notice> : null}
+        <div>
+          <Button
+            variant="ghost"
+            loading={busy}
+            onClick={async () => {
+              setBusy(true);
+              setNote(null);
+              try {
+                const r = await sendTest({});
+                setNote({ tone: "ok", text: `We sent a test alert to ${r.email}. If it isn't there in a few minutes, check spam.` });
+              } catch (e) {
+                setNote({ tone: "err", text: adminError(e) });
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            Send me a test alert
+          </Button>
+        </div>
+      </div>
+    </Panel>
   );
 }
 

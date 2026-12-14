@@ -88,6 +88,7 @@ export declare const memberByEmail: import("convex/server").RegisteredQuery<"int
     decisionNote?: string | undefined;
     invitePending?: boolean | undefined;
     lastSignInAt?: number | undefined;
+    alertEmails?: boolean | undefined;
     name: string;
     email: string;
     userId: import("convex/values").GenericId<"users">;

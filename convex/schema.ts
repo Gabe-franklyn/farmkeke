@@ -689,6 +689,8 @@ export default defineSchema({
     // their password from an emailed link.
     invitePending: v.optional(v.boolean()),
     lastSignInAt: v.optional(v.number()),
+    // Critical alerts by email (lib/staffAlerts.ts): on unless this is false
+    alertEmails: v.optional(v.boolean()),
   })
     .index("by_userId", ["userId"])
     .index("by_email", ["email"])
@@ -1318,6 +1320,8 @@ export default defineSchema({
   notificationThrottles: defineTable({
     key: v.string(),
     lastAt: v.number(),
+    // Staff alert emails: a follow-up summing up what came in since lastAt is scheduled
+    followUpAt: v.optional(v.number()),
   })
     .index("by_key", ["key"])
     .index("by_lastAt", ["lastAt"]),

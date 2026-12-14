@@ -94,6 +94,10 @@ test("an application needs the farmer's NIN and 3 farm photos before it can be s
 
   const { reference } = await farmer.mutation(api.farmerApplications.submit, { acceptTerms: true });
   expect(reference).toMatch(/^FA-/);
+  // Staff who decide applications get a critical alert (also emailed); Support doesn't
+  const alerts = await t.run(async (ctx) => (await ctx.db.query("notifications").collect()).filter((n) => n.kind === "farmer_application"));
+  expect(alerts.map((n) => n.userId)).toEqual([s.admin.id]);
+  expect(alerts[0]).toMatchObject({ side: "staff", title: `New farmer application: ${reference}`, href: `/admin/farmers/applications/${applicationId}` });
 
   // Staff who approve farmers see the whole NIN; other staff only its end
   const full = await as(t, s.admin).query(api.admin.farmerRequests.get, { applicationId });

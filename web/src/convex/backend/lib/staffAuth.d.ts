@@ -713,6 +713,7 @@ export declare const staffProviders: import("@convex-dev/auth/server").EmailConf
             decisionNote?: string | undefined;
             invitePending?: boolean | undefined;
             lastSignInAt?: number | undefined;
+            alertEmails?: boolean | undefined;
             name: string;
             email: string;
             userId: import("convex/values").GenericId<"users">;
@@ -720,7 +721,7 @@ export declare const staffProviders: import("@convex-dev/auth/server").EmailConf
             jobTitle: string;
             appliedAt: number;
         };
-        fieldPaths: ("phone" | "name" | "email" | "note" | "_creationTime" | "userId" | "status" | "decidedAt" | "jobTitle" | "roleId" | "appliedAt" | "emailConfirmedAt" | "decidedBy" | "decisionNote" | "invitePending" | "lastSignInAt") | "_id";
+        fieldPaths: ("phone" | "name" | "email" | "note" | "_creationTime" | "userId" | "status" | "decidedAt" | "jobTitle" | "roleId" | "appliedAt" | "emailConfirmedAt" | "decidedBy" | "decisionNote" | "invitePending" | "lastSignInAt" | "alertEmails") | "_id";
         indexes: {
             by_userId: ["userId", "_creationTime"];
             by_email: ["email", "_creationTime"];
@@ -1449,10 +1450,11 @@ export declare const staffProviders: import("@convex-dev/auth/server").EmailConf
         document: {
             _id: import("convex/values").GenericId<"notificationThrottles">;
             _creationTime: number;
+            followUpAt?: number | undefined;
             key: string;
             lastAt: number;
         };
-        fieldPaths: ("_creationTime" | "key" | "lastAt") | "_id";
+        fieldPaths: ("_creationTime" | "key" | "lastAt" | "followUpAt") | "_id";
         indexes: {
             by_key: ["key", "_creationTime"];
             by_lastAt: ["lastAt", "_creationTime"];

@@ -7,6 +7,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import type { Permission } from "./permissions";
 import { smsConfigured } from "./sms";
+import { ALERT_EMAIL_WINDOW_MS, criticalAlert } from "./staffAlerts";
 
 export type NotifyArgs = {
   userId: Id<"users">;
@@ -113,19 +114,52 @@ export async function staffWithPermission(ctx: QueryCtx | MutationCtx, permissio
 
 /**
  * In-app alert for Farmkeke staff (A-12 "Problem reported → admin alert"):
- * one notifications row with side "staff" for each member whose role can
- * handle problem reports. Not pushed or texted; staff read them in the portal.
+ * one notifications row with side "staff" for each member whose role has the
+ * permission. Critical alerts (lib/staffAlerts.ts) also go by email, to the
+ * same people, with the permission set there.
  */
 export async function notifyStaff(
   ctx: MutationCtx,
   n: { kind: string; title: string; body: string; href: string; orderId?: Id<"orders"> },
   permission: Permission = "disputes.manage",
 ) {
-  const staff = await staffWithPermission(ctx, permission);
+  const critical = criticalAlert(n.kind);
+  const staff = await staffWithPermission(ctx, critical?.permission ?? permission);
   for (const member of staff) {
-    await ctx.db.insert("notifications", { userId: member.userId, side: "staff", ...n });
+    const notificationId = await ctx.db.insert("notifications", { userId: member.userId, side: "staff", ...n });
+    if (critical && !critical.ownEmail && member.alertEmails !== false) await queueAlertEmail(ctx, member, notificationId, n.kind);
   }
   return staff.length;
+}
+
+/**
+ * Emails a critical alert now, or, if this person already had one of this
+ * kind in the last ALERT_EMAIL_WINDOW_MS, sums it up in one follow-up email
+ * when the window ends. So a burst of failures is two emails, not fifty.
+ */
+async function queueAlertEmail(ctx: MutationCtx, member: Doc<"staffMembers">, notificationId: Id<"notifications">, kind: string) {
+  const key = `staffmail:${member.userId}:${kind}`;
+  const row = await ctx.db
+    .query("notificationThrottles")
+    .withIndex("by_key", (q) => q.eq("key", key))
+    .unique();
+  const created = (await ctx.db.get("notifications", notificationId))!._creationTime;
+  if (row === null || created - row.lastAt >= ALERT_EMAIL_WINDOW_MS) {
+    if (row === null) await ctx.db.insert("notificationThrottles", { key, lastAt: created });
+    else await ctx.db.patch("notificationThrottles", row._id, { lastAt: created, followUpAt: undefined });
+    await ctx.scheduler.runAfter(0, internal.notifications.staffAlerts.sendOne, { notificationId, to: member.email, name: member.name });
+    return;
+  }
+  if (row.followUpAt !== undefined) return;
+  const at = row.lastAt + ALERT_EMAIL_WINDOW_MS;
+  await ctx.db.patch("notificationThrottles", row._id, { followUpAt: at });
+  await ctx.scheduler.runAt(at, internal.notifications.staffAlerts.sendFollowUp, {
+    userId: member.userId,
+    kind,
+    since: row.lastAt,
+    to: member.email,
+    name: member.name,
+  });
 }
 
 /**

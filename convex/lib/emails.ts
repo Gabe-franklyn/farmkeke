@@ -2316,6 +2316,61 @@ export function staffPasswordLinkEmail(p: { to: string; name?: string; link: str
   });
 }
 
+/** A notification href ("/admin/orders/…") as a link to the admin portal, wherever it's hosted. */
+export function adminHrefUrl(href: string): string {
+  return adminUrl(href.replace(/^\/admin(?=\/|$)/, ""));
+}
+
+const ALERT_REASON = (role: string) =>
+  `You're getting this because your Farmkeke admin role (${role}) handles these alerts. Turn alert emails off on My account in the admin portal.`;
+
+/** A critical staff alert (lib/staffAlerts.ts), as it appears in the portal's Alerts. */
+export function staffAlertEmail(p: { to: string; name?: string; role: string; label: string; title: string; body: string; href: string; at: number }): Email {
+  return compose({
+    to: p.to,
+    subject: `Farmkeke alert: ${p.title}`,
+    preheader: p.body.slice(0, 140),
+    title: p.title,
+    blocks: [
+      b.p(p.body),
+      b.rows([
+        { label: "Alert", value: p.label },
+        { label: "When", value: lagosTime(p.at, { time: true }) },
+      ]),
+      b.small("Sign in to the admin portal to deal with it. It's also in Alerts."),
+    ],
+    cta: { label: "Open in the admin portal", url: adminHrefUrl(p.href) },
+    reason: ALERT_REASON(p.role),
+  });
+}
+
+/** More alerts of one kind arrived within the 15-minute window: one email for all of them. */
+export function staffAlertDigestEmail(p: {
+  to: string;
+  name?: string;
+  role: string;
+  label: string;
+  count: number;
+  items: { title: string; body: string; at: number }[];
+  href: string;
+}): Email {
+  const shown = p.items.slice(0, 8);
+  const more = p.count - shown.length;
+  return compose({
+    to: p.to,
+    subject: `Farmkeke alert: ${p.count} more · ${p.label}`,
+    preheader: shown[0]?.title ?? p.label,
+    title: `${p.count} more: ${p.label}`,
+    blocks: [
+      b.p(hi(p.name), ` ${p.count === 1 ? "another alert" : `${p.count} more alerts`} of this kind came in since our last email.`),
+      b.rows(shown.map((i) => ({ label: lagosTime(i.at, { time: true }), value: `${i.title}. ${i.body}` }))),
+      ...(more > 0 ? [b.small(`And ${more} more. See them all in Alerts.`)] : []),
+    ],
+    cta: { label: "Open the admin portal", url: adminHrefUrl(p.href) },
+    reason: ALERT_REASON(p.role),
+  });
+}
+
 export function staffApplicationReceivedEmail(p: { to: string; name?: string; jobTitle: string }): Email {
   return compose({
     to: p.to,

@@ -59,6 +59,7 @@ import {
 import { claimSlot, markReadBatch, notify } from "../lib/notify";
 import { reportBy } from "../lib/orders";
 import { DAY, getRules, HOUR } from "../lib/settings";
+import { alertSmsFailure } from "../lib/smsAlert";
 
 /** Message emails: at most one per thread in this window. */
 export const MESSAGE_EMAIL_WINDOW_MS = 30 * 60_000;
@@ -94,6 +95,8 @@ export const logSms = internalMutation({
   handler: async (ctx, args) => {
     // Sent through Termii: waiting for its delivery report (convex/texts.ts)
     await ctx.db.insert("smsLog", { channel: "sms", ...args, ...(args.status === "sent" ? { delivery: "pending" as const } : {}) });
+    // Staff hear when Termii refuses texts (not for staff tests, which show their own result)
+    if (args.status === "failed" && args.kind !== "test") await alertSmsFailure(ctx, { to: args.to, why: args.error ?? "no reason given", stage: "send" });
   },
 });
 

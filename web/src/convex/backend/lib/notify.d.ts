@@ -39,6 +39,7 @@ export declare function staffWithPermission(ctx: QueryCtx | MutationCtx, permiss
     decisionNote?: string | undefined;
     invitePending?: boolean | undefined;
     lastSignInAt?: number | undefined;
+    alertEmails?: boolean | undefined;
     name: string;
     email: string;
     userId: import("convex/values").GenericId<"users">;
@@ -48,8 +49,9 @@ export declare function staffWithPermission(ctx: QueryCtx | MutationCtx, permiss
 }[]>;
 /**
  * In-app alert for Farmkeke staff (A-12 "Problem reported → admin alert"):
- * one notifications row with side "staff" for each member whose role can
- * handle problem reports. Not pushed or texted; staff read them in the portal.
+ * one notifications row with side "staff" for each member whose role has the
+ * permission. Critical alerts (lib/staffAlerts.ts) also go by email, to the
+ * same people, with the permission set there.
  */
 export declare function notifyStaff(ctx: MutationCtx, n: {
     kind: string;

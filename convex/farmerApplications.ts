@@ -6,7 +6,7 @@ import { applicationProblems, countDocuments, EDITABLE_STATUSES, isNin, MAX_FARM
 import { getViewer, requireAccount } from "./lib/auth";
 import { bankName } from "./lib/banks";
 import { nextCounter } from "./lib/counters";
-import { notify } from "./lib/notify";
+import { notify, notifyStaff } from "./lib/notify";
 import { normalizeNigerianPhone } from "./lib/phone";
 import { hitLimit } from "./lib/rateLimit";
 import { validateImageUpload } from "./lib/uploads";
@@ -329,6 +329,17 @@ export const submit = mutation({
       submittedAt: Date.now(),
       moreInfo: app.status === "more_info" ? app.moreInfo : undefined,
     });
+    // Staff who decide applications hear straight away (a critical alert, so also by email)
+    await notifyStaff(
+      ctx,
+      {
+        kind: "farmer_application",
+        title: app.status === "more_info" ? `Farmer application updated: ${reference}` : `New farmer application: ${reference}`,
+        body: `${app.farmName ?? "A farm"} in ${[app.lga, app.state].filter(Boolean).join(", ") || "an unknown area"}, from ${app.fullName ?? user.name ?? "an applicant"}. Decide within ${REVIEW_DAYS} working days.`,
+        href: `/admin/farmers/applications/${app._id}`,
+      },
+      "farmers.approve",
+    );
     // F-09a: "We received your application" (push, email and a text)
     await notify(ctx, {
       userId: user._id,

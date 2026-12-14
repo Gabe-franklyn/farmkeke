@@ -21,6 +21,7 @@ import {
   websiteUrl,
   type PaystackTransaction,
 } from "../lib/paystack";
+import { naira, notifyStaff } from "../lib/notify";
 import { hitLimit } from "../lib/rateLimit";
 import { ordersPaidBy, planSplit } from "../lib/split";
 import { paymentMethod } from "../schema";
@@ -390,6 +391,16 @@ export const settleCharge = internalMutation({
             amountKobo: args.amountKobo,
             status: args.status,
           });
+          await notifyStaff(
+            ctx,
+            {
+              kind: "payment_problem",
+              title: "A payment matched no order",
+              body: `Paystack took ${args.amountKobo !== undefined ? naira(args.amountKobo) : "a payment"} (reference ${args.reference}) that doesn't belong to any Farmkeke checkout. Check it in Reconciliation and refund it if needed.`,
+              href: "/admin/money/reconciliation",
+            },
+            "money.manage",
+          );
         }
       }
       return { outcome: "unmatched", checkoutStatus: null };
@@ -427,6 +438,18 @@ export const settleCharge = internalMutation({
         status: "mismatch",
         failureReason: !amountOk ? "amount_mismatch" : `checkout_${checkout?.status ?? "missing"}`,
       });
+      await notifyStaff(
+        ctx,
+        {
+          kind: "payment_problem",
+          title: "A payment couldn't be applied to its order",
+          body: !amountOk
+            ? `Paystack took ${naira(args.amountKobo ?? 0)} (reference ${args.reference}), but the checkout was for ${naira(attempt.amountKobo)}. The shopper's order wasn't marked paid. Refund it or sort it out in Reconciliation.`
+            : `The shopper paid ${naira(args.amountKobo ?? 0)} (reference ${args.reference}) after the checkout had ${checkout ? `become ${checkout.status.replace(/_/g, " ")}` : "gone"}. Refund it in Reconciliation.`,
+          href: "/admin/money/reconciliation",
+        },
+        "money.manage",
+      );
       return { outcome: "mismatch", checkoutStatus };
     }
     await ctx.db.patch("paymentAttempts", attempt._id, { ...paid, status: "success" });

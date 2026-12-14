@@ -10,7 +10,7 @@ import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalAction, internalMutation, type MutationCtx } from "../_generated/server";
 import { setLedgerStatus } from "../lib/ledgerTotals";
-import { naira, notify } from "../lib/notify";
+import { naira, notify, notifyStaff } from "../lib/notify";
 import { paymentsLive, paystack } from "../lib/paystack";
 
 /** The payout's ledger entries (one set per order, plus the fee and any debt). */
@@ -172,6 +172,16 @@ async function markPayout(ctx: MutationCtx, payout: Doc<"payouts">, status: "sen
       smsTo: farm.phone,
     });
   } else {
+    await notifyStaff(
+      ctx,
+      {
+        kind: "payout_not_sent",
+        title: `Payout to ${farm.name} failed`,
+        body: `${naira(payout.amountKobo)} to ${payout.bankName} ••${payout.accountLast4} didn't go through: ${reason ?? "no reason given"}. Check the farm's bank details or your Paystack balance, then send it again.`,
+        href: "/admin/money/payouts?show=sent",
+      },
+      "payouts.release",
+    );
     // The money stays with Farmkeke; staff send it again
     await notify(ctx, {
       userId: farm.userId,

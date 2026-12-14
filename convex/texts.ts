@@ -7,6 +7,7 @@ import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { internalMutation } from "./_generated/server";
 import { normalizeNigerianPhone } from "./lib/phone";
+import { alertSmsFailure } from "./lib/smsAlert";
 import { deliveryOf } from "./lib/sms";
 
 // Reports without a matching message ID fall back to the newest text to the
@@ -42,6 +43,9 @@ export const recordDelivery = internalMutation({
       deliveryStatus: args.status.slice(0, 120),
       deliveryAt: Date.now(),
     });
+    if (delivery === "failed" && row.delivery !== "failed" && row.kind !== "test") {
+      await alertSmsFailure(ctx, { to: row.to, why: args.status.slice(0, 120), stage: "delivery" });
+    }
     return { matched: true };
   },
 });

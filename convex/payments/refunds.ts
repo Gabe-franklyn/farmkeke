@@ -7,7 +7,7 @@ import type { Doc } from "../_generated/dataModel";
 import { internalAction, internalMutation, query, type MutationCtx } from "../_generated/server";
 import { getViewer } from "../lib/auth";
 import { setLedgerStatus } from "../lib/ledgerTotals";
-import { naira, notifyConsumer } from "../lib/notify";
+import { naira, notifyConsumer, notifyStaff } from "../lib/notify";
 import { paymentsLive, paystack } from "../lib/paystack";
 
 /** M-72 / W-56 / F-48: refunds on one order. Owner, the farm, or staff. */
@@ -128,6 +128,20 @@ async function settle(ctx: MutationCtx, refund: Doc<"refunds">, status: "process
     .withIndex("by_refundId", (q) => q.eq("refundId", refund._id))
     .take(5);
   for (const e of entries) await setLedgerStatus(ctx, e, status === "processed" ? "done" : "failed");
+  if (status === "failed") {
+    const order = await ctx.db.get("orders", refund.orderId);
+    await notifyStaff(
+      ctx,
+      {
+        kind: "refund_failed",
+        title: `Refund failed${order ? ` for order ${order.number}` : ""}`,
+        body: `Paystack couldn't refund ${naira(refund.amountKobo)}: ${reason ?? "no reason given"}. The shopper hasn't got their money back. Send it again from Refunds.`,
+        href: "/admin/money/refunds",
+        orderId: refund.orderId,
+      },
+      "money.manage",
+    );
+  }
   if (status === "processed") {
     const order = await ctx.db.get("orders", refund.orderId);
     if (order !== null) {

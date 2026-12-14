@@ -482,6 +482,33 @@ export declare function staffPasswordLinkEmail(p: {
     invite: boolean;
     minutes: number;
 }): Email;
+/** A notification href ("/admin/orders/…") as a link to the admin portal, wherever it's hosted. */
+export declare function adminHrefUrl(href: string): string;
+/** A critical staff alert (lib/staffAlerts.ts), as it appears in the portal's Alerts. */
+export declare function staffAlertEmail(p: {
+    to: string;
+    name?: string;
+    role: string;
+    label: string;
+    title: string;
+    body: string;
+    href: string;
+    at: number;
+}): Email;
+/** More alerts of one kind arrived within the 15-minute window: one email for all of them. */
+export declare function staffAlertDigestEmail(p: {
+    to: string;
+    name?: string;
+    role: string;
+    label: string;
+    count: number;
+    items: {
+        title: string;
+        body: string;
+        at: number;
+    }[];
+    href: string;
+}): Email;
 export declare function staffApplicationReceivedEmail(p: {
     to: string;
     name?: string;
