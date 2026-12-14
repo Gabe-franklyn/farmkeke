@@ -62,6 +62,25 @@
   --color-err: #b83232;
   --color-err-bg: #fbecec;
   --color-grey-bg: #f1f2ee;
+  /* Plain text links */
+  --color-link: #1e3b16;
+
+  /* Admin Portal: its page background, the dashboard's tinted tiles and the
+     gauge (light values; dark ones under html[data-admin-dark] below) */
+  --color-portal: #f1f3ed;
+  --color-tone-green-bg: #e7f2d3;
+  --color-tone-amber-bg: #fdf0d9;
+  --color-tone-amber: #8a5a0b;
+  --color-tone-red-bg: #fbe5e5;
+  --color-tone-red: #b83232;
+  --color-tone-blue-bg: #e3eefb;
+  --color-tone-blue: #1d5fa8;
+  --color-tone-violet-bg: #eee8f8;
+  --color-tone-violet: #5b3b9a;
+  --color-tone-teal-bg: #e6f1ef;
+  --color-tone-teal: #1f6b5c;
+  --color-gauge-track: #e6ebdd;
+  --color-gauge: #1e3b16;
 
   --radius-sm: 10px;
   --radius-md: 12px;
@@ -75,6 +94,115 @@
   --duration-fast: 150ms;
   --duration-base: 250ms;
   --duration-slow: 350ms;
+}
+
+/*
+ * Admin Portal dark mode (Dec 2026). The server sets data-admin-dark on <html>
+ * for staff who chose Dark, and a tiny script sets it before the first paint
+ * for "System" on a device in dark mode (lib/adminTheme.ts, app/layout.tsx).
+ * Only Admin Portal pages ever get it; the public site is always light.
+ * Everything built on the colour tokens follows these values.
+ */
+html[data-admin-dark] {
+  color-scheme: dark;
+
+  --color-forest-hover: #2a4f1f;
+  --color-forest-ink: #d7ebb0;
+  --color-lime-hover: #b9e06c;
+  --color-lime-soft: #2a3a17;
+  --color-tint: #1b2514;
+
+  --color-canvas: #0e130c;
+  --color-surface: #161c14;
+  --color-soft: #1c2319;
+  --color-sunk: #11160f;
+  --color-tabs: #20281d;
+  --color-portal: #0e130c;
+
+  --color-ink: #edf1e8;
+  --color-ink-2: #dde3d6;
+  --color-ink-3: #cdd4c5;
+  --color-muted: #aab2a2;
+  --color-muted-2: #9ca494;
+  --color-subtle: #9ca494;
+  --color-faint: #858d7e;
+
+  --color-line: #283124;
+  --color-line-2: #2f3a2b;
+  --color-line-3: #3a4635;
+  --color-line-soft: #1f271c;
+  --color-field: #2c3628;
+  --color-radio: #66725f;
+
+  --color-success: #4cc062;
+  --color-error: #f06b6b;
+  --color-pending: #f0b14e;
+  --color-ok: #6fd389;
+  --color-ok-bg: #15301b;
+  --color-held-bg: #1d2a18;
+  --color-pend: #f2bf6b;
+  --color-pend-bg: #33260e;
+  --color-err: #f48a8a;
+  --color-err-bg: #3b1a1a;
+  --color-grey-bg: #20271d;
+
+  --color-tone-green-bg: #22331a;
+  --color-tone-amber-bg: #33260e;
+  --color-tone-amber: #f2bf6b;
+  --color-tone-red-bg: #3b1a1a;
+  --color-tone-red: #f48a8a;
+  --color-tone-blue-bg: #14263b;
+  --color-tone-blue: #8ab8f0;
+  --color-tone-violet-bg: #261d38;
+  --color-tone-violet: #baa4ee;
+  --color-tone-teal-bg: #11302b;
+  --color-tone-teal: #7fd1bf;
+  --color-gauge-track: #2a3326;
+  --color-gauge: #a9d654;
+  --color-link: #cfe8a0;
+}
+/* Forest green text would vanish on a dark page: it turns light green, except
+   on lime, where the dark green stays (lime badges and buttons) */
+html[data-admin-dark] .text-forest {
+  color: var(--color-on-forest-lime);
+}
+html[data-admin-dark] :is(.bg-lime, .btn.lime) .text-forest,
+html[data-admin-dark] .bg-lime.text-forest,
+html[data-admin-dark] .btn.lime {
+  color: var(--color-forest);
+}
+/* Plain white boxes become surfaces (see-through whites on dark cards stay) */
+html[data-admin-dark] .bg-white {
+  background-color: var(--color-surface);
+}
+/* The portal sign-in screens' morning-haze background, at night */
+html[data-admin-dark] .admin-auth {
+  background: linear-gradient(180deg, #13200f 0%, #0f170c 45%, #0e130c 100%);
+}
+html[data-admin-dark] .admin-auth > [aria-hidden] {
+  opacity: 0.08;
+}
+html[data-admin-dark] .admin-auth-card {
+  background: linear-gradient(180deg, rgba(42, 58, 23, 0.85) 0%, var(--color-surface) 32%, var(--color-surface) 100%);
+  box-shadow:
+    0 30px 80px rgba(0, 0, 0, 0.45),
+    inset 0 0 0 1px var(--color-line-2);
+}
+html[data-admin-dark] .admin-auth .fin {
+  background: var(--color-soft);
+}
+html[data-admin-dark] .admin-auth .fin:focus-visible {
+  background: var(--color-surface);
+}
+/* The wordmark: its light version on dark (AdaptiveWordmark) */
+.wordmark-on-dark {
+  display: none;
+}
+html[data-admin-dark] .wordmark-on-light {
+  display: none;
+}
+html[data-admin-dark] .wordmark-on-dark {
+  display: inline-block;
 }
 
 @layer base {
@@ -105,7 +233,7 @@
     -webkit-tap-highlight-color: transparent;
   }
   a {
-    color: var(--color-forest);
+    color: var(--color-link);
     text-decoration: none;
   }
   a:hover {

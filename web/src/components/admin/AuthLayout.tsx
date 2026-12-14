@@ -4,7 +4,7 @@
 // sign in, the emailed code, apply, forgot password, set password and the
 // portal's "can't continue" states.
 import type { ReactNode } from "react";
-import { Wordmark } from "@/components/brand/Wordmark";
+import { AdaptiveWordmark } from "@/components/brand/Wordmark";
 
 export function AdminAuthCard({
   children,
@@ -36,8 +36,8 @@ export function AdminAuthCard({
 
       <header className="relative z-10 flex h-[72px] items-center justify-between gap-4 px-10 m:px-5">
         <span className="flex items-center gap-2.5">
-          <Wordmark height={20} priority />
-          <span className="rounded-full bg-white/70 px-2.5 py-1 text-[11px] font-bold tracking-[0.04em] text-forest uppercase shadow-[inset_0_0_0_1px_rgba(30,59,22,0.12)]">
+          <AdaptiveWordmark height={20} priority />
+          <span className="rounded-full bg-surface/70 px-2.5 py-1 text-[11px] font-bold tracking-[0.04em] text-forest uppercase shadow-[inset_0_0_0_1px_rgba(30,59,22,0.12)]">
             Admin portal
           </span>
         </span>
@@ -45,7 +45,7 @@ export function AdminAuthCard({
       </header>
 
       <main id="main" tabIndex={-1} className="relative z-10 mx-auto px-5 pt-[min(9vh,88px)] pb-16 outline-none m:pt-6" style={{ maxWidth: width + 40 }}>
-        <section className="rounded-[28px] bg-[linear-gradient(180deg,rgba(228,242,199,0.75)_0%,rgba(255,255,255,0.88)_32%,rgba(255,255,255,0.94)_100%)] px-9 pt-9 pb-8 shadow-[0_30px_80px_rgba(30,59,22,0.14),inset_0_0_0_1px_rgba(255,255,255,0.9)] backdrop-blur-xl m:px-5 m:pt-7 m:pb-6">
+        <section className="admin-auth-card rounded-[28px] bg-[linear-gradient(180deg,rgba(228,242,199,0.75)_0%,rgba(255,255,255,0.88)_32%,rgba(255,255,255,0.94)_100%)] px-9 pt-9 pb-8 shadow-[0_30px_80px_rgba(30,59,22,0.14),inset_0_0_0_1px_rgba(255,255,255,0.9)] backdrop-blur-xl m:px-5 m:pt-7 m:pb-6">
           {icon ? (
             <div className="mb-5 flex justify-center">
               <span className="flex size-14 items-center justify-center rounded-2xl bg-white text-forest shadow-[0_10px_24px_rgba(30,59,22,0.12),inset_0_0_0_1px_rgba(30,59,22,0.06)] [&_svg]:size-6">

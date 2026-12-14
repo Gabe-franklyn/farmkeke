@@ -23,6 +23,20 @@ export function Wordmark({ height = 24, priority = false, tone = "dark" }: { hei
   );
 }
 
+/**
+ * For the Admin Portal, which has a dark mode: the dark-text wordmark on
+ * light pages and the light one on dark (globals.css shows one of the two).
+ */
+export function AdaptiveWordmark({ height = 24, priority = false }: { height?: number; priority?: boolean }) {
+  const size = { width: Math.round(height * RATIO), height, style: { height, width: "auto" } };
+  return (
+    <>
+      <Image src="/brand/wordmark.png" alt="Farmkeke" priority={priority} className="wordmark-on-light" {...size} />
+      <Image src="/brand/wordmark-light.png" alt="Farmkeke" className="wordmark-on-dark" {...size} />
+    </>
+  );
+}
+
 /** Wordmark linking home, as in every header. */
 export function HomeLogo({ height = 24, href = routes.home, tone = "dark" }: { height?: number; href?: string; tone?: Tone }) {
   return (

@@ -66,12 +66,12 @@ export function DashboardView() {
   const canDash = me.can("dashboard.view");
 
   const queues = [
-    me.can("farmers.view") && { href: adminRoutes.applications, count: farmerApps?.submitted, label: "Farmer applications", note: "Waiting for a decision", icon: Tractor, tone: "bg-[#E7F2D3] text-forest" },
-    me.can("listings.view") && { href: adminRoutes.review, count: review, label: "Products to review", note: "New and edited listings", icon: ClipboardCheck, tone: "bg-[#FDF0D9] text-[#8A5A0B]" },
-    me.can("disputes.view") && { href: adminRoutes.disputes, count: disputes, label: "Problem reports", note: "Open and unresolved", icon: MessageSquareWarning, tone: "bg-[#FBE5E5] text-[#B83232]" },
-    me.can("support.view") && { href: adminRoutes.support, count: support, label: "Support messages", note: "Waiting for a reply", icon: Headphones, tone: "bg-[#E3EEFB] text-[#1D5FA8]" },
-    me.can("riders.view") && { href: adminRoutes.riders, count: riders, label: "Rider sign-ups", note: "Waiting for review", icon: Bike, tone: "bg-[#EEE8F8] text-[#5B3B9A]" },
-    me.can("staff.view") && { href: adminRoutes.staff, count: pending, label: "Staff applications", note: "Waiting for the Founder", icon: UserCog, tone: "bg-[#E6F1EF] text-[#1F6B5C]" },
+    me.can("farmers.view") && { href: adminRoutes.applications, count: farmerApps?.submitted, label: "Farmer applications", note: "Waiting for a decision", icon: Tractor, tone: "bg-tone-green-bg text-forest" },
+    me.can("listings.view") && { href: adminRoutes.review, count: review, label: "Products to review", note: "New and edited listings", icon: ClipboardCheck, tone: "bg-tone-amber-bg text-tone-amber" },
+    me.can("disputes.view") && { href: adminRoutes.disputes, count: disputes, label: "Problem reports", note: "Open and unresolved", icon: MessageSquareWarning, tone: "bg-tone-red-bg text-tone-red" },
+    me.can("support.view") && { href: adminRoutes.support, count: support, label: "Support messages", note: "Waiting for a reply", icon: Headphones, tone: "bg-tone-blue-bg text-tone-blue" },
+    me.can("riders.view") && { href: adminRoutes.riders, count: riders, label: "Rider sign-ups", note: "Waiting for review", icon: Bike, tone: "bg-tone-violet-bg text-tone-violet" },
+    me.can("staff.view") && { href: adminRoutes.staff, count: pending, label: "Staff applications", note: "Waiting for the Founder", icon: UserCog, tone: "bg-tone-teal-bg text-tone-teal" },
   ].filter(Boolean) as { href: string; count: number | undefined; label: string; note: string; icon: LucideIcon; tone: string }[];
   const waiting = queues.reduce((n, q) => n + (q.count ?? 0), 0);
 
@@ -276,7 +276,7 @@ function WeekCard({ week, capped }: { week: Stats["week"]; capped: boolean }) {
           return (
             <div key={d.dayStart} className="relative flex flex-1 flex-col items-center gap-2">
               {today && !empty ? (
-                <span className="absolute -top-7 rounded-full bg-ink px-2 py-0.5 text-[10.5px] font-bold whitespace-nowrap text-white">{naira(d.salesKobo)}</span>
+                <span className="absolute -top-7 rounded-full bg-ink px-2 py-0.5 text-[10.5px] font-bold whitespace-nowrap text-surface">{naira(d.salesKobo)}</span>
               ) : null}
               <span
                 className={`w-full max-w-[44px] rounded-full ${
@@ -411,12 +411,12 @@ function MixCard({ delivery, pickup }: { delivery: number; pickup: number }) {
       <CardTitle title="Delivery or pickup" action={<span className="text-xs font-medium text-subtle">Today</span>} />
       <div className="relative mx-auto h-[100px] w-[180px]">
         <svg viewBox="0 0 180 100" className="h-full w-full" aria-hidden>
-          <path d={`M 20 90 A ${r} ${r} 0 0 1 160 90`} fill="none" stroke="#E6EBDD" strokeWidth="18" strokeLinecap="round" />
+          <path d={`M 20 90 A ${r} ${r} 0 0 1 160 90`} fill="none" stroke="var(--color-gauge-track)" strokeWidth="18" strokeLinecap="round" />
           {total > 0 ? (
             <path
               d={`M 20 90 A ${r} ${r} 0 0 1 160 90`}
               fill="none"
-              stroke="#1E3B16"
+              stroke="var(--color-gauge)"
               strokeWidth="18"
               strokeLinecap="round"
               strokeDasharray={`${Math.max(0.001, share) * arc} ${arc}`}
@@ -434,7 +434,7 @@ function MixCard({ delivery, pickup }: { delivery: number; pickup: number }) {
           Delivery <b className="text-ink">{delivery}</b>
         </span>
         <span className="flex items-center gap-1.5 text-muted">
-          <span aria-hidden className="size-2.5 rounded-full bg-[#E6EBDD] shadow-[inset_0_0_0_1px_#D5DBCB]" />
+          <span aria-hidden className="size-2.5 rounded-full bg-gauge-track shadow-[inset_0_0_0_1px_var(--color-line-3)]" />
           Pickup <b className="text-ink">{pickup}</b>
         </span>
       </div>
