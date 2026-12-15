@@ -1,6 +1,6 @@
 # Farmkeke store listings
 
-Copy for App Store Connect and Google Play Console, and the answers to their privacy and age forms. Written 12 December 2026 from the app, the website and the privacy policy (10 December 2026).
+Copy for App Store Connect and Google Play Console, and the answers to their privacy and age forms. Written 12 December 2026, updated 15 December for payments held until delivery from the app, the website and the privacy policy (10 December 2026).
 
 Character counts are checked against each store's limit. Paste each block as it is.
 
@@ -56,7 +56,7 @@ Fresh food straight from verified Nigerian farms, delivered or ready for pickup.
 Farmkeke connects households with verified Nigerian farmers. Buy fresh produce at fair prices, straight from the people who grow it, without market markups along the way.
 
 PAY ONLY AFTER THE FARM ACCEPTS
-Place your order and the farm confirms it can fill it. Only then do you pay, securely through Paystack. If anything is wrong with your order, report it within 24 hours and we refund you.
+Place your order and the farm confirms it can fill it. Only then do you pay, securely through Paystack. Farmkeke holds the farm's share until you confirm your order arrived in good condition. If anything is wrong, report it and we refund you.
 
 EVERY FARM IS CHECKED
 Our team reviews every farm before it can sell on Farmkeke, so you know who grows your food.
@@ -75,7 +75,7 @@ SHOPPING MADE SIMPLE
 - Read and leave reviews to help other shoppers choose good farms
 
 FOR FARMERS
-Sell your harvest to households across your area. Sign up with your phone number, then go to Account, then Sell on Farmkeke. Tell us about your farm, add your NIN, farm photos and bank account, and our team reviews your application. Once approved, you set the price for every pack you sell, manage your orders in the app, and your share goes straight to your bank. Farmkeke riders collect from your farm.
+Sell your harvest to households across your area. Sign up with your phone number, then go to Account, then Sell on Farmkeke. Tell us about your farm, add your NIN, farm photos and bank account, and our team reviews your application. Once approved, you set the price for every pack you sell, manage your orders in the app, and once the shopper confirms the order arrived, your share is paid to your bank. Farmkeke riders collect from your farm.
 
 Farmkeke is run by Farmhaul Technologies Ltd, Nigeria. Questions? support@farmkeke.com
 ```
