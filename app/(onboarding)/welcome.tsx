@@ -38,13 +38,15 @@ import { Button, Text, Wordmark } from "@/components/ui";
 import { APPLE_EASE_UI } from "@/theme/navigation";
 import { colors } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { useScreenWidth } from "@/theme/useScreenSize";
 // The photos, with their blurhash placeholders; they're decoded at launch (src/lib/preloadImages.ts)
 import { photoProps } from "@/lib/preloadImages";
 
 const SLIDES = 3;
 
 export default function Welcome() {
-  const { width, height } = useWindowDimensions();
+  const width = useScreenWidth();
+  const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const scroller = useAnimatedRef<Animated.ScrollView>();
   const scrollX = useSharedValue(0);
