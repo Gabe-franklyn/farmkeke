@@ -140,6 +140,7 @@ export const thread = query({
         number: order.number,
         status: order.status,
         fulfilment: order.fulfilment,
+        paid: order.escrow !== "none",
         summary: first ? `${first.name} ${first.quantity === 1 ? first.unitSingular : first.unitPlural} × ${first.quantity}` : "",
         itemCount: order.items.length,
         totalKobo: order.totalKobo,

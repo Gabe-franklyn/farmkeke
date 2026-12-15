@@ -81,8 +81,9 @@ async function consumerView(ctx: QueryCtx, order: Doc<"orders">, viewOnly: boole
   return {
     ...core,
     bill: await billView(ctx, order, viewOnly),
-    // The pickup code proves who you are at the point: owner's device only
-    pickupCode: viewOnly ? null : (order.pickupCode ?? null),
+    // The pickup code proves who you are at the point: owner's device only,
+    // and only once paid (there's nothing to collect before)
+    pickupCode: viewOnly || order.escrow === "none" ? null : (order.pickupCode ?? null),
     contact: viewOnly ? { name: order.contact.name.split(/\s+/)[0] ?? "", phone: null } : order.contact,
     address: viewOnly && core.address ? { ...core.address, street: null, landmark: null, note: null } : core.address,
     // Paid and on its way (or the rider beat staff to it): the shopper can say it arrived
@@ -199,7 +200,8 @@ export const placedSummary = query({
       orders: await Promise.all(
         orders.map(async (o) => ({
           ...(await orderRow(ctx, o)),
-          pickupCode: o.pickupCode ?? null,
+          // Only once paid: there's nothing to collect before
+          pickupCode: o.escrow === "none" ? null : (o.pickupCode ?? null),
           collectFrom: await collectFromView(ctx, o),
         })),
       ),

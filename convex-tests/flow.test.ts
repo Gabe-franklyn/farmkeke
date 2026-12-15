@@ -356,7 +356,10 @@ test("pickup order: accepted, billed, paid, collected and closed; admin fees; gu
   const orderId = placed.orders[0].orderId;
   await expect(guest.mutation(api.payments.checkout.markPaidTest, { checkoutId: placed.checkoutId })).rejects.toThrow(/BILL_NOT_READY/);
   const summary = await guest.query(api.orders.consumer.placedSummary, { checkoutId: placed.checkoutId });
-  expect(summary!.orders[0].pickupCode).toMatch(/^\d{4}$/);
+  // The pickup code exists from placing, but the shopper only sees it once paid
+  expect(summary!.orders[0].pickupCode).toBeNull();
+  const code = await t.run(async (ctx) => (await ctx.db.get(orderId))!.pickupCode!);
+  expect(code).toMatch(/^\d{4}$/);
 
   const farmer = as(t, s.farmerA);
   await farmer.mutation(api.orders.farmer.accept, { orderId });
@@ -369,14 +372,15 @@ test("pickup order: accepted, billed, paid, collected and closed; admin fees; gu
   expect(unpaidReady).toMatchObject({ status: "ready_for_collection", escrow: "none" });
   expect(unpaidReady.collectBy).toBeUndefined();
   expect(await farmer.query(api.orders.farmer.get, { orderId })).toMatchObject({ next: "waiting_for_payment", paymentPending: true });
-  await expect(farmer.mutation(api.orders.farmer.confirmCollection, { orderId, code: summary!.orders[0].pickupCode! })).rejects.toThrow(/NOT_PAID_YET/);
+  await expect(farmer.mutation(api.orders.farmer.confirmCollection, { orderId, code })).rejects.toThrow(/NOT_PAID_YET/);
   await expect(guest.mutation(api.orders.consumer.markCollected, { orderId })).rejects.toThrow(/NOT_PAID_YET/);
-  expect(await guest.query(api.orders.consumer.get, { orderId })).toMatchObject({ canMarkCollected: false });
+  expect(await guest.query(api.orders.consumer.get, { orderId })).toMatchObject({ canMarkCollected: false, pickupCode: null });
   await guest.mutation(api.payments.checkout.markPaidTest, { checkoutId: placed.checkoutId });
   // Paid: the shopper has 3 days, sees where to go, and is told it's ready (no text since 22 Nov 2026)
   const ready = await guest.query(api.orders.consumer.get, { orderId });
   expect(ready).toMatchObject({ status: "ready_for_collection", canMarkCollected: true, collectFrom: { farmName: "Ada Greens", address: "x", collectWithinDays: 3 } });
   expect(ready!.collectBy! - Date.now()).toBe(3 * 86_400_000);
+  expect(ready!.pickupCode).toBe(code);
   const readyNote = await t.run(async (ctx) => (await ctx.db.query("notifications").collect()).find((n) => n.kind === "ready_for_pickup")!);
   expect(readyNote.body).toContain(ready!.pickupCode!);
   expect(await farmer.query(api.orders.farmer.get, { orderId })).toMatchObject({ next: "confirm_collection" });

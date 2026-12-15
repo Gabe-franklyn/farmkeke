@@ -49,7 +49,8 @@ export function badge(status: string, fulfilment: "delivery" | "pickup", paid = 
       return { label: "On its way", tone: "pending" };
     case "at_pickup_point":
     case "ready_for_collection":
-      return { label: "Ready to collect", tone: "success" };
+      // A pickup order is ready once the farm accepts, but can't be collected until paid
+      return paid ? { label: "Ready to collect", tone: "success" } : { label: "Accepted · bill next", tone: "pending" };
     case "delivered":
       return { label: "Delivered", tone: "success" };
     case "collected":

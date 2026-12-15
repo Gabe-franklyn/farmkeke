@@ -36,8 +36,8 @@ export function timingText(o: OrderRow, now: number): string {
   return `Ordered ${dayMonth(o.placedAt)}`;
 }
 
-export const badgeFor = (o: Pick<OrderRow, "status" | "fulfilment">) =>
-  statusBadge({ stage: stageOf(o.status), fulfilment: o.fulfilment });
+export const badgeFor = (o: Pick<OrderRow, "status" | "fulfilment" | "paid">) =>
+  statusBadge({ stage: stageOf(o.status), fulfilment: o.fulfilment, paid: o.paid });
 
 /** Reached the shopper: they confirm it arrived, or report a problem. */
 export const justArrived = (o: Pick<OrderRow, "status">) => o.status === "delivered" || o.status === "collected";
