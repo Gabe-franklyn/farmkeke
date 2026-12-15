@@ -105,11 +105,11 @@
         }
       ]
     ],
-    "owner": "9inelabs",
+    "owner": "gabeweb",
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "6f52b9a3-8939-4ba6-bf6c-50fcd2dd0016"
+        "projectId": "b91e9427-4ff0-4f3e-8835-9157d744cfcc"
       }
     }
   }
