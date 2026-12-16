@@ -5,5 +5,5 @@ import { useScheme } from "@/theme/theme";
 
 export default function AuthLayout() {
   useScheme();
-  return <Stack screenOptions={{ ...stackScreenOptions, contentStyle: { backgroundColor: colors.white } }} />;
+  return <Stack screenOptions={{ ...stackScreenOptions, contentStyle: { backgroundColor: colors.canvas } }} />;
 }

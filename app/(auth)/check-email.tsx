@@ -1,18 +1,16 @@
-// M-54 Check your email.
+// M-54 Check your email (design 010): the letter over Nested arches.
 import { useAuthActions } from "@convex-dev/auth/react";
 import { router, useLocalSearchParams } from "expo-router";
-import { Mail, MailSent, Refresh } from "@/components/icons";
 import { useEffect, useState } from "react";
 import { Linking, Platform, StyleSheet, View } from "react-native";
-import { Button, Notice, ScreenHeader, StatusScreen, Text } from "@/components/ui";
+import { Link, T } from "@/components/design/primitives";
+import { StateScreen } from "@/components/design/StateScreen";
+import { DMail } from "@/components/icons/design";
 import { errorMessage } from "@/lib/errors";
-import { colors, spacing } from "@/theme/tokens";
-import { useScheme } from "@/theme/theme";
 
 const RESEND_AFTER_S = 60;
 
 export default function CheckEmail() {
-  useScheme();
   const { email = "" } = useLocalSearchParams<{ email?: string }>();
   const { signIn } = useAuthActions();
   const [secondsLeft, setSecondsLeft] = useState(RESEND_AFTER_S);
@@ -48,39 +46,36 @@ export default function CheckEmail() {
   const timer = `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, "0")}`;
 
   return (
-    <StatusScreen
-      header={<ScreenHeader title="Forgot password" />}
-      icon={MailSent}
+    <StateScreen
+      art="010"
+      icon={DMail}
+      eyebrow="Password recovery"
       title="Check your email"
-      message={`We sent a reset link to ${email}. It works for 30 minutes.`}
-      actions={
-        <>
-          <Button label="Open email app" icon={Mail} fullWidth onPress={openEmailApp} />
-          <Button label="Back to sign in" variant="ghost" fullWidth onPress={() => router.replace("/sign-in")} />
-        </>
-      }
+      message={`We sent a link to ${email}. It works for 30 minutes. Check your spam folder if it hasn’t arrived.`}
+      onBack={() => router.replace("/sign-in")}
+      action={{ label: "Open email app", onPress: openEmailApp }}
+      link={{ label: "Back to sign in", onPress: () => router.replace("/sign-in") }}
     >
-      <Text variant="caption" align="center">
-        Can't find it? Check your spam folder.
-      </Text>
       <View style={styles.resend}>
         {secondsLeft > 0 ? (
-          <View style={styles.wait} accessibilityLiveRegion="none">
-            <Refresh size={14} color={colors.inkMuted} />
-            <Text variant="label" color={colors.inkMuted}>
-              Resend link in {timer}
-            </Text>
-          </View>
+          <T size={14} weight={600} lh={19} color="secondary" align="center" accessibilityLiveRegion="none">
+            Resend link in {timer}
+          </T>
         ) : (
-          <Button label="Resend link" icon={Refresh} variant="secondary" size="small" loading={sending} onPress={() => void resend()} />
+          <Link label={sending ? "Sending…" : "Resend link"} onPress={() => void resend()} align="center" />
         )}
       </View>
-      {notice !== null && <Notice tone={notice.tone}>{notice.text}</Notice>}
-    </StatusScreen>
+      {notice !== null && (
+        <T size={14} lh={19} color={notice.tone === "error" ? "danger" : "accent"} align="center" style={styles.notice} accessibilityLiveRegion="polite">
+          {notice.text}
+        </T>
+      )}
+    </StateScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  resend: { marginTop: spacing.md, alignItems: "center" },
-  wait: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  // "Resend link in 0:57" at 630 on the frame: 42pt under the message
+  resend: { marginTop: 42, alignItems: "center" },
+  notice: { marginTop: 12 },
 });

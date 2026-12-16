@@ -1,14 +1,13 @@
-// M-53 Forgot password, as a sheet over Sign in (the "Forgot Password" design).
+// M-53 Forgot password (design 009), as a sheet over Sign in.
 import { useAuthActions } from "@convex-dev/auth/react";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
-import { Close, Mail } from "@/components/icons";
-import { BottomSheet, Button, Notice, Text, TextField } from "@/components/ui";
+import { StyleSheet, View } from "react-native";
+import { Action, Field, Link, T } from "@/components/design/primitives";
+import { DArrow, DMail } from "@/components/icons/design";
+import { BottomSheet } from "@/components/ui";
 import { errorMessage } from "@/lib/errors";
 import { isEmail } from "@/lib/session";
-import { colors, spacing } from "@/theme/tokens";
-import { fonts } from "@/theme/typography";
 import { useScheme } from "@/theme/theme";
 
 type Props = {
@@ -53,22 +52,24 @@ export function ForgotPasswordSheet({ visible, onClose, initialEmail }: Props) {
   };
 
   return (
-    <BottomSheet visible={visible} onClose={onClose} handle={false}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Close" hitSlop={10} onPress={onClose} style={styles.close}>
-        <Close size={20} color={colors.ink} strokeWidth={2} />
-        <Text variant="bodyMedium">Close</Text>
-      </Pressable>
+    <BottomSheet visible={visible} onClose={onClose} minHeight={464}>
       <View style={styles.heading}>
-        <Text variant="displaySmall" align="center" accessibilityRole="header" style={styles.title}>
-          Reset Your Password
-        </Text>
-        <Text variant="caption" align="center">
-          Enter the email on your account. We'll send a link to make a new password.
-        </Text>
+        <T size={20} weight={700} lh={26} ls={-3} accessibilityRole="header" style={styles.title}>
+          Reset your password
+        </T>
+        <Link label="Close" onPress={onClose} />
       </View>
-      {banner !== null && <Notice tone="error">{banner}</Notice>}
-      <TextField
-        label="Email Address"
+      <T size={14} lh={19} color="secondary" style={styles.copy}>
+        Enter your account email to get a reset link.
+      </T>
+      {banner !== null && (
+        <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite">
+          {banner}
+        </T>
+      )}
+      <Field
+        icon={DMail}
+        label="Email address"
         placeholder="you@example.com"
         value={email}
         onChangeText={(t) => {
@@ -84,14 +85,15 @@ export function ForgotPasswordSheet({ visible, onClose, initialEmail }: Props) {
         returnKeyType="send"
         onSubmitEditing={() => void submit()}
       />
-      <Button label="Send reset link" icon={Mail} variant="black" size="large" fullWidth loading={busy} onPress={() => void submit()} style={styles.button} />
+      <Action label="Send reset link" icon={DArrow} loading={busy} onPress={() => void submit()} style={styles.button} />
     </BottomSheet>
   );
 }
 
+// Design 009: title 28pt under the handle, copy, the field and the action 14pt apart
 const styles = StyleSheet.create({
-  close: { flexDirection: "row", alignItems: "center", alignSelf: "center", gap: spacing.xxs, minHeight: 44, marginTop: spacing.sm },
-  heading: { gap: spacing.xs, marginBottom: spacing.sm },
-  title: { fontFamily: fonts.displayBold, fontSize: 22, lineHeight: 27 },
-  button: { marginTop: spacing.sm, marginBottom: spacing.md },
+  heading: { flexDirection: "row", alignItems: "center", marginTop: 12 },
+  title: { flex: 1 },
+  copy: { marginTop: -2 },
+  button: { marginTop: 2, marginBottom: 8 },
 });

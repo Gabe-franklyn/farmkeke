@@ -1,206 +1,199 @@
-// Layout shared by sign in, create account and the password screens (M-50 to
-// M-57), from the approved premium redesign (Nov 2026): a deep green header
-// with a round produce photo, the white wordmark and a big headline, then the
-// form on a white sheet that rises over it. Scrolling (or the keyboard
-// opening) slides the sheet up while the header photo drifts and fades.
-import { Image, type ImageSource } from "expo-image";
+// Layout shared by sign in, create account and reset password (designs 006,
+// 007 and 011): the engraved day or night landscape over the assigned curves
+// with the editable headline on it, round close (or back) and help controls,
+// then the form on the canvas panel that rises over the landscape with a
+// 29pt top radius. Sign in and create account switch with the segmented
+// control at the top of the panel.
 import { router } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 import type { ReactNode } from "react";
-import { KeyboardAvoidingView, Pressable, StyleSheet, View } from "react-native";
-import Animated, { interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, Extrapolation } from "react-native-reanimated";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ArrowRight, Check, ChevronLeft, Close, Leaf } from "@/components/icons";
-import { Stagger } from "@/components/motion/reveal";
-import { ForestBackdrop, Glass } from "@/components/premium";
-import { Button, Text, Wordmark } from "@/components/ui";
-import { colors, spacing } from "@/theme/tokens";
-import { fonts } from "@/theme/typography";
+import { Artwork } from "@/components/design/Artwork";
+import { Brand } from "@/components/design/Brand";
+import { Link, RoundButton, T, Title } from "@/components/design/primitives";
+import { DBack, DClose, DHelp, DLeaf, DRight } from "@/components/icons/design";
+import type { ArtworkId } from "@/theme/artwork.generated";
+import { useTheme } from "@/theme/theme";
 import { closeAuth } from "./navigation";
-import { themed, useScheme } from "@/theme/theme";
 
 type Tab = "sign-in" | "create-account";
 
 type Props = {
+  /** The artwork assignment for this screen (006, 007 or 011). */
+  art: ArtworkId;
   title: string;
   subtitle?: string;
-  /** Short benefits shown as chips under the title (create account). */
-  chips?: string[];
   /** "close" for the first screen of the modal, "back" for later steps. */
   nav?: "close" | "back";
-  /** Sign in adds "Keep shopping as a guest" and the farmer log-in card. */
+  /** Shows the Sign in / Create account switch at the top of the panel. */
   tab?: Tab;
-  /** The round photo in the header. */
-  photo?: ImageSource;
+  /** A small title beside the back control instead of the wordmark (011). */
+  navTitle?: string;
   children: ReactNode;
-  /** The main button, straight under the fields. */
+  /** The main action and anything under it. */
   footer: ReactNode;
-  /** The line at the very bottom ("No account yet? Create one"). */
-  bottom?: ReactNode;
+  /** Pins the footer to the bottom of the screen instead of under the fields (011). */
+  pinFooter?: boolean;
 };
 
-const HEADER = 300;
-const DEFAULT_PHOTO = require("../../../assets/photos/vegetables.jpg");
-
-export function AuthScreen({ title, subtitle, chips, nav = "close", tab, photo = DEFAULT_PHOTO, children, footer, bottom }: Props) {
-  useScheme();
+export function AuthScreen({ art, title, subtitle, nav = "close", tab, navTitle, children, footer, pinFooter = false }: Props) {
+  const { c } = useTheme();
   const insets = useSafeAreaInsets();
-  const scrollY = useSharedValue(0);
-  const onScroll = useAnimatedScrollHandler((e) => {
-    scrollY.value = e.contentOffset.y;
-  });
-  // The photo drifts up at half speed and fades as the sheet slides over it
-  const photoStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(scrollY.value, [0, 180], [1, 0.25], Extrapolation.CLAMP),
-    transform: [{ translateY: -scrollY.value * 0.5 }, { scale: interpolate(scrollY.value, [-120, 0], [1.15, 1], Extrapolation.CLAMP) }],
-  }));
-  const headerHeight = insets.top + HEADER;
+  const onNav = nav === "close" ? closeAuth : () => (router.canGoBack() ? router.back() : router.replace("/sign-in"));
+  // The landscape fills the top of the screen behind the status bar
+  const compact = navTitle !== undefined;
+
+  const header = (
+    <Artwork id={art}>
+      <View style={{ paddingTop: insets.top }}>
+        {compact ? (
+          <View style={styles.navRow}>
+            <RoundButton icon={nav === "close" ? DClose : DBack} label={nav === "close" ? "Close" : "Back"} onPress={onNav} />
+            <T size={16} weight={600} lh={21} style={styles.navTitle} accessibilityRole="header">
+              {navTitle}
+            </T>
+            <RoundButton icon={DHelp} iconSize={21} label="Help" onPress={() => router.push("/help")} />
+          </View>
+        ) : (
+          <View style={styles.controls}>
+            <RoundButton size={42} iconSize={21} icon={nav === "close" ? DClose : DBack} label={nav === "close" ? "Close" : "Back"} onPress={onNav} />
+            <View pointerEvents="none" style={styles.brand}>
+              <Brand width={130} />
+            </View>
+            <RoundButton size={42} iconSize={21} icon={DHelp} label="Help" onPress={() => router.push("/help")} />
+          </View>
+        )}
+        <Title size={compact ? 34 : 35} style={compact ? styles.titleCompact : styles.title}>
+          {title}
+        </Title>
+      </View>
+    </Artwork>
+  );
 
   return (
-    <View style={styles.screen}>
-      <StatusBar style="light" />
-      <View style={[styles.header, { height: headerHeight + 60 }]} pointerEvents="none">
-        <ForestBackdrop />
-        <Animated.View style={[styles.photoWrap, { top: insets.top + 20 }, photoStyle]}>
-          <Image source={photo} style={styles.photo} contentFit="cover" accessible={false} transition={300} />
-          {/* Blends the photo's left edge into the green, behind the headline */}
-          <View style={styles.photoFade} />
-        </Animated.View>
-      </View>
-
-      <View style={[styles.topRow, { top: insets.top + 8 }]}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={nav === "close" ? "Close" : "Back"}
-          hitSlop={8}
-          onPress={nav === "close" ? closeAuth : () => router.back()}
-        >
-          <Glass style={styles.roundButton}>{nav === "close" ? <Close size={20} color={colors.white} strokeWidth={2} /> : <ChevronLeft size={20} color={colors.white} strokeWidth={2} />}</Glass>
-        </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => router.push("/help")} hitSlop={8}>
-          <Glass style={styles.help}>
-            <Text style={styles.helpText}>Need help?</Text>
-          </Glass>
-        </Pressable>
-      </View>
-
-      <KeyboardAvoidingView style={styles.fill} behavior="padding">
-        <Animated.ScrollView
-          onScroll={onScroll}
-          scrollEventThrottle={16}
-          contentContainerStyle={styles.scroll}
+    <View style={[styles.screen, { backgroundColor: c.canvas }]}>
+      <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <ScrollView
+          contentContainerStyle={[styles.scroll, { paddingBottom: pinFooter ? 16 : Math.max(insets.bottom, 16) + 16 }]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
+          bounces={false}
         >
-          <View style={[styles.intro, { paddingTop: insets.top + 78, minHeight: headerHeight - 30 }]}>
-            <Stagger>
-              <Wordmark width={104} tint={colors.white} style={styles.wordmark} />
-              <Text style={styles.title} accessibilityRole="header">
-                {title}
-              </Text>
-              {subtitle !== undefined ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
-              {chips?.length ? (
-                <View style={styles.chips}>
-                  {chips.map((c) => (
-                    <Glass key={c} style={styles.chip}>
-                      <Check size={13} color={colors.lime} strokeWidth={2.5} />
-                      <Text style={styles.chipText}>{c}</Text>
-                    </Glass>
-                  ))}
-                </View>
-              ) : null}
-            </Stagger>
-          </View>
-
-          <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, spacing.lg) + spacing.lg }]}>
-            <Stagger delay={120}>
+          {header}
+          {compact ? (
+            <View style={styles.compactBody}>
+              {subtitle !== undefined && (
+                <T size={15} lh={20} color="secondary" style={styles.subtitleCompact}>
+                  {subtitle}
+                </T>
+              )}
               <View style={styles.form}>{children}</View>
-              <View style={styles.footer}>{footer}</View>
-              {tab === "sign-in" ? <SignInExtras /> : null}
-            </Stagger>
-            {bottom ? <View style={styles.bottom}>{bottom}</View> : null}
-          </View>
-        </Animated.ScrollView>
+              {!pinFooter && <View style={styles.footer}>{footer}</View>}
+            </View>
+          ) : (
+            <View style={[styles.panel, { backgroundColor: c.canvas }]}>
+              {tab !== undefined && <AccessTabs tab={tab} />}
+              {subtitle !== undefined && (
+                <T size={15} lh={22} color="secondary" style={styles.subtitle}>
+                  {subtitle}
+                </T>
+              )}
+              <View style={styles.form}>{children}</View>
+              {!pinFooter && <View style={styles.footer}>{footer}</View>}
+            </View>
+          )}
+        </ScrollView>
+        {pinFooter && <View style={[styles.pinned, { paddingBottom: insets.bottom + 16 }]}>{footer}</View>}
       </KeyboardAvoidingView>
     </View>
   );
 }
 
-/** "or", Keep shopping as a guest, and the card that sends farmers to their phone-and-PIN log in. */
-function SignInExtras() {
-  useScheme();
+/** The segmented Sign in / Create account switch. */
+function AccessTabs({ tab }: { tab: Tab }) {
+  const { c } = useTheme();
+  const item = (key: Tab, label: string) => {
+    const on = tab === key;
+    return (
+      <Pressable
+        accessibilityRole="tab"
+        accessibilityState={{ selected: on }}
+        accessibilityLabel={label}
+        onPress={() => {
+          if (!on) router.replace(key === "sign-in" ? "/sign-in" : "/create-account");
+        }}
+        style={[styles.segment, on && { backgroundColor: c.card }]}
+      >
+        <T size={15} weight={600} lh={20} color={on ? "accent" : "secondary"}>
+          {label}
+        </T>
+      </Pressable>
+    );
+  };
   return (
-    <View style={styles.extras}>
-      <View style={styles.orRow}>
-        <View style={styles.rule} />
-        <Text variant="small">or</Text>
-        <View style={styles.rule} />
-      </View>
-      <Button label="Keep shopping as a guest" variant="outline" size="hero" fullWidth onPress={closeAuth} style={styles.guest} />
-      <Pressable accessibilityRole="button" accessibilityLabel="Selling on Farmkeke? Log in with your phone and PIN" onPress={() => router.push("/sell/login")} style={({ pressed }) => [styles.farmer, pressed && styles.pressed]}>
-        <View style={styles.farmerIcon}>
-          <Leaf size={18} color={colors.forest} strokeWidth={1.8} />
+    <View accessibilityRole="tablist" style={[styles.tabs, { backgroundColor: c.soft }]}>
+      {item("sign-in", "Sign in")}
+      {item("create-account", "Create account")}
+    </View>
+  );
+}
+
+/** Continue as guest, then the row that sends farmers to their phone-and-PIN sign in (006). */
+export function SignInExtras() {
+  const { c } = useTheme();
+  return (
+    <View>
+      <Link label="Continue as guest" onPress={closeAuth} align="center" style={styles.guest} />
+      <View style={[styles.rule, { backgroundColor: c.rule }]} />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Selling on Farmkeke? Sign in with your phone and PIN"
+        onPress={() => router.push("/sell/login")}
+        style={({ pressed }) => [styles.farmer, pressed && { opacity: 0.7 }]}
+      >
+        <View style={[styles.farmerIcon, { backgroundColor: c.soft }]}>
+          <DLeaf size={20} color={c.accent} />
         </View>
         <View style={styles.fill}>
-          <Text style={styles.farmerSmall}>Selling on Farmkeke?</Text>
-          <Text style={styles.farmerBold}>Log in with your phone and PIN</Text>
+          <T size={16} weight={600} lh={21}>
+            Selling on Farmkeke?
+          </T>
+          <T size={13} lh={17} color="secondary" style={styles.farmerSub}>
+            Sign in with your phone and PIN
+          </T>
         </View>
-        <ArrowRight size={20} color={colors.forest} strokeWidth={1.8} />
+        <DRight size={18} color={c.secondary} />
+        <View style={[styles.farmerRule, { backgroundColor: c.rule }]} />
       </Pressable>
     </View>
   );
 }
 
-/** "No account yet? Create one": the prompt in grey, the action in bold forest. */
-export function AuthSwitchLink({ prompt, action, onPress }: { prompt: string; action: string; onPress: () => void }) {
-  useScheme();
-  return (
-    <Text style={styles.switchText} align="center" accessibilityRole="link" onPress={onPress}>
-      {prompt} <Text style={styles.switchAction}>{action}</Text>
-    </Text>
-  );
-}
-
-const styles = themed(() => (StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.forestDeep },
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
   fill: { flex: 1 },
-  header: { position: "absolute", left: 0, right: 0, top: 0, overflow: "hidden" },
-  photoWrap: { position: "absolute", right: -130, width: 270, height: 270 },
-  photo: { width: 270, height: 270, borderRadius: 135 },
-  photoFade: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: 135, borderWidth: 26, borderColor: "rgba(11, 26, 7, 0.35)" },
-  topRow: { position: "absolute", left: spacing.screen, right: spacing.screen, zIndex: 5, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  roundButton: { width: 42, height: 42, borderRadius: 14, alignItems: "center", justifyContent: "center" },
-  help: { height: 32, paddingHorizontal: 12, borderRadius: 99, justifyContent: "center" },
-  helpText: { fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 16, color: colors.white },
   scroll: { flexGrow: 1 },
-  intro: { paddingHorizontal: spacing.screen + 4, paddingBottom: 54, gap: 0, maxWidth: 280 },
-  wordmark: { opacity: 0.92, marginBottom: 14 },
-  title: { fontFamily: fonts.displayHeavy, fontSize: 32, lineHeight: 38, letterSpacing: -1, color: colors.white, textShadowColor: "rgba(11, 26, 7, 0.45)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 10 },
-  subtitle: { fontFamily: fonts.regular, fontSize: 14.5, lineHeight: 21, color: colors.onForest, marginTop: 8 },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 12 },
-  chip: { flexDirection: "row", alignItems: "center", gap: 6, height: 28, paddingHorizontal: 10, borderRadius: 99 },
-  chipText: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 15, color: colors.white },
-  sheet: {
-    flexGrow: 1,
-    marginTop: -24,
-    backgroundColor: colors.white,
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
-    paddingHorizontal: spacing.screen,
-    paddingTop: 26,
-  },
-  form: { gap: spacing.lg },
-  footer: { gap: spacing.md, marginTop: 22 },
-  bottom: { marginTop: "auto", paddingTop: spacing.xxl },
-  extras: { gap: spacing.md, marginTop: spacing.lg },
-  orRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginBottom: 2 },
-  rule: { flex: 1, height: 1, backgroundColor: colors.line },
-  guest: { borderColor: colors.line },
-  farmer: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.tint, borderRadius: 16, padding: 12, paddingHorizontal: 14 },
-  farmerIcon: { width: 36, height: 36, borderRadius: 11, backgroundColor: colors.white, alignItems: "center", justifyContent: "center" },
-  farmerSmall: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.forest },
-  farmerBold: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 18, color: colors.forest },
-  pressed: { opacity: 0.85 },
-  switchText: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 20, color: colors.inkSoft, paddingVertical: spacing.xs },
-  switchAction: { fontFamily: fonts.bold, color: colors.forest },
-})));
+  // 42pt controls 6pt under the safe area, the 130pt wordmark centred at 77
+  controls: { height: 42, marginTop: 6, marginHorizontal: 20, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  brand: { position: "absolute", left: 0, right: 0, top: 12, alignItems: "center" },
+  title: { marginTop: 13, marginLeft: 20, maxWidth: 260, lineHeight: 38 },
+  navRow: { height: 44, marginTop: 2, marginHorizontal: 20, flexDirection: "row", alignItems: "center" },
+  navTitle: { flex: 1, marginLeft: 15 },
+  titleCompact: { marginTop: 11, marginLeft: 19, maxWidth: 260, lineHeight: 36 },
+  // The panel rises 51pt over the 310pt landscape (259 on the frame)
+  panel: { marginTop: -51, borderTopLeftRadius: 29, borderTopRightRadius: 29, paddingTop: 21, paddingHorizontal: 20, flexGrow: 1 },
+  tabs: { height: 50, borderRadius: 16, padding: 4, flexDirection: "row" },
+  segment: { flex: 1, borderRadius: 17, alignItems: "center", justifyContent: "center" },
+  subtitle: { marginTop: 18, marginLeft: 1 },
+  compactBody: { paddingHorizontal: 20, flexGrow: 1 },
+  subtitleCompact: { marginTop: 20, marginLeft: 1 },
+  form: { marginTop: 13, gap: 14 },
+  footer: { marginTop: 0 },
+  pinned: { paddingHorizontal: 20, paddingTop: 12 },
+  guest: { marginTop: 20, minHeight: 19 },
+  rule: { height: 1, marginTop: 24 },
+  farmer: { minHeight: 70, flexDirection: "row", alignItems: "center", gap: 13, paddingRight: 6 },
+  farmerIcon: { width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center" },
+  farmerSub: { marginTop: 3 },
+  farmerRule: { position: "absolute", left: 55, right: 0, bottom: 0, height: 1 },
+});

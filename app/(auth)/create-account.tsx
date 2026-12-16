@@ -1,11 +1,11 @@
-// M-51 Create account, including the already-registered state.
+// M-51 Create account (design 007), including the already-registered state.
 import { useAuthActions } from "@convex-dev/auth/react";
 import { router } from "expo-router";
-import { Lock, Mail, User } from "@/components/icons";
+import { Action, Field, Link, T } from "@/components/design/primitives";
+import { DAccount, DArrow, DLock, DMail } from "@/components/icons/design";
 import { useRef, useState } from "react";
 import { Pressable, StyleSheet, View, type TextInput } from "react-native";
-import { Button, Notice, PasswordRules, Text, TextField } from "@/components/ui";
-import { AuthScreen, AuthSwitchLink } from "@/features/auth/AuthScreen";
+import { AuthScreen } from "@/features/auth/AuthScreen";
 import { useGuestClaim } from "@/features/auth/useGuestClaim";
 import { errorCode, errorMessage } from "@/lib/errors";
 import { isEmail, passwordRules } from "@/lib/session";
@@ -34,7 +34,7 @@ export default function CreateAccount() {
     const next: typeof errors = {};
     if (name.trim().length === 0) next.name = "Enter your full name.";
     if (!isEmail(email)) next.email = "Enter a full email address, like name@example.com.";
-    if (!passwordRules(password).every((r) => r.met)) next.password = "Your password needs all three below.";
+    if (!passwordRules(password).every((r) => r.met)) next.password = "Use at least 8 characters, one letter and one number.";
     setErrors(next);
     setBanner(null);
     if (Object.keys(next).length > 0) return;
@@ -60,122 +60,98 @@ export default function CreateAccount() {
 
   return (
     <AuthScreen
-      title="Set up your account"
-      chips={["Saved addresses", "Every order in one place"]}
+      art="007"
+      title={"Create an\naccount"}
+      subtitle="Save addresses, track your orders and check out faster."
       tab="create-account"
-      photo={require("../../assets/photos/fruits.jpg")}
       footer={
         <>
-          <Button label="Create account" variant="dark" size="hero" fullWidth loading={busy} onPress={() => void submit()} />
-          <Text variant="small" align="center">
-            By continuing you agree to the{" "}
-            <Text variant="small" color={colors.forest} style={styles.legal} onPress={() => router.push("/legal/terms")}>
-              Terms
-            </Text>{" "}
-            and{" "}
-            <Text variant="small" color={colors.forest} style={styles.legal} onPress={() => router.push("/legal/privacy")}>
+          <Action label="Create account" icon={DArrow} loading={busy} onPress={() => void submit()} style={styles.submit} />
+          <T size={13} lh={17} color="secondary" align="center" style={styles.note}>
+            We’ll use your email for receipts and password resets.
+          </T>
+          <T size={13} lh={17} color="secondary" align="center" style={styles.agree}>
+            By continuing, you agree to our
+          </T>
+          <T size={14} weight={600} lh={19} color="accent" align="center" style={styles.legal}>
+            <T size={14} weight={600} lh={19} color="accent" accessibilityRole="link" onPress={() => router.push("/legal/terms")}>
+              Terms of Use
+            </T>
+            {" and "}
+            <T size={14} weight={600} lh={19} color="accent" accessibilityRole="link" onPress={() => router.push("/legal/privacy")}>
               Privacy Policy
-            </Text>
-            .
-          </Text>
+            </T>
+          </T>
         </>
       }
-      bottom={<AuthSwitchLink prompt="Already have an account?" action="Sign in" onPress={() => router.replace("/sign-in")} />}
     >
-      {banner !== null && <Notice tone="error">{banner}</Notice>}
-      <View style={styles.fields}>
-        <TextField
-          tone="premium"
-          icon={User}
-          valid={name.trim().length > 1}
-          label="Full name"
-          placeholder="John Okafor"
-          value={name}
-          onChangeText={(t) => {
-            setName(t);
-            setErrors((e) => ({ ...e, name: undefined }));
-          }}
-          error={errors.name}
-          autoComplete="name"
-          textContentType="name"
-          autoCapitalize="words"
-          returnKeyType="next"
-          onSubmitEditing={() => emailRef.current?.focus()}
-        />
-        <TextField
-          ref={emailRef}
-          tone="premium"
-          icon={Mail}
-          valid={isEmail(email) && !emailTaken}
-          label="Email address"
-          placeholder="you@example.com"
-          value={email}
-          onChangeText={(t) => {
-            setEmail(t);
-            setEmailTaken(false);
-            setErrors((e) => ({ ...e, email: undefined }));
-          }}
-          error={errors.email}
-          helper="We send receipts and password resets here."
-          autoCapitalize="none"
-          autoComplete="email"
-          autoCorrect={false}
-          keyboardType="email-address"
-          textContentType="emailAddress"
-          returnKeyType="next"
-          onSubmitEditing={() => passwordRef.current?.focus()}
-        />
-        {emailTaken && (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.replace("/sign-in")}
-            style={styles.taken}
-          >
-            <User size={16} color={colors.forest} />
-            <Text variant="label" color={colors.forest} style={styles.takenText}>
-              Is this you?
-            </Text>
-            <Text variant="label" color={colors.forest}>
-              Sign in instead
-            </Text>
-          </Pressable>
-        )}
-        <View style={styles.passwordGroup}>
-          <TextField
-            ref={passwordRef}
-            tone="premium"
-            icon={Lock}
-            label="Password"
-            password
-            value={password}
-            onChangeText={(t) => {
-              setPassword(t);
-              setErrors((e) => ({ ...e, password: undefined }));
-            }}
-            error={errors.password}
-            autoComplete="new-password"
-            textContentType="newPassword"
-            returnKeyType="go"
-            onSubmitEditing={() => void submit()}
-          />
-          <PasswordRules password={password} meter />
-        </View>
-      </View>
+      {banner !== null && (
+        <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite">
+          {banner}
+        </T>
+      )}
+      <Field
+        icon={DAccount}
+        label="Full name"
+        placeholder="John Okafor"
+        value={name}
+        onChangeText={(t) => {
+          setName(t);
+          setErrors((e) => ({ ...e, name: undefined }));
+        }}
+        error={errors.name}
+        autoComplete="name"
+        textContentType="name"
+        autoCapitalize="words"
+        returnKeyType="next"
+        onSubmitEditing={() => emailRef.current?.focus()}
+      />
+      <Field
+        ref={emailRef}
+        icon={DMail}
+        label="Email address"
+        placeholder="you@example.com"
+        value={email}
+        onChangeText={(t) => {
+          setEmail(t);
+          setEmailTaken(false);
+          setErrors((e) => ({ ...e, email: undefined }));
+        }}
+        error={errors.email}
+        autoCapitalize="none"
+        autoComplete="email"
+        autoCorrect={false}
+        keyboardType="email-address"
+        textContentType="emailAddress"
+        returnKeyType="next"
+        onSubmitEditing={() => passwordRef.current?.focus()}
+      />
+      {emailTaken && <Link label="Is this you? Sign in instead" onPress={() => router.replace("/sign-in")} />}
+      <Field
+        ref={passwordRef}
+        icon={DLock}
+        label="Password"
+        placeholder="Create a password"
+        password
+        value={password}
+        onChangeText={(t) => {
+          setPassword(t);
+          setErrors((e) => ({ ...e, password: undefined }));
+        }}
+        error={errors.password}
+        helper="Use at least 8 characters, one letter and one number."
+        autoComplete="new-password"
+        textContentType="newPassword"
+        returnKeyType="go"
+        onSubmitEditing={() => void submit()}
+      />
     </AuthScreen>
   );
 }
 
-const styles = themed(() => (StyleSheet.create({
-  fields: { gap: spacing.lg },
-  passwordGroup: { gap: spacing.md },
-  taken: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    backgroundColor: colors.tint,
-    borderRadius: 12,
-    padding: spacing.md,
-  },
-  takenText: { flex: 1 },
-  legal: { fontFamily: fonts.semibold },
-})));
+const styles = StyleSheet.create({
+  submit: { marginTop: 18 },
+  note: { marginTop: 13 },
+  agree: { marginTop: 15 },
+  legal: { marginTop: 4 },
+});

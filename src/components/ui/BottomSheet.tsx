@@ -22,13 +22,15 @@ type Props = {
   dismissible?: boolean;
   /** The grab handle at the top (default true). */
   handle?: boolean;
+  /** The sheet's height including the bottom inset, when the design fixes it (009: 464). */
+  minHeight?: number;
 };
 
 /**
- * Bottom sheet over the Figma scrim (#2C2C2C at 76%). It rises on a soft
+ * Bottom sheet (designs 009, 098): canvas fill, 28pt corners, a 50pt handle. It rises on a soft
  * spring (a touch of settle, no bounce) and drops away quickly on close.
  */
-export function BottomSheet({ visible, onClose, children, dismissible = true, handle = true }: Props) {
+export function BottomSheet({ visible, onClose, children, dismissible = true, handle = true, minHeight }: Props) {
   useScheme();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
@@ -84,7 +86,7 @@ export function BottomSheet({ visible, onClose, children, dismissible = true, ha
       </Animated.View>
       <Animated.View
         accessibilityViewIsModal
-        style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }, sheetStyle]}
+        style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }, minHeight !== undefined && { minHeight }, sheetStyle]}
       >
         {handle && <View style={styles.handle} />}
         {children}
@@ -94,25 +96,26 @@ export function BottomSheet({ visible, onClose, children, dismissible = true, ha
 }
 
 const styles = themed(() => (StyleSheet.create({
-  scrim: { backgroundColor: colors.scrim },
+  // Design 009 and 098: #081810 at 55%
+  scrim: { backgroundColor: "rgba(8, 24, 16, 0.55)" },
   sheet: {
     position: "absolute",
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: colors.white,
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
+    backgroundColor: colors.canvas,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
     paddingHorizontal: spacing.screen,
-    paddingTop: spacing.sm,
+    paddingTop: 10,
     gap: spacing.md,
   },
   handle: {
     alignSelf: "center",
-    width: 40,
-    height: 4,
-    borderRadius: 2,
+    width: 50,
+    height: 5,
+    borderRadius: 3,
     backgroundColor: colors.line,
-    marginBottom: spacing.sm,
+    marginBottom: 16,
   },
 })));

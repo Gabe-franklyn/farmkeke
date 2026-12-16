@@ -1,16 +1,15 @@
-// M-55 Create new password. Opened from the reset email:
+// M-55 Reset your password (design 011). Opened from the reset email:
 //   farmkeke://reset-password?email=…&code=…
 import { useAuthActions } from "@convex-dev/auth/react";
-import { Lock } from "@/components/icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
-import { StyleSheet, View, type TextInput } from "react-native";
-import { Button, Notice, PasswordRules, TextField } from "@/components/ui";
+import { type TextInput } from "react-native";
+import { Action, Field, T } from "@/components/design/primitives";
+import { DArrow, DLock } from "@/components/icons/design";
 import { AuthScreen } from "@/features/auth/AuthScreen";
 import { errorCode, errorMessage } from "@/lib/errors";
 import { passwordRules } from "@/lib/session";
 import { usePrefs } from "@/store/prefs";
-import { spacing } from "@/theme/tokens";
 
 export default function ResetPassword() {
   const { email = "", code = "" } = useLocalSearchParams<{ email?: string; code?: string }>();
@@ -28,7 +27,7 @@ export default function ResetPassword() {
 
   const submit = async () => {
     const next: typeof errors = {};
-    if (!passwordRules(password).every((r) => r.met)) next.password = "Your password needs all three below.";
+    if (!passwordRules(password).every((r) => r.met)) next.password = "Use at least 8 characters, one letter and one number.";
     if (again !== password) next.again = "The passwords don't match.";
     setErrors(next);
     setBanner(null);
@@ -48,56 +47,57 @@ export default function ResetPassword() {
     }
   };
 
+  const rulesHelp = "Use at least 8 characters, one letter and one number.";
+
   return (
     <AuthScreen
-      title="Make a new password"
-      subtitle={email ? `For ${email}` : undefined}
-      footer={<Button label="Save password" variant="dark" size="hero" fullWidth loading={busy} onPress={() => void submit()} />}
+      art="011"
+      nav="back"
+      navTitle="Account security"
+      title={"Reset your\npassword"}
+      subtitle={email ? `Reset the password for ${email}.` : undefined}
+      pinFooter
+      footer={<Action label="Save password" icon={DArrow} loading={busy} onPress={() => void submit()} />}
     >
-      {banner !== null && <Notice tone="error">{banner}</Notice>}
-      <View style={styles.fields}>
-        <View style={styles.group}>
-          <TextField
-            tone="premium"
-            icon={Lock}
-            label="New password"
-            password
-            value={password}
-            onChangeText={(t) => {
-              setPassword(t);
-              setErrors((e) => ({ ...e, password: undefined }));
-            }}
-            error={errors.password}
-            autoComplete="new-password"
-            textContentType="newPassword"
-            returnKeyType="next"
-            onSubmitEditing={() => againRef.current?.focus()}
-          />
-          <PasswordRules password={password} meter />
-        </View>
-        <TextField
-          ref={againRef}
-          tone="premium"
-          icon={Lock}
-          label="Type it again"
-          password
-          value={again}
-          onChangeText={(t) => {
-            setAgain(t);
-            setErrors((e) => ({ ...e, again: undefined }));
-          }}
-          error={errors.again}
-          autoComplete="new-password"
-          textContentType="newPassword"
-          returnKeyType="go"
-          onSubmitEditing={() => void submit()}
-        />
-      </View>
+      {banner !== null && (
+        <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite">
+          {banner}
+        </T>
+      )}
+      <Field
+        icon={DLock}
+        label="New password"
+        placeholder="Enter a password"
+        password
+        value={password}
+        onChangeText={(t) => {
+          setPassword(t);
+          setErrors((e) => ({ ...e, password: undefined }));
+        }}
+        error={errors.password}
+        helper={rulesHelp}
+        autoComplete="new-password"
+        textContentType="newPassword"
+        returnKeyType="next"
+        onSubmitEditing={() => againRef.current?.focus()}
+      />
+      <Field
+        ref={againRef}
+        icon={DLock}
+        label="Confirm password"
+        placeholder="Repeat password"
+        password
+        value={again}
+        onChangeText={(t) => {
+          setAgain(t);
+          setErrors((e) => ({ ...e, again: undefined }));
+        }}
+        error={errors.again}
+        autoComplete="new-password"
+        textContentType="newPassword"
+        returnKeyType="go"
+        onSubmitEditing={() => void submit()}
+      />
     </AuthScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  fields: { gap: spacing.lg },
-  group: { gap: spacing.md },
-});

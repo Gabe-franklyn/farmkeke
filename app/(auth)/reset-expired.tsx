@@ -1,9 +1,11 @@
-// M-57 Reset link expired (old, already used, or wrong).
+// M-57 Reset link expired (design 012): the clock over Orbits. Old, already
+// used, or wrong links land here.
 import { useAuthActions } from "@convex-dev/auth/react";
 import { router, useLocalSearchParams } from "expo-router";
-import { Clock } from "@/components/icons";
 import { useState } from "react";
-import { Button, Notice, StatusScreen } from "@/components/ui";
+import { T } from "@/components/design/primitives";
+import { StateScreen } from "@/components/design/StateScreen";
+import { DClock } from "@/components/icons/design";
 import { errorMessage } from "@/lib/errors";
 import { isEmail } from "@/lib/session";
 
@@ -31,19 +33,22 @@ export default function ResetExpired() {
   };
 
   return (
-    <StatusScreen
-      icon={Clock}
-      tone="pending"
-      title="This link has expired"
-      message="Reset links work for 30 minutes and only once. Send yourself a fresh one."
-      actions={
-        <>
-          <Button label="Send a new link" fullWidth loading={busy} onPress={() => void sendNew()} />
-          <Button label="Back to sign in" variant="ghost" fullWidth onPress={() => router.replace("/sign-in")} />
-        </>
-      }
+    <StateScreen
+      art="012"
+      icon={DClock}
+      tone="warm"
+      eyebrow="Reset password"
+      title="Your reset link expired"
+      message="Reset links work only once and expire after 30 minutes."
+      onBack={() => router.replace("/sign-in")}
+      action={{ label: "Send a new link", onPress: () => void sendNew(), loading: busy }}
+      link={{ label: "Back to sign in", onPress: () => router.replace("/sign-in") }}
     >
-      {error !== null && <Notice tone="error">{error}</Notice>}
-    </StatusScreen>
+      {error !== null && (
+        <T size={14} lh={19} color="danger" style={{ marginTop: 16 }} accessibilityLiveRegion="polite">
+          {error}
+        </T>
+      )}
+    </StateScreen>
   );
 }

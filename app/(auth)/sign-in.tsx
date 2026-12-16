@@ -1,18 +1,18 @@
-// M-50 Sign in, including the wrong-details and too-many-tries states.
+// M-50 Sign in (design 006), including the wrong-details and too-many-tries states.
 import { useAuthActions } from "@convex-dev/auth/react";
 import { router, useLocalSearchParams } from "expo-router";
-import { ArrowRight, Lock, Mail } from "@/components/icons";
+import { Lock } from "@/components/icons";
+import { Action, Field, Link, T } from "@/components/design/primitives";
+import { DArrow, DLock, DMail } from "@/components/icons/design";
 import { useRef, useState } from "react";
 import { StyleSheet, View, type TextInput } from "react-native";
-import { Button, Notice, StatusScreen, Text, TextField } from "@/components/ui";
-import { AuthScreen, AuthSwitchLink } from "@/features/auth/AuthScreen";
+import { Button, StatusScreen } from "@/components/ui";
+import { AuthScreen, SignInExtras } from "@/features/auth/AuthScreen";
 import { ForgotPasswordSheet } from "@/features/auth/ForgotPasswordSheet";
 import { useGuestClaim } from "@/features/auth/useGuestClaim";
 import { closeAuth } from "@/features/auth/navigation";
 import { errorCode, errorData, errorMessage } from "@/lib/errors";
 import { usePrefs } from "@/store/prefs";
-import { colors, spacing } from "@/theme/tokens";
-import { fonts } from "@/theme/typography";
 import { themed, useScheme } from "@/theme/theme";
 
 export default function SignIn() {
@@ -86,73 +86,72 @@ export default function SignIn() {
 
   return (
     <AuthScreen
-      title="Welcome back"
+      art="006"
+      title={"Welcome\nback"}
       subtitle="Sign in to see your orders and saved addresses."
       tab="sign-in"
-      footer={<Button label="Sign in" iconRight={ArrowRight} variant="dark" size="hero" fullWidth loading={busy} onPress={() => void submit()} />}
-      bottom={<AuthSwitchLink prompt="No account yet?" action="Create one" onPress={() => router.replace("/create-account")} />}
+      footer={
+        <>
+          {/* Remember me is not shown: this phone always stays signed in until sign out (see report) */}
+          <View style={styles.forgotRow}>
+            <Link label="Forgot password?" onPress={() => setResetOpen(true)} align="right" />
+          </View>
+          <Action label="Sign in" icon={DArrow} loading={busy} onPress={() => void submit()} style={styles.submit} />
+          <SignInExtras />
+        </>
+      }
     >
-      {banner !== null && <Notice tone="error">{banner}</Notice>}
-      <View style={styles.fields}>
-        <TextField
-          tone="premium"
-          icon={Mail}
-          label="Email address"
-          value={identifier}
-          onChangeText={(t) => {
-            setIdentifier(t);
-            setFieldError((e) => ({ ...e, identifier: undefined }));
-          }}
-          error={fieldError.identifier}
-          placeholder="you@example.com"
-          autoCapitalize="none"
-          autoComplete="email"
-          autoCorrect={false}
-          keyboardType="email-address"
-          textContentType="username"
-          returnKeyType="next"
-          onSubmitEditing={() => passwordRef.current?.focus()}
-        />
-        <TextField
-          ref={passwordRef}
-          tone="premium"
-          icon={Lock}
-          label="Password"
-          placeholder="Your password"
-          password
-          value={password}
-          onChangeText={(t) => {
-            setPassword(t);
-            setFieldError((e) => ({ ...e, password: undefined }));
-          }}
-          error={
-            fieldError.password ??
-            (banner !== null && attemptsLeft !== null && attemptsLeft <= 3
-              ? `${attemptsLeft} ${attemptsLeft === 1 ? "try" : "tries"} left before a short wait.`
-              : null)
-          }
-          autoComplete="current-password"
-          textContentType="password"
-          returnKeyType="go"
-          onSubmitEditing={() => void submit()}
-        />
-        <Text
-          variant="label"
-          color={colors.limeInk}
-          align="right"
-          accessibilityRole="link"
-          onPress={() => setResetOpen(true)}
-          style={styles.forgot}
-        >
-          Forgot password?
-        </Text>
-      </View>
+      {banner !== null && (
+        <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite">
+          {banner}
+        </T>
+      )}
+      <Field
+        icon={DMail}
+        label="Email address"
+        value={identifier}
+        onChangeText={(t) => {
+          setIdentifier(t);
+          setFieldError((e) => ({ ...e, identifier: undefined }));
+        }}
+        error={fieldError.identifier}
+        placeholder="you@example.com"
+        autoCapitalize="none"
+        autoComplete="email"
+        autoCorrect={false}
+        keyboardType="email-address"
+        textContentType="username"
+        returnKeyType="next"
+        onSubmitEditing={() => passwordRef.current?.focus()}
+      />
+      <Field
+        ref={passwordRef}
+        icon={DLock}
+        label="Password"
+        placeholder="Enter your password"
+        password
+        value={password}
+        onChangeText={(t) => {
+          setPassword(t);
+          setFieldError((e) => ({ ...e, password: undefined }));
+        }}
+        error={
+          fieldError.password ??
+          (banner !== null && attemptsLeft !== null && attemptsLeft <= 3
+            ? `${attemptsLeft} ${attemptsLeft === 1 ? "try" : "tries"} left before a short wait.`
+            : null)
+        }
+        autoComplete="current-password"
+        textContentType="password"
+        returnKeyType="go"
+        onSubmitEditing={() => void submit()}
+      />
       <ForgotPasswordSheet visible={resetOpen} onClose={() => setResetOpen(false)} initialEmail={identifier} />
     </AuthScreen>
   );
 }
 
-const styles = themed(() => (StyleSheet.create({
-  fields: { gap: spacing.lg },
-  forgot: { paddingVertical: spacing.xxs, marginTop: -spacing.xs, color: colors.forest, fontFamily: fonts.semibold },
-})));
+const styles = StyleSheet.create({
+  forgotRow: { marginTop: 18, minHeight: 19, flexDirection: "row", justifyContent: "flex-end" },
+  submit: { marginTop: 25 },
+});
