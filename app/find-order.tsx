@@ -1,16 +1,17 @@
 // M-62 Find my order: order number and phone (orders.consumer.find). On
 // another phone the order opens view-only; on the phone that placed it, in full.
+// Look: 039, under the illustrated header.
 import { api } from "@convex/_generated/api";
 import { useConvex } from "convex/react";
 import { router } from "expo-router";
 import { useRef, useState } from "react";
-import { StyleSheet, View, type TextInput } from "react-native";
-import { Box } from "@/components/icons";
-import { Button, Notice, Screen, ScreenHeader, Text, TextField } from "@/components/ui";
+import type { TextInput } from "react-native";
+import { HeaderPage } from "@/components/design/Page";
+import { Action, Field, Guidance, T } from "@/components/design/primitives";
+import { DArrow, DLock, DOrders, DPhone } from "@/components/icons/design";
 import { useLookup } from "@/features/orders/useOrder";
 import { validPhone } from "@/lib/phone";
-import { colors, radii, spacing } from "@/theme/tokens";
-import { themed, useScheme } from "@/theme/theme";
+import { useScheme } from "@/theme/theme";
 
 type Errors = Partial<Record<"number" | "phone" | "form", string>>;
 
@@ -48,18 +49,24 @@ export default function FindOrder() {
   };
 
   return (
-    <Screen scroll contentStyle={styles.content} header={<ScreenHeader title="Find my order" />} footer={<Button label="Find order" size="large" pill fullWidth loading={busy} onPress={() => void submit()} />}>
-      <View style={styles.intro}>
-        <View style={styles.icon}>
-          <Box size={28} color={colors.forest} variant="solid" />
-        </View>
-        <Text variant="body" color={colors.inkSoft}>
-          Ordered as a guest, or on another phone? Look it up with the order number and the phone number you used.
-        </Text>
-      </View>
-      {errors.form ? <Notice tone="error">{errors.form}</Notice> : null}
-      <TextField
+    <HeaderPage
+      art="039"
+      navTitle="Guest checkout"
+      title={"Find your\norder"}
+      onBack={() => (router.canGoBack() ? router.back() : router.replace("/home"))}
+      footer={<Action label="Find order" icon={DArrow} loading={busy} onPress={() => void submit()} />}
+    >
+      <T size={15} lh={22} color="secondary" style={{ marginTop: 19, marginHorizontal: 20 }}>
+        Use your order number and the phone you ordered with.
+      </T>
+      {errors.form ? (
+        <T size={14} lh={19} color="danger" style={{ marginTop: 12, marginHorizontal: 20 }}>
+          {errors.form}
+        </T>
+      ) : null}
+      <Field
         label="Order number"
+        icon={DOrders}
         placeholder="FK-10234"
         value={number}
         onChangeText={(t) => {
@@ -67,15 +74,17 @@ export default function FindOrder() {
           setErrors({});
         }}
         error={errors.number}
-        helper="It's on your order confirmation, and in the text and email we sent."
+        helper="Find this in your confirmation, text or email."
         autoCapitalize="characters"
         autoCorrect={false}
         returnKeyType="next"
         onSubmitEditing={() => phoneRef.current?.focus()}
+        style={{ marginTop: 18, marginHorizontal: 20 }}
       />
-      <TextField
+      <Field
         ref={phoneRef}
         label="Phone number"
+        icon={DPhone}
         placeholder="0803 123 4567"
         value={phone}
         onChangeText={(t) => {
@@ -86,14 +95,11 @@ export default function FindOrder() {
         keyboardType="phone-pad"
         returnKeyType="search"
         onSubmitEditing={() => void submit()}
+        style={{ marginTop: 14, marginHorizontal: 20 }}
       />
-      <Text variant="small">On another phone you can follow the order, but only the phone that placed it can pay or report a problem.</Text>
-    </Screen>
+      <Guidance icon={DLock} style={{ marginTop: 14, marginHorizontal: 20 }}>
+        You can track on another phone. Only the phone that placed the order can pay or report a problem.
+      </Guidance>
+    </HeaderPage>
   );
 }
-
-const styles = themed(() => (StyleSheet.create({
-  content: { gap: spacing.lg },
-  intro: { gap: spacing.md },
-  icon: { width: 56, height: 56, borderRadius: radii.lg, backgroundColor: colors.lime, alignItems: "center", justifyContent: "center" },
-})));

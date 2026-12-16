@@ -1,18 +1,19 @@
 // M-72 Refund status (payments/refunds.forOrder): how much, back to which
 // payment method, and where it's up to, with the reference to give a bank.
+// With no refund yet it shows the 037 state.
 import { api } from "@convex/_generated/api";
 import { useConvexAuth, useQuery } from "convex/react";
 import { router, useLocalSearchParams } from "expo-router";
-import { Linking, ScrollView, StyleSheet, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { Receipt } from "@/components/icons";
-import { Button, ScreenHeader, Skeleton, StatusScreen, Text, Timeline, type TimelineStep } from "@/components/ui";
+import { Linking, View } from "react-native";
+import { Receipt, Stages, type Stage } from "@/components/design/order";
+import { Page } from "@/components/design/Page";
+import { Eyebrow, Guidance, Link, PageHead, Spinner, T } from "@/components/design/primitives";
+import { StateScreen } from "@/components/design/StateScreen";
+import { DCard, DInfo } from "@/components/icons/design";
 import { dayTime } from "@/features/orders/format";
 import { useOrder } from "@/features/orders/useOrder";
 import { formatNaira } from "@/lib/money";
-import { colors, radii, spacing } from "@/theme/tokens";
-import { fonts } from "@/theme/typography";
-import { themed, useScheme } from "@/theme/theme";
+import { statusCard, useScheme } from "@/theme/theme";
 
 /** "Card ending 4081" → "card ending 4081"; "Your bank account" → "bank account" */
 const methodPhrase = (label: string) => label.replace(/^Your /, "").replace(/^\w/, (c) => c.toLowerCase());
@@ -24,26 +25,27 @@ export default function Refund() {
   const access = useOrder(id);
   const refunds = useQuery(api.payments.refunds.forOrder, isLoading ? "skip" : { orderId: id });
 
+  const back = () => (router.canGoBack() ? router.back() : router.replace({ pathname: "/order/[id]", params: { id } }));
   if (access.state === "loading" || refunds === undefined) {
     return (
-      <SafeAreaView style={styles.screen}>
-        <ScreenHeader title="Refund" />
-        <View style={styles.body}>
-          <Skeleton height={150} radius={radii.lg + 8} />
-          <Skeleton height={260} radius={radii.lg + 4} />
-        </View>
-      </SafeAreaView>
+      <Page brand onBack={back}>
+        <PageHead title="Refund" />
+        <Spinner style={{ marginTop: 60 }} />
+      </Page>
     );
   }
   const r = refunds[refunds.length - 1];
   if (access.state === "missing" || !r) {
+    // 037: no refund yet
     return (
-      <StatusScreen
-        icon={Receipt}
-        header={<ScreenHeader title="Refund" />}
-        title="No refund on this order yet"
-        message="If a refund is decided, you'll see where it's up to here, and we'll let you know."
-        actions={<Button label="Back to the order" variant="dark" size="large" pill fullWidth onPress={() => router.back()} />}
+      <StateScreen
+        art="037"
+        icon={DCard}
+        eyebrow="Refund"
+        title="No refund yet"
+        message="If a refund is approved, you'll see its progress here. We'll also notify you."
+        onBack={back}
+        action={{ label: "Back to order", onPress: back }}
       />
     );
   }
@@ -53,80 +55,51 @@ export default function Refund() {
   const failed = r.status === "failed";
   const pill = failed ? "Delayed, we're on it" : settled ? "In your account" : sent ? "On its way to you" : "Being sent";
 
-  const steps: TimelineStep[] = [
-    { key: "decided", title: `Decision made: ${r.kind === "part" ? "part refund" : "full refund"}`, detail: dayTime(r.decidedAt), state: "done" },
+  const stages: Stage[] = [
+    { title: `Decision made: ${r.kind === "part" ? "part refund" : "full refund"}`, note: dayTime(r.decidedAt), state: "done" },
     {
-      key: "sent",
       title: failed ? "Refund delayed" : "Refund sent",
-      detail: failed
+      note: failed
         ? "Something went wrong sending it. Our team is retrying and will contact you."
         : sent
           ? `${r.sentAt ? `${dayTime(r.sentAt)} · ` : ""}Back to your ${methodPhrase(r.methodLabel)}`
           : "Usually within a few minutes",
       state: sent ? "done" : "current",
     },
-    { key: "bank", title: "With your bank", detail: sent && !settled ? "Banks usually take 3 to 10 working days to show it on your statement" : undefined, state: settled ? "done" : sent ? "current" : "todo" },
-    { key: "account", title: "In your account", detail: r.settledAt ? dayTime(r.settledAt) : undefined, state: settled ? "done" : "todo" },
-  ];
-  const rows: [string, string][] = [
-    ["Refund method", r.methodLabel],
-    ["Refund reference", r.reference],
-    ["Refunded by", "Farmkeke"],
-    ["Order total", formatNaira(o.totalKobo)],
+    { title: "With your bank", note: sent && !settled ? "Banks usually take 3 to 10 working days to show it on your statement" : undefined, state: settled ? "done" : sent ? "current" : "todo" },
+    { title: "In your account", note: r.settledAt ? dayTime(r.settledAt) : undefined, state: settled ? "done" : "todo" },
   ];
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <ScreenHeader title="Refund" />
-      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-        <View style={styles.hero}>
-          <Text variant="label" color={colors.lime}>
-            Refund for order {o.number}
-          </Text>
-          <Text style={styles.amount}>{formatNaira(r.amountKobo)}</Text>
-          <Text variant="small" color="rgba(255,255,255,0.8)">
-            {r.reason}
-          </Text>
-          <View style={styles.pill}>
-            <Text variant="small" color={colors.forest} style={styles.bold}>
-              {pill}
-            </Text>
-          </View>
-        </View>
-        <View style={styles.card}>
-          <Text variant="heading">Refund progress</Text>
-          <Timeline steps={steps} />
-        </View>
-        <View style={styles.card}>
-          {rows.map(([k, v], i) => (
-            <View key={k} style={[styles.row, i > 0 && styles.divider]}>
-              <Text variant="caption">{k}</Text>
-              <Text variant="label" style={styles.value} selectable>
-                {v}
-              </Text>
-            </View>
-          ))}
-        </View>
-        <View style={styles.card}>
-          <Text variant="label">Not received after 10 working days?</Text>
-          <Text variant="small">Share the refund reference with your bank, or ask us to check.</Text>
-          <Button label="Contact support" variant="secondary" size="small" onPress={() => void Linking.openURL(`mailto:support@farmkeke.com?subject=${encodeURIComponent(`Refund for order ${o.number}`)}`)} style={styles.support} />
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+    <Page brand onBack={back}>
+      <PageHead title="Refund" detail={`${o.number}   ·   ${pill}`} />
+      <View style={{ marginTop: 25, marginHorizontal: 20, borderRadius: 25, padding: 20, backgroundColor: statusCard.surface }}>
+        <Eyebrow color={statusCard.accent}>{`Refund for ${o.number}`}</Eyebrow>
+        <T size={34} weight={700} lh={40} ls={-3} color="#FFFFFF" style={{ marginTop: 10 }}>
+          {formatNaira(r.amountKobo)}
+        </T>
+        <T size={14} lh={19} color={statusCard.text} style={{ marginTop: 6 }}>
+          {r.reason}
+        </T>
+      </View>
+      <Stages stages={stages} style={{ marginTop: 22, marginHorizontal: 23 }} />
+      <Receipt
+        rows={[
+          { label: "Refund method", value: r.methodLabel },
+          { label: "Refund reference", value: r.reference },
+          { label: "Refunded by", value: "Farmkeke" },
+          { label: "Order total", value: formatNaira(o.totalKobo) },
+        ]}
+        style={{ marginTop: 14, marginHorizontal: 20 }}
+      />
+      <Guidance icon={DInfo} style={{ marginTop: 14, marginHorizontal: 20 }}>
+        Not received after 10 working days? Share the refund reference with your bank, or ask us to check.
+      </Guidance>
+      <Link
+        label="Contact support"
+        onPress={() => void Linking.openURL(`mailto:support@farmkeke.com?subject=${encodeURIComponent(`Refund for order ${o.number}`)}`)}
+        style={{ alignSelf: "center", marginTop: 18 }}
+      />
+    </Page>
   );
 }
-
-const styles = themed(() => (StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.canvas },
-  bold: { fontFamily: fonts.bold },
-  body: { paddingHorizontal: spacing.screen, paddingBottom: spacing.xxxl, gap: spacing.md },
-  hero: { backgroundColor: colors.forest, borderRadius: radii.lg + 8, padding: spacing.xl, gap: spacing.xs },
-  amount: { fontFamily: fonts.displayBold, fontSize: 31, lineHeight: 38, color: colors.white, letterSpacing: -0.5 },
-  pill: { alignSelf: "flex-start", marginTop: spacing.sm, backgroundColor: colors.lime, borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: 5 },
-  card: { backgroundColor: colors.white, borderRadius: radii.lg + 4, padding: spacing.lg, gap: spacing.sm },
-  row: { flexDirection: "row", justifyContent: "space-between", gap: spacing.md, paddingVertical: spacing.sm },
-  divider: { borderTopWidth: 1, borderTopColor: colors.line },
-  value: { flexShrink: 1, textAlign: "right" },
-  support: { alignSelf: "flex-start", marginTop: spacing.xs },
-})));

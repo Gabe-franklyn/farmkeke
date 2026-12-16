@@ -1,14 +1,12 @@
 // The pickup code as a QR code for the farmer to scan (M-64). Drawn on the
-// phone from the code itself; nothing is fetched.
+// phone from the code itself; nothing is fetched. Always dark modules: it
+// sits on a white box in both themes so scanners can read it.
 import QRCode from "qrcode/lib/core/qrcode";
 import { useMemo } from "react";
 import { View } from "react-native";
 import Svg, { Path } from "react-native-svg";
-import { colors } from "@/theme/tokens";
-import { useScheme } from "@/theme/theme";
 
 export function PickupQr({ code, size = 160 }: { code: string; size?: number }) {
-  useScheme();
   const path = useMemo(() => {
     const { modules } = QRCode.create(code, { errorCorrectionLevel: "M" });
     const n = modules.size;
@@ -19,7 +17,7 @@ export function PickupQr({ code, size = 160 }: { code: string; size?: number }) 
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={`QR code of your pickup code ${code.split("").join(" ")}`}>
       <Svg width={size} height={size} viewBox={`0 0 ${path.n} ${path.n}`}>
-        <Path d={path.d} fill={colors.ink} />
+        <Path d={path.d} fill="#132E20" />
       </Svg>
     </View>
   );

@@ -8,20 +8,21 @@ import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Flag } from "@/components/icons";
-import { Button, ScreenHeader, Skeleton, StatusBadge, StatusScreen, Text, Timeline, type BadgeTone, type TimelineStep } from "@/components/ui";
+import { ItemLine, OrderTicket, Stages, type Stage } from "@/components/design/order";
+import { Page } from "@/components/design/Page";
+import { Link, PageHead, Spinner, T, TopBar } from "@/components/design/primitives";
+import { StateScreen } from "@/components/design/StateScreen";
+import { DInfo, DRight } from "@/components/icons/design";
 import { ChatThread } from "@/features/chat/ChatThread";
 import { dayTime } from "@/features/orders/format";
 import { useOrder } from "@/features/orders/useOrder";
 import { formatNaira } from "@/lib/money";
-import { borders, colors, radii, spacing } from "@/theme/tokens";
-import { fonts } from "@/theme/typography";
-import { themed, useScheme } from "@/theme/theme";
+import { useTheme } from "@/theme/theme";
 
 export default function Dispute() {
-  useScheme();
+  const { c } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { isLoading } = useConvexAuth();
   // Load through the order first: a bad link (not an order id) shows "not found" instead of failing
@@ -38,121 +39,109 @@ export default function Dispute() {
     if (d && unread) void markRead({ as: "consumer", disputeId: d._id }).catch(() => undefined);
   }, [d, unread, markRead]);
 
+  const back = () => (router.canGoBack() ? router.back() : router.replace({ pathname: "/order/[id]", params: { id } }));
   if (d === undefined) {
     return (
-      <SafeAreaView style={styles.screen}>
-        <ScreenHeader title="Problem report" />
-        <View style={styles.pad}>
-          <Skeleton height={160} radius={radii.lg + 4} />
-        </View>
-      </SafeAreaView>
+      <Page brand onBack={back}>
+        <PageHead title="Problem report" />
+        <Spinner style={{ marginTop: 60 }} />
+      </Page>
     );
   }
   if (d === null) {
     return (
-      <StatusScreen
-        icon={Flag}
-        tone="pending"
-        header={<ScreenHeader title="Problem report" />}
+      <StateScreen
+        art="037"
+        icon={DInfo}
+        tone="warm"
+        eyebrow="Problem report"
         title="No problem report on this order"
         message="If something's wrong with an order you haven't confirmed, you can report it from the order."
-        actions={<Button label="Back to the order" variant="dark" size="large" pill fullWidth onPress={() => router.back()} />}
+        onBack={back}
+        action={{ label: "Back to order", onPress: back }}
       />
     );
   }
 
-  const [label, tone]: [string, BadgeTone] =
-    d.status === "resolved" ? ["Decided", "success"] : d.status === "farmer_responded" ? ["Farm replied · we're reviewing", "pending"] : ["Waiting for the farm", "pending"];
-  const steps: TimelineStep[] = [
-    { key: "reported", title: "You reported a problem", detail: dayTime(d.reportedAt), state: "done" },
+  const status = d.status === "resolved" ? "Decided" : d.status === "farmer_responded" ? "Farm replied · we're reviewing" : d.farmReplyOverdue ? "Farmkeke is reviewing" : "Waiting for the farm";
+  const stages: Stage[] = [
+    { title: "Report received", note: dayTime(d.reportedAt), state: "done" },
     {
-      key: "farm",
-      title: d.farmResponse ? `${d.farmName} replied` : d.farmReplyOverdue ? `${d.farmName} didn't reply in time` : `${d.farmName} can reply`,
-      detail: d.farmResponse ? dayTime(d.farmResponse.at) : d.farmReplyOverdue ? "We'll decide without their reply" : `By ${dayTime(d.farmReplyBy)}`,
+      title: d.farmResponse ? `${d.farmName} replied` : d.farmReplyOverdue ? "No reply from the farm" : "Farm response",
+      note: d.farmResponse ? dayTime(d.farmResponse.at) : d.farmReplyOverdue ? "We'll decide without their reply" : `By ${dayTime(d.farmReplyBy)}`,
       state: d.farmResponse || d.farmReplyOverdue ? "done" : d.status === "open" ? "current" : "todo",
     },
     {
-      key: "decision",
       title: d.decision ? "Farmkeke decided" : "Farmkeke decides",
-      detail: d.decision?.at ? dayTime(d.decision.at) : `Usually by ${dayTime(d.decideBy)}`,
+      note: d.decision?.at ? dayTime(d.decision.at) : `Usually by ${dayTime(d.decideBy)}`,
       state: d.decision ? "done" : d.status === "farmer_responded" || d.farmReplyOverdue ? "current" : "todo",
     },
   ];
 
   const header = (
-    <View style={styles.headerStack}>
-      <View style={styles.hero}>
-        <Text variant="label" color={colors.lime}>
-          Case {d.number} · Order {d.orderNumber}
-        </Text>
-        <Text variant="title" color={colors.white} style={styles.heroTitle}>
-          {d.reasonLabel}
-        </Text>
-        <Text variant="small" color="rgba(255,255,255,0.8)">
-          {formatNaira(d.amountKobo)} in question · {d.farmName}
-        </Text>
-        <View style={styles.heroBadges}>
-          <StatusBadge label={label} tone={tone} />
-        </View>
-      </View>
+    <View>
+      <PageHead title="Problem report" detail={`${d.number}   ·   ${d.orderNumber}`} style={styles.noSides} />
+      <OrderTicket art="036" eyebrow={status.toUpperCase()} title={d.reasonLabel} detail={`${formatNaira(d.amountKobo)} in question • ${d.farmName}`} style={styles.ticket} />
 
       {d.decision ? (
-        <View style={[styles.card, styles.decision]}>
-          <Text variant="heading">
+        <View style={[styles.block, { backgroundColor: c.selection }]}>
+          <T size={17} weight={700} lh={23}>
             {d.decision.outcome === "refunded" ? "You'll get a full refund" : d.decision.outcome === "split" ? "You'll get a part refund" : "No refund"}
-          </Text>
-          {d.decision.refundKobo > 0 ? <Text variant="caption">Refund to you: {formatNaira(d.decision.refundKobo)}</Text> : null}
-          {d.decision.note ? <Text variant="body">{d.decision.note}</Text> : null}
+          </T>
           {d.decision.refundKobo > 0 ? (
-            <Button label="View refund" variant="dark" size="small" onPress={() => router.push({ pathname: "/order/[id]/refund", params: { id } })} style={styles.start} />
+            <T size={14} lh={19} color="secondary">
+              Refund to you: {formatNaira(d.decision.refundKobo)}
+            </T>
           ) : null}
+          {d.decision.note ? <T size={15} lh={21}>{d.decision.note}</T> : null}
+          {d.decision.refundKobo > 0 ? <Link label="View refund" icon={DRight} onPress={() => router.push({ pathname: "/order/[id]/refund", params: { id } })} /> : null}
         </View>
       ) : null}
 
-      <View style={styles.card}>
-        <Timeline steps={steps} />
-      </View>
+      <Stages stages={stages} style={styles.stages} />
 
-      <View style={styles.card}>
-        <Text variant="heading">What you reported</Text>
+      <View style={styles.items}>
         {d.items.map((it) => (
-          <View key={it.index} style={styles.line}>
-            <Text variant="caption" style={styles.flex}>
-              {it.name}: {it.affectedQuantity} of {it.quantity} {it.unitLabel}
-            </Text>
-            <Text variant="label">{formatNaira(it.affectedKobo)}</Text>
-          </View>
+          <ItemLine
+            key={it.index}
+            name={it.name}
+            detail={`${it.affectedQuantity} of ${it.quantity} ${it.unitLabel}`}
+            price={formatNaira(it.affectedKobo)}
+            imageUrl={access.state === "ok" ? (access.order.items.find((x) => x.index === it.index)?.imageUrl ?? null) : null}
+          />
         ))}
-        {d.photos.length > 0 ? (
-          <View style={styles.photos}>
-            {d.photos.map((uri) => (
-              <Image key={uri} source={{ uri }} style={styles.photo} contentFit="cover" />
-            ))}
-          </View>
-        ) : null}
       </View>
+      {d.photos.length > 0 ? (
+        <View style={styles.photos}>
+          {d.photos.map((uri) => (
+            <Image key={uri} source={{ uri }} style={[styles.photo, { backgroundColor: c.soft }]} contentFit="cover" />
+          ))}
+        </View>
+      ) : null}
 
       {d.farmResponse ? (
-        <View style={styles.card}>
+        <View style={[styles.block, { backgroundColor: c.soft }]}>
           <View style={styles.line}>
-            <Text variant="heading" style={styles.flex}>
+            <T size={15} weight={600} lh={20} style={styles.flex}>
               {d.farmName}'s reply
-            </Text>
-            {d.farmResponse.stanceLabel ? <StatusBadge label={d.farmResponse.stanceLabel} tone={d.farmResponse.stance === "disagrees" ? "error" : "brand"} /> : null}
+            </T>
+            {d.farmResponse.stanceLabel ? (
+              <T size={13} weight={600} lh={17} color={d.farmResponse.stance === "disagrees" ? "danger" : "accent"}>
+                {d.farmResponse.stanceLabel}
+              </T>
+            ) : null}
           </View>
-          <Text variant="body">{d.farmResponse.note}</Text>
+          <T size={15} lh={21}>
+            {d.farmResponse.note}
+          </T>
         </View>
       ) : null}
-
-      <Text variant="overline" style={styles.messagesLabel}>
-        Messages
-      </Text>
     </View>
   );
 
   return (
-    <SafeAreaView style={styles.screen} edges={["top"]}>
-      <ScreenHeader title="Problem report" />
+    <SafeAreaView style={[styles.screen, { backgroundColor: c.canvas }]} edges={["top"]}>
+      <TopBar brand onBack={back} />
       <ChatThread
         messages={d.messages.map((m) => ({
           _id: m._id,
@@ -168,7 +157,7 @@ export default function Dispute() {
         header={header}
         canSend={d.canMessage}
         closedNote="This case is closed. If something's still not right, contact support."
-        placeholder="Add a message or photo"
+        placeholder="Write a message…"
         maxPhotos={6}
         generateUploadUrl={() => generateUploadUrl({})}
         onSend={async (body, photoIds) => {
@@ -176,30 +165,22 @@ export default function Dispute() {
         }}
       />
       {d.status === "resolved" ? (
-        <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: "/support", params: { orderId: id } })} style={styles.support}>
-          <Text variant="label" color={colors.limeInk} align="center">
-            Contact support
-          </Text>
-        </Pressable>
+        <Link label="Contact support" onPress={() => router.push({ pathname: "/support", params: { orderId: id } })} style={styles.support} />
       ) : null}
     </SafeAreaView>
   );
 }
 
-const styles = themed(() => (StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.canvas },
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
   flex: { flex: 1 },
-  pad: { padding: spacing.screen },
-  start: { alignSelf: "flex-start" },
-  headerStack: { gap: spacing.md },
-  hero: { backgroundColor: colors.forest, borderRadius: radii.lg + 8, padding: spacing.xl, gap: spacing.xs },
-  heroTitle: { fontFamily: fonts.displayBold },
-  heroBadges: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginTop: spacing.sm },
-  card: { backgroundColor: colors.white, borderRadius: radii.lg + 4, padding: spacing.lg, gap: spacing.sm },
-  decision: { borderWidth: borders.strong, borderColor: colors.lime },
-  line: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  photos: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  photo: { width: 72, height: 72, borderRadius: radii.md, backgroundColor: colors.placeholder },
-  messagesLabel: { marginTop: spacing.sm },
-  support: { paddingVertical: spacing.md, backgroundColor: colors.white },
-})));
+  noSides: { marginHorizontal: 0, marginTop: 17 },
+  ticket: { marginTop: 25 },
+  block: { marginTop: 18, borderRadius: 18, padding: 16, gap: 6 },
+  stages: { marginTop: 20, marginLeft: 3 },
+  items: { marginTop: 6 },
+  line: { flexDirection: "row", alignItems: "center", gap: 12 },
+  photos: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
+  photo: { width: 72, height: 72, borderRadius: 14 },
+  support: { alignSelf: "center", paddingVertical: 14 },
+});

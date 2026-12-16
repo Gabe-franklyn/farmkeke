@@ -10,9 +10,9 @@ import { StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ShieldCheck } from "@/components/icons";
 import { ScreenHeader, Skeleton, StatusScreen, Text, Button } from "@/components/ui";
-import { ChatHeader, ChatOrderCard } from "@/features/chat/ChatHeader";
+import { ChatHeader, ChatOrderCard, orderLine } from "@/features/chat/ChatHeader";
 import { ChatThread } from "@/features/chat/ChatThread";
-import { chatPalette } from "@/features/chat/palette";
+import { currentScheme, palettes, themed, useScheme } from "@/theme/theme";
 import { blockedNote, useChatSafety } from "@/features/moderation/ChatSafety";
 import { badge } from "@/features/orders/status";
 import { useOrder } from "@/features/orders/useOrder";
@@ -20,6 +20,7 @@ import { formatNaira } from "@/lib/money";
 import { radii, spacing } from "@/theme/tokens";
 
 export default function OrderChat() {
+  useScheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const orderId = id as Id<"orders">;
   // Load through the order first: a bad link (not an order id) shows "couldn't open" instead of failing
@@ -63,14 +64,13 @@ export default function OrderChat() {
 
   const b = badge(thread.order.status, thread.order.fulfilment, thread.order.paid);
   const farm = thread.counterpart.kind === "farm" ? thread.counterpart : null;
-  const first = thread.order.firstItem;
-  const more = thread.order.itemCount - 1;
+  const line = orderLine(thread.order);
   return (
     <View style={styles.screen}>
       <ChatHeader
         name={thread.counterpart.name}
         verified={farm?.verified ?? false}
-        subtitle={[`Order ${thread.order.number}`, farm?.lga].filter(Boolean).join(" · ")}
+        subtitle={[thread.order.number, b.label].join("   ·   ")}
         right={{
           kind: "farm",
           name: thread.counterpart.name,
@@ -81,12 +81,13 @@ export default function OrderChat() {
       />
       <ChatOrderCard
         imageUrl={thread.order.imageUrl}
-        title={(first ? `${first.name} × ${first.quantity}` : thread.order.summary) + (more > 0 ? ` and ${more} more` : "")}
-        line={`${thread.order.number} · ${formatNaira(thread.order.totalKobo)}`}
-        status={b.label}
+        title={line.title}
+        detail={line.detail}
+        price={formatNaira(thread.order.totalKobo)}
         onPress={() => router.push({ pathname: "/order/[id]", params: { id } })}
       />
       <ChatThread
+        otherName={thread.counterpart.name}
         messages={results.map((m) => ({ _id: m._id, mine: m.mine, body: m.body, photos: m.photos, at: m.at, read: m.read, removed: m.removed, canReport: m.canReport }))}
         onReport={safety.reportMessage}
         loading={status === "LoadingFirstPage" || status === "LoadingMore"}
@@ -101,7 +102,7 @@ export default function OrderChat() {
         empty={`Ask ${thread.counterpart.name} anything about this order. Farmkeke can read this chat to keep everyone safe.`}
         canSend={thread.canSend}
         closedNote={blockedNote(thread.blocked, thread.counterpart.name) ?? "This order didn't go ahead, so the chat is closed. Contact support if you need help."}
-        placeholder="Type a message…"
+        placeholder="Write a message…"
         maxPhotos={4}
         generateUploadUrl={() => generateUploadUrl({})}
         onSend={async (body, photoIds) => {
@@ -113,8 +114,8 @@ export default function OrderChat() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: chatPalette.background },
+const styles = themed(() => StyleSheet.create({
+  screen: { flex: 1, backgroundColor: palettes[currentScheme()].canvas },
   pad: { padding: spacing.screen },
   reply: { paddingHorizontal: spacing.lg },
-});
+}));

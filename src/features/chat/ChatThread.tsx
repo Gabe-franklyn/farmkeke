@@ -5,9 +5,10 @@
 // Report (features/moderation): press and hold one of the other side's
 // messages. Messages Farmkeke removed show a placeholder.
 //
-// Look (APK #4 redesign, approved 22 Nov 2026): the other side's messages in
-// white bubbles on the left, yours in lime on the right, day dividers with
-// thin lines, and a bottom bar with attach, a rounded field and a round send.
+// Look (Dec 2026 redesign, 032): every message is a rounded block with its
+// sender and time on top; yours sit right on the selection tint, the other
+// side's left on the soft surface. Day eyebrows separate days, and the
+// composer is a soft pill with attach, the field and a round send.
 //
 // Keyboard: the bottom bar rises above the phone's keyboard and returns to
 // the bottom when it closes. Android draws edge to edge (SDK 57), so the
@@ -21,17 +22,14 @@ import { Image } from "expo-image";
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import { ActivityIndicator, FlatList, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Check, Send } from "@/components/icons";
-import { Text } from "@/components/ui";
+import { DArrow, DCheck, DPlus } from "@/components/icons/design";
+import { Eyebrow, T } from "@/components/design/primitives";
 import { PhotoViewer } from "@/features/shop/PhotoViewer";
 import { dayLabel, hm, lagosDay } from "@/features/orders/format";
-import { borders, colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
 import { AttachmentStrip } from "./AttachmentStrip";
-import { chatPalette } from "./palette";
-import { Paperclip } from "./Paperclip";
 import { useAttachments } from "./useAttachments";
-import { themed, useScheme } from "@/theme/theme";
+import { currentScheme, palettes, themed, useTheme } from "@/theme/theme";
 
 export type ChatMessage = {
   _id: string;
@@ -56,6 +54,8 @@ type Props = {
   messages: ChatMessage[];
   loading: boolean;
   onLoadMore?: () => void;
+  /** Shown above the other side's messages when they carry no author */
+  otherName?: string;
   /** Shown above the first message (an order summary, the case details) */
   header?: ReactElement | null;
   empty?: string;
@@ -97,7 +97,7 @@ function dayDivider(at: number) {
 }
 
 export function ChatThread(props: Props) {
-  useScheme();
+  const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const keyboardOpen = useKeyboardOpen();
   const [text, setText] = useState("");
@@ -128,55 +128,49 @@ export function ChatThread(props: Props) {
   const renderItem = ({ item, index }: { item: ChatMessage; index: number }) => {
     const older = props.messages[index + 1];
     const newDay = !older || lagosDay(older.at) !== lagosDay(item.at);
-    const showAuthor = !item.mine && item.authorName && (!older || older.mine || older.authorName !== item.authorName || newDay);
+    const author = item.mine ? "You" : (item.authorName ?? props.otherName ?? null);
     return (
       <View>
-        {newDay ? (
-          <View style={styles.day}>
-            <View style={styles.dayLine} />
-            <Text style={styles.dayText}>{dayDivider(item.at)}</Text>
-            <View style={styles.dayLine} />
+        {newDay ? <Eyebrow style={styles.day}>{dayDivider(item.at)}</Eyebrow> : null}
+        <Pressable
+          disabled={!(props.onReport && item.canReport)}
+          onLongPress={() => props.onReport?.(item._id)}
+          delayLongPress={350}
+          accessibilityActions={props.onReport && item.canReport ? [{ name: "longpress", label: "Report this message" }] : undefined}
+          onAccessibilityAction={(e) => {
+            if (e.nativeEvent.actionName === "longpress") props.onReport?.(item._id);
+          }}
+          style={[styles.bubble, item.mine ? styles.mine : item.staff ? styles.staff : styles.theirs]}
+        >
+          <View style={styles.meta}>
+            <T size={12} weight={600} lh={16} color="accent" numberOfLines={1} style={styles.author}>
+              {author ?? ""}
+            </T>
+            <T size={11} lh={15} color="secondary">
+              {hm(item.at)}
+            </T>
+            {item.mine && item.read ? <DCheck size={13} color={c.accent} strokeWidth={2.4} accessibilityLabel="Read" /> : null}
           </View>
-        ) : null}
-        <View style={[styles.bubbleRow, item.mine ? styles.mineRow : styles.theirsRow]}>
-          {showAuthor ? (
-            <Text variant="small" color={item.staff ? colors.forest : colors.inkMuted} style={styles.author}>
-              {item.authorName}
-            </Text>
+          {item.removed ? (
+            <T size={15} lh={22} color="secondary" style={styles.removed}>
+              This message was removed by Farmkeke.
+            </T>
           ) : null}
-          <Pressable
-            disabled={!(props.onReport && item.canReport)}
-            onLongPress={() => props.onReport?.(item._id)}
-            delayLongPress={350}
-            accessibilityActions={props.onReport && item.canReport ? [{ name: "longpress", label: "Report this message" }] : undefined}
-            onAccessibilityAction={(e) => {
-              if (e.nativeEvent.actionName === "longpress") props.onReport?.(item._id);
-            }}
-            style={[styles.bubble, item.mine ? styles.mine : item.staff ? styles.staff : styles.theirs]}
-          >
-            {item.removed ? (
-              <Text style={[styles.body, styles.removed]}>This message was removed by Farmkeke.</Text>
-            ) : null}
-            {item.photos.length > 0 ? (
-              <View style={styles.photos}>
-                {item.photos.map((uri, i) => (
-                  <Pressable key={uri} accessibilityRole="imagebutton" accessibilityLabel="Open photo" onPress={() => setViewer({ photos: item.photos, start: i })}>
-                    <Image source={{ uri }} style={styles.photo} contentFit="cover" />
-                  </Pressable>
-                ))}
-              </View>
-            ) : null}
-            {item.body ? (
-              <Text style={[styles.body, item.mine && styles.bodyMine]} selectable={!(props.onReport && item.canReport)}>
-                {item.body}
-              </Text>
-            ) : null}
-            <View style={styles.meta}>
-              <Text style={[styles.time, item.mine && styles.timeMine]}>{hm(item.at)}</Text>
-              {item.mine && item.read ? <Check size={12} color={colors.forest} strokeWidth={2.5} accessibilityLabel="Read" /> : null}
+          {item.photos.length > 0 ? (
+            <View style={styles.photos}>
+              {item.photos.map((uri, i) => (
+                <Pressable key={uri} accessibilityRole="imagebutton" accessibilityLabel="Open photo" onPress={() => setViewer({ photos: item.photos, start: i })}>
+                  <Image source={{ uri }} style={styles.photo} contentFit="cover" />
+                </Pressable>
+              ))}
             </View>
-          </Pressable>
-        </View>
+          ) : null}
+          {item.body ? (
+            <T size={15} lh={22} selectable={!(props.onReport && item.canReport)}>
+              {item.body}
+            </T>
+          ) : null}
+        </Pressable>
       </View>
     );
   };
@@ -203,55 +197,57 @@ export function ChatThread(props: Props) {
         ListFooterComponent={
           <View style={styles.headerWrap}>
             {props.header}
-            {props.loading ? <ActivityIndicator color={colors.forest} style={styles.loading} /> : null}
+            {props.loading ? <ActivityIndicator color={c.accent} style={styles.loading} /> : null}
             {!props.loading && props.messages.length === 0 && props.empty ? (
-              <Text variant="caption" align="center" style={styles.empty}>
+              <T size={14} lh={19} color="secondary" align="center" style={styles.empty}>
                 {props.empty}
-              </Text>
+              </T>
             ) : null}
           </View>
         }
       />
       {props.canSend ? (
-        <View style={[styles.composer, { paddingBottom: keyboardOpen ? spacing.sm : Math.max(insets.bottom, spacing.sm) }]}>
+        <View style={[styles.composer, { paddingBottom: keyboardOpen ? 10 : Math.max(insets.bottom, 10) }]}>
           {attachments.items.length > 0 ? (
             <AttachmentStrip items={attachments.items} onRemove={attachments.remove} onRetry={attachments.retry} full size={56} />
           ) : null}
           {error ? (
-            <Text variant="small" color={colors.error}>
+            <T size={13} lh={18} color="danger">
               {error}
-            </Text>
+            </T>
           ) : null}
           <View style={styles.inputRow}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Attach a photo"
+              hitSlop={8}
               disabled={attachments.full}
               onPress={() => void attachments.add()}
               style={[styles.attach, attachments.full && styles.disabled]}
             >
-              <Paperclip size={21} color={colors.forest} />
+              <DPlus size={23} color={c.text} />
             </Pressable>
             <TextInput
               value={text}
               onChangeText={setText}
-              placeholder={props.placeholder ?? "Type a message…"}
-              placeholderTextColor={colors.inkMuted}
+              placeholder={props.placeholder ?? "Write a message…"}
+              placeholderTextColor={c.secondary}
               multiline
+              numberOfLines={Platform.OS === "web" ? 1 : undefined}
               maxLength={2000}
-              style={styles.input}
+              style={[styles.input, { color: c.text }]}
               accessibilityLabel="Message"
             />
-            <Pressable accessibilityRole="button" accessibilityLabel="Send" disabled={!ready || sending} onPress={() => void send()} style={[styles.send, (!ready || sending) && styles.disabled]}>
-              {sending ? <ActivityIndicator color={colors.lime} size="small" /> : <Send size={20} color={colors.lime} variant="solid" />}
+            <Pressable accessibilityRole="button" accessibilityLabel="Send" disabled={!ready || sending} onPress={() => void send()} style={[styles.send, (!ready || sending) && styles.sendOff]}>
+              {sending ? <ActivityIndicator color={c.onAction} size="small" /> : <DArrow size={22} color={c.onAction} />}
             </Pressable>
           </View>
         </View>
       ) : (
-        <View style={[styles.closed, { paddingBottom: keyboardOpen ? spacing.md : Math.max(insets.bottom, spacing.md) }]}>
-          <Text variant="caption" align="center">
+        <View style={[styles.closed, { paddingBottom: keyboardOpen ? 14 : Math.max(insets.bottom, 14) }]}>
+          <T size={14} lh={19} color="secondary" align="center">
             {props.closedNote ?? "This conversation is closed."}
-          </Text>
+          </T>
         </View>
       )}
       <PhotoViewer photos={viewer?.photos ?? []} start={viewer?.start ?? null} name="Photo" onClose={() => setViewer(null)} />
@@ -261,49 +257,40 @@ export function ChatThread(props: Props) {
 
 const styles = themed(() => (StyleSheet.create({
   fill: { flex: 1 },
-  list: { paddingHorizontal: spacing.screen, paddingVertical: spacing.md, gap: spacing.xs },
-  headerWrap: { gap: spacing.md, paddingBottom: spacing.md },
-  loading: { marginVertical: spacing.md },
-  empty: { paddingVertical: spacing.xl, paddingHorizontal: spacing.lg },
-  day: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginVertical: spacing.md, paddingHorizontal: spacing.lg },
-  dayLine: { flex: 1, height: borders.hairline, backgroundColor: chatPalette.line },
-  dayText: { fontFamily: fonts.semibold, fontSize: 10.5, lineHeight: 14, letterSpacing: 0.6, color: colors.inkMuted },
-  bubbleRow: { maxWidth: "78%", marginVertical: 2 },
-  mineRow: { alignSelf: "flex-end", alignItems: "flex-end" },
-  theirsRow: { alignSelf: "flex-start", alignItems: "flex-start" },
-  author: { marginBottom: 2, marginLeft: spacing.xs, fontFamily: fonts.medium },
-  bubble: { borderRadius: 18, paddingTop: 10, paddingHorizontal: 13, paddingBottom: 7, gap: 3 },
-  mine: { backgroundColor: colors.lime, borderBottomRightRadius: 6 },
-  theirs: { backgroundColor: colors.white, borderBottomLeftRadius: 6, borderWidth: borders.hairline, borderColor: chatPalette.line },
-  staff: { backgroundColor: colors.tint, borderBottomLeftRadius: 6, borderWidth: borders.hairline, borderColor: colors.lime },
-  body: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.ink },
-  bodyMine: { color: colors.forestDeep },
-  removed: { fontStyle: "italic", color: colors.inkMuted },
+  list: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 10 },
+  headerWrap: { gap: 14 },
+  loading: { marginVertical: 16 },
+  empty: { paddingVertical: 24, paddingHorizontal: 16 },
+  day: { marginTop: 13, marginBottom: 5, marginLeft: 1 },
+  bubble: { width: "75.4%", minHeight: 0, borderRadius: 18, paddingTop: 10, paddingHorizontal: 15, paddingBottom: 15, marginTop: 10, gap: 6 },
+  mine: { alignSelf: "flex-end", backgroundColor: palettes[currentScheme()].selection },
+  theirs: { alignSelf: "flex-start", backgroundColor: palettes[currentScheme()].soft },
+  staff: { alignSelf: "flex-start", backgroundColor: palettes[currentScheme()].soft },
+  meta: { flexDirection: "row", alignItems: "center", gap: 6 },
+  author: { flex: 1 },
+  removed: { fontStyle: "italic" },
   photos: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
-  photo: { width: 120, height: 120, borderRadius: radii.md },
-  meta: { flexDirection: "row", alignItems: "center", alignSelf: "flex-end", gap: 3 },
-  time: { fontFamily: fonts.regular, fontSize: 10.5, lineHeight: 14, color: colors.inkMuted },
-  timeMine: { color: chatPalette.timeOnLime },
-  composer: { paddingHorizontal: spacing.md, paddingTop: spacing.sm, gap: spacing.sm, backgroundColor: colors.white, borderTopWidth: borders.hairline, borderTopColor: chatPalette.line },
-  inputRow: { flexDirection: "row", alignItems: "flex-end", gap: spacing.sm },
-  attach: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.tint, alignItems: "center", justifyContent: "center" },
+  photo: { width: 120, height: 120, borderRadius: 12 },
+  composer: { paddingHorizontal: 20, paddingTop: 10, gap: 8, backgroundColor: palettes[currentScheme()].canvas },
+  inputRow: { flexDirection: "row", alignItems: "center", minHeight: 60, borderRadius: 30, backgroundColor: palettes[currentScheme()].soft, paddingLeft: 14, paddingRight: 8, paddingVertical: 8 },
+  attach: { width: 23, height: 44, alignItems: "center", justifyContent: "center" },
   input: {
     flex: 1,
+    minWidth: 0,
     minHeight: 44,
     maxHeight: 120,
-    borderRadius: 22,
-    backgroundColor: chatPalette.inputFill,
-    borderWidth: borders.hairline,
-    borderColor: chatPalette.inputBorder,
-    paddingHorizontal: spacing.lg,
+    marginLeft: 12,
+    marginRight: 8,
     paddingTop: 12,
     paddingBottom: 12,
     fontFamily: fonts.regular,
     fontSize: 15,
-    color: colors.ink,
+    lineHeight: 20,
+    letterSpacing: -0.12,
     ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : {}),
   },
-  send: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.forest, alignItems: "center", justifyContent: "center" },
+  send: { width: 44, height: 44, borderRadius: 22, backgroundColor: palettes[currentScheme()].action, alignItems: "center", justifyContent: "center" },
+  sendOff: {},
   disabled: { opacity: 0.45 },
-  closed: { paddingHorizontal: spacing.screen, paddingTop: spacing.md, backgroundColor: colors.white, borderTopWidth: borders.hairline, borderTopColor: chatPalette.line },
+  closed: { paddingHorizontal: 20, paddingTop: 14, backgroundColor: palettes[currentScheme()].canvas, borderTopWidth: 1, borderTopColor: palettes[currentScheme()].rule },
 })));

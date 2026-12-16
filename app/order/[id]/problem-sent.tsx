@@ -1,17 +1,16 @@
-// M-68 Problem reported: the case number, and when
-// the farm and Farmkeke will reply.
+// M-68 Problem reported (035): the case number, and when the farm and
+// Farmkeke will reply, under the illustrated header.
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { useConvexAuth, useQuery } from "convex/react";
 import { router, useLocalSearchParams } from "expo-router";
-import { StyleSheet, View } from "react-native";
-import { ShieldCheck } from "@/components/icons";
-import { Button, StatusScreen, Text } from "@/components/ui";
+import { Receipt } from "@/components/design/order";
+import { HeaderPage } from "@/components/design/Page";
+import { Action, Link, T } from "@/components/design/primitives";
+import { DArrow } from "@/components/icons/design";
 import { dayTime } from "@/features/orders/format";
 import { useOrder } from "@/features/orders/useOrder";
-import { colors, radii, spacing } from "@/theme/tokens";
-import { fonts } from "@/theme/typography";
-import { themed, useScheme } from "@/theme/theme";
+import { useScheme } from "@/theme/theme";
 
 export default function ProblemSent() {
   useScheme();
@@ -27,44 +26,29 @@ export default function ProblemSent() {
         ["Case number", d.number],
         ["Order", `${d.orderNumber} · ${d.farmName}`],
         ["Problem", d.reasonLabel],
-        ["Farm can reply by", dayTime(d.farmReplyBy)],
-        ["We decide by", dayTime(d.decideBy)],
+        ["Reply due", dayTime(d.farmReplyBy)],
+        ["Decision by", dayTime(d.decideBy)],
       ]
     : number
       ? [["Case number", number]]
       : [];
   return (
-    <StatusScreen
-      icon={ShieldCheck}
-      title="We've got your report"
-      message="Our team is looking into it. If you're owed a refund, Farmkeke sends it. We'll update you by email and in the app."
-      actions={
+    <HeaderPage
+      art="035"
+      navTitle="Resolution centre"
+      title={"Report\nreceived"}
+      onBack={() => router.replace({ pathname: "/order/[id]", params: { id } })}
+      footer={
         <>
-          <Button label="Follow this case" variant="dark" size="large" pill fullWidth onPress={() => router.replace({ pathname: "/order/[id]/dispute", params: { id } })} />
-          <Button label="Back to the order" variant="ghost" fullWidth onPress={() => router.replace({ pathname: "/order/[id]", params: { id } })} />
+          <Action label="Follow this case" icon={DArrow} onPress={() => router.replace({ pathname: "/order/[id]/dispute", params: { id } })} />
+          <Link label="Back to order" onPress={() => router.replace({ pathname: "/order/[id]", params: { id } })} style={{ alignSelf: "center", marginTop: 8 }} />
         </>
       }
     >
-      {rows.length > 0 ? (
-        <View style={styles.rows}>
-          {rows.map(([k, v], i) => (
-            <View key={k} style={[styles.row, i > 0 && styles.divider]}>
-              <Text variant="caption">{k}</Text>
-              <Text variant="label" style={[styles.value, i === 0 && styles.bold]}>
-                {v}
-              </Text>
-            </View>
-          ))}
-        </View>
-      ) : null}
-    </StatusScreen>
+      <T size={15} lh={22} color="secondary" style={{ marginTop: 19, marginHorizontal: 20 }}>
+        We'll review your report and update you by email and in the app. Farmkeke sends any refund due.
+      </T>
+      {rows.length > 0 ? <Receipt rows={rows.map(([label, value]) => ({ label, value }))} style={{ marginTop: 18, marginHorizontal: 20 }} /> : null}
+    </HeaderPage>
   );
 }
-
-const styles = themed(() => (StyleSheet.create({
-  rows: { alignSelf: "stretch", marginTop: spacing.md, borderRadius: radii.lg, backgroundColor: colors.surfaceSoft, paddingHorizontal: spacing.lg, paddingVertical: spacing.xs },
-  row: { flexDirection: "row", justifyContent: "space-between", gap: spacing.md, paddingVertical: spacing.sm + 2 },
-  divider: { borderTopWidth: 1, borderTopColor: colors.line },
-  value: { flexShrink: 1, textAlign: "right" },
-  bold: { fontFamily: fonts.bold },
-})));

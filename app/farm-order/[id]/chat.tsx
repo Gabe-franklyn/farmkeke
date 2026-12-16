@@ -10,15 +10,16 @@ import { StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Messages } from "@/components/icons";
 import { Button, ScreenHeader, Skeleton, StatusScreen } from "@/components/ui";
-import { ChatHeader, ChatOrderCard } from "@/features/chat/ChatHeader";
+import { ChatHeader, ChatOrderCard, orderLine } from "@/features/chat/ChatHeader";
 import { ChatThread } from "@/features/chat/ChatThread";
-import { chatPalette } from "@/features/chat/palette";
+import { currentScheme, palettes, themed, useScheme } from "@/theme/theme";
 import { blockedNote, useChatSafety } from "@/features/moderation/ChatSafety";
 import { farmBadge } from "@/features/farm/status";
 import { formatNaira } from "@/lib/money";
 import { radii, spacing } from "@/theme/tokens";
 
 export default function FarmOrderChat() {
+  useScheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const order = useQuery(api.orders.farmer.get, { orderId: id ?? "" });
   const orderId = order?._id as Id<"orders"> | undefined;
@@ -59,19 +60,19 @@ export default function FarmOrderChat() {
 
   const b = farmBadge(order);
   const name = thread.counterpart.name;
-  const first = thread.order.firstItem;
-  const more = thread.order.itemCount - 1;
+  const line = orderLine(thread.order);
   return (
     <View style={styles.screen}>
-      <ChatHeader name={name} subtitle={`Buyer · Order ${order.number}`} right={{ kind: "buyer", name, photoUrl: thread.counterpart.photoUrl }} onMore={safety.openMenu} />
+      <ChatHeader name={name} subtitle={[order.number, b.label].join("   ·   ")} right={{ kind: "buyer", name, photoUrl: thread.counterpart.photoUrl }} onMore={safety.openMenu} />
       <ChatOrderCard
         imageUrl={thread.order.imageUrl}
-        title={(first ? `${first.name} × ${first.quantity}` : thread.order.summary) + (more > 0 ? ` and ${more} more` : "")}
-        line={`${order.number} · ${formatNaira(order.money.netKobo)} to you`}
-        status={b.label}
+        title={line.title}
+        detail={line.detail}
+        price={formatNaira(order.money.netKobo)}
         onPress={() => router.push({ pathname: "/farm-order/[id]", params: { id: orderId } })}
       />
       <ChatThread
+        otherName={thread.counterpart.name}
         messages={results.map((m) => ({ _id: m._id, mine: m.mine, body: m.body, photos: m.photos, at: m.at, read: m.read, removed: m.removed, canReport: m.canReport }))}
         onReport={safety.reportMessage}
         loading={status === "LoadingFirstPage" || status === "LoadingMore"}
@@ -91,7 +92,7 @@ export default function FarmOrderChat() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: chatPalette.background },
+const styles = themed(() => StyleSheet.create({
+  screen: { flex: 1, backgroundColor: palettes[currentScheme()].canvas },
   pad: { padding: spacing.screen },
-});
+}));

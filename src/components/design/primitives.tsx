@@ -728,3 +728,109 @@ export function UnderlineTabs<K extends string>({
     </View>
   );
 }
+
+/**
+ * A rounded note with a leading icon (15pt radius, 14/19 text): "soft" for
+ * information (034, 039), "warning" for cautions in the gold tone (033).
+ */
+export function Guidance({ icon: Icon, tone = "soft", children, style }: { icon: IconComponent; tone?: "soft" | "warning" | "selection"; children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const { c } = useTheme();
+  const fg = tone === "warning" ? c.gold : c.text;
+  return (
+    <View style={[{ flexDirection: "row", paddingVertical: 12, paddingLeft: 14, paddingRight: 28, borderRadius: 15, backgroundColor: c[tone] }, style]}>
+      <View style={{ paddingTop: 1 }}>
+        <Icon size={19} color={tone === "warning" ? c.gold : c.secondary} />
+      </View>
+      <T size={14} lh={21} color={fg} style={{ flex: 1, marginLeft: 12 }}>
+        {children}
+      </T>
+    </View>
+  );
+}
+
+/** A 40pt pill choice: outlined on the canvas, action fill when chosen (034, 038). */
+export function ChoiceChip({ label, on, onPress, role = "radio" }: { label: string; on: boolean; onPress: () => void; role?: "radio" | "checkbox" }) {
+  const { c } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole={role}
+      accessibilityState={{ checked: on }}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        minHeight: 40,
+        paddingHorizontal: 14,
+        borderRadius: 20,
+        justifyContent: "center",
+        backgroundColor: on ? c.action : c.canvas,
+        borderWidth: 1,
+        borderColor: on ? c.action : c.rule,
+        opacity: pressed ? 0.8 : 1,
+      })}
+    >
+      <T size={13} weight={600} lh={17} color={on ? c.onAction : c.text}>
+        {label}
+      </T>
+    </Pressable>
+  );
+}
+
+/** A boxed multiline field with its label inside (120pt, radius 17). */
+export function NoteField({
+  label,
+  error,
+  style,
+  minHeight = 120,
+  ...input
+}: TextInputProps & { label: string; error?: string | null; style?: StyleProp<ViewStyle>; minHeight?: number }) {
+  const { c } = useTheme();
+  const [focus, setFocus] = useState(false);
+  return (
+    <View style={style}>
+      <View style={{ minHeight, borderRadius: 17, borderWidth: 1, borderColor: error ? c.danger : focus ? c.accent : c.rule, backgroundColor: c.card, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12 }}>
+        <T size={13} weight={600} lh={17} color="secondary">
+          {label}
+        </T>
+        <TextInput
+          multiline
+          accessibilityLabel={label}
+          placeholderTextColor={c.secondary}
+          {...input}
+          onFocus={(e) => {
+            setFocus(true);
+            input.onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocus(false);
+            input.onBlur?.(e);
+          }}
+          style={[
+            ts(15, 500, 20),
+            { color: c.text, marginTop: 5, flexGrow: 1, minHeight: minHeight - 50, padding: 0, textAlignVertical: "top" },
+            Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : null,
+          ]}
+        />
+      </View>
+      {error ? (
+        <T size={13} lh={18} color="danger" style={{ marginTop: 6, marginLeft: 4 }}>
+          {error}
+        </T>
+      ) : null}
+    </View>
+  );
+}
+
+/** The page title block under the top bar: 32pt title 27pt down, then a line of detail. */
+export function PageHead({ title, detail, style }: { title: string; detail?: string | null; style?: StyleProp<ViewStyle> }) {
+  return (
+    <View style={[{ marginTop: 27, marginHorizontal: 20 }, style]}>
+      <T size={32} weight={700} lh={35} ls={-3} accessibilityRole="header">
+        {title}
+      </T>
+      {detail ? (
+        <T size={15} lh={22} color="secondary" style={{ marginTop: 10 }}>
+          {detail}
+        </T>
+      ) : null}
+    </View>
+  );
+}

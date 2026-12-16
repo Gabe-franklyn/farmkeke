@@ -110,7 +110,22 @@ export function OrderTicket({
 }
 
 /** An item line: the 86pt photo, name and price, the quantity, and a rule. */
-export function ItemLine({ name, detail, price, imageUrl, last = false }: { name: string; detail: string; price: string; imageUrl?: string | null; last?: boolean }) {
+export function ItemLine({
+  name,
+  detail,
+  price,
+  imageUrl,
+  last = false,
+  trailing,
+}: {
+  name: string;
+  detail: string;
+  price: string;
+  imageUrl?: string | null;
+  last?: boolean;
+  /** Under the price, beside the detail (a "Select" link on 034). */
+  trailing?: ReactNode;
+}) {
   const { c } = useTheme();
   return (
     <View style={styles.item}>
@@ -128,9 +143,12 @@ export function ItemLine({ name, detail, price, imageUrl, last = false }: { name
             {price}
           </T>
         </View>
-        <T size={14} lh={19} color="secondary" style={styles.itemDetail}>
-          {detail}
-        </T>
+        <View style={styles.itemRow}>
+          <T size={14} lh={19} color="secondary" style={[styles.itemDetail, styles.flex]}>
+            {detail}
+          </T>
+          {trailing}
+        </View>
       </View>
       {!last && <Rule style={styles.itemRule} />}
     </View>
