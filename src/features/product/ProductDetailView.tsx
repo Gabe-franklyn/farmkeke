@@ -1,18 +1,17 @@
-// The product page from the "Product detail" design: a big photo with the
-// quantity stepper and photo count on it, then a rounded card with the name,
-// price, units, the farm and the buyer protection promise. Used for the shopper's
-// product page (M-17) and the farmer's listing preview (F-25), which leaves
-// out the stepper, the heart and the farm link.
+// The product page body (designs 020 and 083): the photo in a 25pt frame
+// with the save heart and photo count, the category and stock, the name, the
+// price with the quantity stepper, the add-to-cart action, the farm, how to
+// get it (delivery and pickup) and the buyer protection note. Used for the
+// shopper's product page (M-17) and the farmer's listing preview (F-25),
+// which leaves out the stepper, the action and the farm link.
 import { Image } from "expo-image";
-import { Heart, Image as ImageIcon, Leaf, Shop, Star, Truck, Verified } from "@/components/icons";
 import { useState } from "react";
 import { FlatList, Pressable, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
-import { Avatar, ProtectionCard, PressableScale, QuantityStepper, Text } from "@/components/ui";
+import { Action, Eyebrow, IconWell, Link, Rule, T, Title } from "@/components/design/primitives";
+import { DArrow, DHeart, DLeaf, DLock, DMinus, DPin, DPlus, DStore, DTruck } from "@/components/icons/design";
 import { formatNaira } from "@/lib/money";
-import { borders, colors, radii, shadow, spacing } from "@/theme/tokens";
-import { fonts } from "@/theme/typography";
+import { useTheme } from "@/theme/theme";
 import { useScreenWidth } from "@/theme/useScreenSize";
-import { themed, useScheme } from "@/theme/theme";
 
 type Unit = { unitId: string; priceKobo: number; stock: number; minOrder: number; singular: string; plural: string };
 
@@ -20,6 +19,8 @@ type Props = {
   name: string;
   photos: (string | null)[];
   units: Unit[];
+  /** "Grains & Tubers" above the name */
+  category?: string | null;
   description?: string;
   harvestedOn?: string;
   delivery: boolean;
@@ -27,19 +28,17 @@ type Props = {
   farm: { name: string; lga: string; state: string; photoUrl: string | null; rating?: number | null; ratingCount?: number };
   selectedUnitId?: string;
   onSelectUnit?: (unitId: string) => void;
-  // Shopper's page (M-17); the farmer's preview (F-25) leaves these out
   onPhotoPress?: (index: number) => void;
   onFarmPress?: () => void;
-  /** e.g. "To Owerri North. Priced after the farm accepts" (instead of "Available") */
+  /** e.g. "To New Owerri • Priced after acceptance" */
   deliveryNote?: string;
   pickupNote?: string;
-  /** The stepper on the photo; left out on the farmer's preview. */
+  /** The quantity stepper beside the price; left out on the farmer's preview. */
   quantity?: { value: number; min: number; max: number; onChange: (next: number) => void };
   saved?: { value: boolean; onToggle: () => void };
+  /** The add-to-cart action, or a note in its place (sold out, farm on a break). */
+  buy?: { label: string; onPress?: () => void; disabled?: boolean } | { note: string };
 };
-
-// The body card overlaps the photo by this much, so the photo reads as sitting behind it.
-const OVERLAP = 24;
 
 function harvestLabel(day: string): string {
   const date = new Date(`${day}T12:00:00`);
@@ -51,21 +50,52 @@ function harvestLabel(day: string): string {
   return `Picked ${short}`;
 }
 
+/** The pill stepper (126 × 42) used on the product page, the cart and the add sheet. */
+export function Stepper({ value, min, max, onChange, label }: { value: number; min: number; max: number; onChange: (next: number) => void; label: string }) {
+  const { c } = useTheme();
+  return (
+    <View style={[styles.stepper, { backgroundColor: c.soft }]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Fewer ${label}`}
+        disabled={value <= min}
+        hitSlop={6}
+        onPress={() => onChange(value - 1)}
+        style={[styles.step, value <= min && styles.stepOff]}
+      >
+        <DMinus size={20} color={c.text} />
+      </Pressable>
+      <T size={16} weight={600} lh={21} align="center" style={styles.qty} accessibilityLiveRegion="polite">
+        {String(value)}
+      </T>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`More ${label}`}
+        disabled={value >= max}
+        hitSlop={6}
+        onPress={() => onChange(value + 1)}
+        style={[styles.step, value >= max && styles.stepOff]}
+      >
+        <DPlus size={20} color={c.text} />
+      </Pressable>
+    </View>
+  );
+}
+
 export function ProductDetailView(props: Props) {
-  useScheme();
-  const width = useScreenWidth();
+  const { c } = useTheme();
+  const screen = useScreenWidth();
+  const width = screen - 40;
   const [photoIndex, setPhotoIndex] = useState(0);
   const unit = props.units.find((u) => u.unitId === props.selectedUnitId) ?? props.units[0];
   const photos = props.photos.length > 0 ? props.photos : [null];
+  const photoHeight = Math.round(width * (292 / 390));
 
-  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) =>
-    setPhotoIndex(Math.round(e.nativeEvent.contentOffset.x / width));
-
-  const photoHeight = Math.round(width * 1.02);
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => setPhotoIndex(Math.round(e.nativeEvent.contentOffset.x / width));
 
   return (
-    <View>
-      <View>
+    <View style={styles.wrap}>
+      <View style={[styles.gallery, { height: photoHeight, backgroundColor: c.soft }]}>
         <FlatList
           data={photos}
           horizontal
@@ -85,271 +115,183 @@ export function ProductDetailView(props: Props) {
               </Pressable>
             ) : (
               <View style={[styles.placeholder, { width, height: photoHeight }]}>
-                <Leaf size={44} color={colors.inkMuted} />
+                <DLeaf size={44} color={c.secondary} />
               </View>
             )
           }
         />
-        <View style={[styles.photoBar, { bottom: OVERLAP + spacing.md }]} pointerEvents="box-none">
-          {props.quantity ? (
-            <View style={styles.stepper}>
-              <QuantityStepper {...props.quantity} />
-            </View>
-          ) : (
-            <View />
-          )}
-          <View style={styles.photoCount}>
-            <ImageIcon size={16} color={colors.ink} />
-            <Text variant="label" color={colors.ink}>
-              {photoIndex + 1} of {photos.length} {photos.length === 1 ? "photo" : "photos"}
-            </Text>
-          </View>
+        {props.saved ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={props.saved.value ? "Remove from saved items" : "Save for later"}
+            accessibilityState={{ selected: props.saved.value }}
+            onPress={props.saved.onToggle}
+            style={({ pressed }) => [styles.heart, { backgroundColor: c.card, opacity: pressed ? 0.8 : 1 }]}
+          >
+            <DHeart size={23} color={c.accent} fill={props.saved.value ? c.accent : "none"} />
+          </Pressable>
+        ) : null}
+        <View style={styles.count} accessibilityLabel={`Photo ${photoIndex + 1} of ${photos.length}`}>
+          <T size={13} weight={600} lh={17} color="#FFFFFF">
+            {photos.length === 1 ? "1 photo" : `${photoIndex + 1} of ${photos.length} photos`}
+          </T>
         </View>
       </View>
 
-      <View style={styles.body}>
-        {props.harvestedOn ? (
-          <View style={styles.harvest}>
-            <Leaf size={12} color={colors.forest} />
-            <Text variant="small" color={colors.forest}>
-              {harvestLabel(props.harvestedOn)}
-            </Text>
-          </View>
-        ) : null}
-        <View style={styles.titleRow}>
-          <View style={styles.flex}>
-            <Text variant="title" style={styles.name}>
-              {props.name || "Untitled produce"}
-            </Text>
-            {unit ? (
-              <View style={styles.priceRow}>
-                <Text variant="priceLarge" style={styles.price} numberOfLines={1} adjustsFontSizeToFit>
-                  {formatNaira(unit.priceKobo)}
-                </Text>
-                <Text variant="bodyMedium" color={colors.limeInk} style={styles.per}>
-                  per {unit.singular}
-                </Text>
-              </View>
-            ) : null}
-          </View>
-          {props.saved ? (
-            <PressableScale
-              accessibilityRole="button"
-              accessibilityLabel={props.saved.value ? "Remove from saved items" : "Save for later"}
-              accessibilityState={{ selected: props.saved.value }}
-              onPress={props.saved.onToggle}
-              pressedScale={0.88}
-              style={styles.heart}
-            >
-              <Heart size={24} color={props.saved.value ? colors.danger : colors.ink} variant={props.saved.value ? "solid" : "line"} />
-            </PressableScale>
-          ) : null}
-        </View>
+      <View style={styles.metaRow}>
+        <View style={styles.flex}>{props.category ? <Eyebrow>{props.category}</Eyebrow> : null}</View>
         {unit ? (
-          <Text variant="small">
+          <T size={13} weight={500} lh={17} color={unit.stock > 0 ? "accent" : "danger"}>
             {unit.stock > 0 ? `${unit.stock} ${unit.stock === 1 ? unit.singular : unit.plural} left` : "Sold out"}
-            {unit.minOrder > 1 ? ` · minimum ${unit.minOrder} ${unit.plural}` : ""}
-          </Text>
+          </T>
         ) : null}
+      </View>
+      <Title size={32} style={styles.name}>
+        {props.name || "Untitled produce"}
+      </Title>
+      {props.harvestedOn ? (
+        <T size={13} weight={500} lh={17} color="accent" style={styles.harvest}>
+          {harvestLabel(props.harvestedOn)}
+        </T>
+      ) : null}
 
-        {props.units.length > 1 && (
-          <View style={styles.units}>
-            <Text variant="small" color={colors.inkSoft}>
-              Other units
-            </Text>
-            <View style={styles.chips}>
-              {props.units.map((u) => {
-                const selected = u.unitId === unit?.unitId;
-                return (
-                  <Pressable
-                    key={u.unitId}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: selected }}
-                    accessibilityLabel={`${u.singular}, ${formatNaira(u.priceKobo)}`}
-                    disabled={props.onSelectUnit === undefined}
-                    onPress={() => props.onSelectUnit?.(u.unitId)}
-                    style={[styles.unit, selected && styles.unitOn]}
-                  >
-                    <Text variant="label" color={selected ? colors.limeInk : colors.inkSoft} style={styles.unitText}>
-                      {u.singular}
-                      {selected ? <Text variant="label" style={styles.unitPrice}>{` • ${formatNaira(u.priceKobo)}`}</Text> : null}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+      {unit ? (
+        <View style={styles.priceRow}>
+          <View style={styles.price}>
+            <T size={25} weight={700} lh={33} ls={-3} numberOfLines={1} adjustsFontSizeToFit>
+              {formatNaira(unit.priceKobo)}
+            </T>
+            <T size={14} lh={19} color="secondary" style={styles.per}>
+              {`per ${unit.singular}`}
+            </T>
           </View>
-        )}
-
-        <View style={styles.farm}>
-          <View>
-            {props.farm.photoUrl ? (
-              <Image source={{ uri: props.farm.photoUrl }} style={styles.farmPhoto} contentFit="cover" />
-            ) : (
-              <Avatar name={props.farm.name} size={FARM_PHOTO} />
-            )}
-            <View style={styles.verified}>
-              <Verified size={18} color={colors.success} variant="solid" />
-            </View>
-          </View>
-          <View style={styles.flex}>
-            <Text variant="heading" numberOfLines={1}>
-              {props.farm.name}
-            </Text>
-            <Text variant="caption" numberOfLines={1}>
-              {props.farm.lga}, {props.farm.state}
-            </Text>
-            {props.farm.rating != null ? (
-              <View style={styles.rating}>
-                <Star size={12} color={colors.pending} fill={colors.pending} />
-                <Text variant="small" color={colors.ink}>
-                  {props.farm.rating.toFixed(1)} ({props.farm.ratingCount ?? 0} reviews)
-                </Text>
-              </View>
-            ) : null}
-          </View>
-          {props.onFarmPress ? (
-            <PressableScale accessibilityRole="button" accessibilityLabel={`View ${props.farm.name}`} onPress={props.onFarmPress} style={styles.viewFarm}>
-              <Text variant="label" color={colors.forest} style={styles.viewFarmText}>
-                View Farmer
-              </Text>
-            </PressableScale>
-          ) : null}
+          {props.quantity ? <Stepper {...props.quantity} label={unit.plural} /> : null}
         </View>
+      ) : null}
+      {unit && unit.minOrder > 1 ? (
+        <T size={13} lh={17} color="secondary" style={styles.minOrder}>
+          {`Minimum ${unit.minOrder} ${unit.plural}`}
+        </T>
+      ) : null}
 
-        <View style={styles.fulfilment}>
-          <FulfilmentRow icon={Truck} label="Home delivery" available={props.delivery} note={props.deliveryNote} />
-          <FulfilmentRow icon={Shop} label="Pickup at the farm" available={props.pickup} note={props.pickupNote} />
+      {props.units.length > 1 && (
+        <View style={styles.units} accessibilityRole="radiogroup">
+          {props.units.map((u) => {
+            const selected = u.unitId === unit?.unitId;
+            return (
+              <Pressable
+                key={u.unitId}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: selected }}
+                accessibilityLabel={`${u.singular}, ${formatNaira(u.priceKobo)}`}
+                disabled={props.onSelectUnit === undefined}
+                onPress={() => props.onSelectUnit?.(u.unitId)}
+                style={[styles.unit, { backgroundColor: selected ? c.selection : c.soft, borderColor: selected ? c.accent : "transparent" }]}
+              >
+                <T size={13} weight={600} lh={17} color={selected ? "accent" : "secondary"}>
+                  {`${u.singular} · ${formatNaira(u.priceKobo)}`}
+                </T>
+              </Pressable>
+            );
+          })}
         </View>
+      )}
 
-        {props.description ? (
-          <View style={styles.about}>
-            <Text variant="heading">About this produce</Text>
-            <Text variant="body" color={colors.inkSoft}>
-              {props.description}
-            </Text>
+      {props.buy !== undefined &&
+        ("note" in props.buy ? (
+          <View style={[styles.note, { backgroundColor: c.warning }]}>
+            <T size={14} weight={600} lh={19} color="gold" align="center">
+              {props.buy.note}
+            </T>
           </View>
-        ) : null}
+        ) : (
+          <Action label={props.buy.label} icon={DArrow} disabled={props.buy.disabled} onPress={props.buy.onPress} style={styles.buy} />
+        ))}
 
-        <ProtectionCard />
+      {props.description ? (
+        <T size={15} lh={22} color="secondary" style={styles.description}>
+          {props.description}
+        </T>
+      ) : null}
+
+      <View style={styles.farm}>
+        <IconWell icon={DStore} size={42} tone="soft" iconColor="accent" iconSize={20} />
+        <View style={styles.flex}>
+          <T size={16} weight={600} lh={21} numberOfLines={1}>
+            {props.farm.name}
+          </T>
+          <T size={13} lh={17} color="secondary" numberOfLines={1} style={styles.farmArea}>
+            {`${props.farm.lga}, ${props.farm.state}`}
+          </T>
+        </View>
+        <Link label="View farm" size={13} onPress={props.onFarmPress} style={styles.center} />
+        <Rule style={styles.rowRule} />
+      </View>
+
+      <T size={20} weight={700} lh={26} ls={-3} accessibilityRole="header" style={styles.how}>
+        How to get it
+      </T>
+      <WayRow icon={DTruck} title="Home delivery" note={props.deliveryNote ?? "Priced after the farm accepts"} available={props.delivery} />
+      <WayRow icon={DPin} title="Farm pickup" note={props.pickupNote ?? `${props.farm.lga}, ${props.farm.state} • No fee`} available={props.pickup} />
+      <View style={[styles.protect, { backgroundColor: c.soft }]}>
+        <DLock size={19} color={c.accent} />
+        <T size={14} lh={19} style={styles.flex}>
+          Buyer protection • We release payment after you confirm receipt.
+        </T>
       </View>
     </View>
   );
 }
 
-function FulfilmentRow({ icon: Icon, label, available, note }: { icon: typeof Truck; label: string; available: boolean; note?: string }) {
-  useScheme();
+function WayRow({ icon, title, note, available }: { icon: typeof DTruck; title: string; note: string; available: boolean }) {
   return (
-    <View style={styles.fulfilmentRow}>
-      <Icon size={18} color={available ? colors.forest : colors.inkMuted} />
+    <View style={styles.way}>
+      <IconWell icon={icon} size={42} tone="soft" iconColor="accent" iconSize={20} />
       <View style={styles.flex}>
-        <Text variant="label" color={available ? colors.ink : colors.inkMuted}>
-          {label}
-        </Text>
-        {available && note ? <Text variant="small">{note}</Text> : null}
+        <T size={16} weight={600} lh={21}>
+          {title}
+        </T>
+        <T size={13} lh={19} color="secondary" style={styles.wayNote}>
+          {note}
+        </T>
       </View>
-      <Text variant="small" color={available ? colors.success : colors.inkMuted}>
+      <T size={13} weight={600} lh={17} color={available ? "accent" : "secondary"}>
         {available ? "Available" : "Not offered"}
-      </Text>
+      </T>
+      <Rule style={styles.rowRule} />
     </View>
   );
 }
 
-const FARM_PHOTO = 56;
-
-const styles = themed(() => (StyleSheet.create({
-  placeholder: { backgroundColor: colors.placeholder, alignItems: "center", justifyContent: "center" },
-  photoBar: {
-    position: "absolute",
-    left: spacing.screen,
-    right: spacing.screen,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  stepper: { borderRadius: radii.pill, ...shadow.raised },
-  photoCount: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: "rgba(255,255,255,0.85)",
-    borderRadius: radii.pill,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 6,
-  },
-  body: {
-    marginTop: -OVERLAP,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    paddingHorizontal: spacing.screen,
-    paddingTop: spacing.xxl,
-    paddingBottom: spacing.lg,
-    gap: spacing.lg,
-    backgroundColor: colors.white,
-  },
-  harvest: {
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    backgroundColor: colors.tint,
-    borderRadius: radii.pill,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 3,
-    marginBottom: -spacing.sm,
-  },
-  titleRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  name: { fontSize: 19, lineHeight: 24 },
-  priceRow: { flexDirection: "row", alignItems: "baseline", gap: spacing.sm, marginTop: 2 },
-  price: { fontFamily: fonts.displayBold, fontSize: 30, lineHeight: 37, letterSpacing: -0.5, flexShrink: 1 },
-  per: { flexShrink: 0 },
-  heart: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: colors.white,
-    alignItems: "center",
-    justifyContent: "center",
-    ...shadow.raised,
-  },
-  units: { gap: spacing.sm },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  unit: {
-    minHeight: 32,
-    justifyContent: "center",
-    paddingHorizontal: spacing.md,
-    borderRadius: radii.pill,
-    backgroundColor: colors.surfaceSoft,
-    borderWidth: 1,
-    borderColor: colors.surfaceSoft,
-  },
-  unitOn: { backgroundColor: colors.tint, borderColor: colors.lime },
-  unitText: { fontFamily: fonts.medium },
-  unitPrice: { fontFamily: fonts.bold, color: colors.ink },
-  farm: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    backgroundColor: colors.white,
-    borderRadius: radii.lg + 4,
-    padding: spacing.md,
-    ...shadow.raised,
-  },
-  farmPhoto: { width: FARM_PHOTO, height: FARM_PHOTO, borderRadius: FARM_PHOTO / 2, backgroundColor: colors.placeholder },
-  verified: { position: "absolute", right: -3, bottom: -3, backgroundColor: colors.white, borderRadius: 11, padding: 2 },
-  viewFarm: {
-    minHeight: 40,
-    justifyContent: "center",
-    paddingHorizontal: spacing.lg,
-    borderRadius: radii.pill,
-    backgroundColor: colors.tint,
-    borderWidth: 1,
-    borderColor: colors.lime,
-  },
-  viewFarmText: { fontFamily: fonts.semibold },
-  rating: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 2 },
-  flex: { flex: 1 },
-  fulfilment: { backgroundColor: colors.white, borderRadius: radii.lg + 4, borderWidth: borders.hairline, borderColor: colors.line },
-  fulfilmentRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md },
-  about: { gap: spacing.xs },
-})));
+const styles = StyleSheet.create({
+  wrap: { paddingHorizontal: 20 },
+  flex: { flex: 1, minWidth: 0 },
+  center: { alignSelf: "center" },
+  gallery: { borderRadius: 25, overflow: "hidden" },
+  placeholder: { alignItems: "center", justifyContent: "center" },
+  heart: { position: "absolute", top: 15, right: 16, width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center" },
+  count: { position: "absolute", left: 15, bottom: 17, height: 35, minWidth: 84, borderRadius: 18, backgroundColor: "#163323", alignItems: "center", justifyContent: "center", paddingHorizontal: 14 },
+  metaRow: { marginTop: 19, flexDirection: "row", alignItems: "center", minHeight: 17 },
+  name: { marginTop: 8, lineHeight: 35 },
+  harvest: { marginTop: 4 },
+  priceRow: { marginTop: 22, flexDirection: "row", alignItems: "center", gap: 12 },
+  price: { flex: 1, flexDirection: "row", alignItems: "baseline", gap: 9 },
+  per: { marginBottom: 1 },
+  minOrder: { marginTop: 6 },
+  units: { marginTop: 14, flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  unit: { borderRadius: 14, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 8 },
+  buy: { marginTop: 18 },
+  note: { marginTop: 18, borderRadius: 17, padding: 16 },
+  description: { marginTop: 18 },
+  farm: { marginTop: 12, minHeight: 70, flexDirection: "row", alignItems: "center", gap: 13 },
+  farmArea: { marginTop: 3 },
+  rowRule: { position: "absolute", left: 55, right: 0, bottom: 0 },
+  how: { marginTop: 14 },
+  way: { minHeight: 70, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 13 },
+  wayNote: { marginTop: 3 },
+  protect: { marginTop: 4, borderRadius: 15, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 14 },
+  stepper: { width: 126, height: 42, borderRadius: 21, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12 },
+  step: { width: 24, height: 42, alignItems: "center", justifyContent: "center" },
+  stepOff: { opacity: 0.35 },
+  qty: { flex: 1 },
+});

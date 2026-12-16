@@ -1,4 +1,4 @@
-// M-17 Product detail, from the "Product detail" design: photos with the
+// M-17 Product detail (design 020): photos with the
 // quantity stepper, price per unit, other units, the farm, delivery and
 // pickup, then "Add To Cart", which adds the chosen unit and quantity
 // straight away. M-18 opens a photo full screen. M-22 when the listing is
@@ -7,11 +7,13 @@ import { api } from "@convex/_generated/api";
 import { useMutation, useQuery } from "convex/react";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
-import { BoxRemove, Cart } from "@/components/icons";
+import { BoxRemove } from "@/components/icons";
+import { Link, TopBar } from "@/components/design/primitives";
+import { formatNaira } from "@/lib/money";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { BackIcon, Button, Skeleton, StatusScreen, Text } from "@/components/ui";
+import { Button, Skeleton, StatusScreen } from "@/components/ui";
 import { SignInPromptSheet } from "@/features/auth/SignInPromptSheet";
 import { ProductDetailView } from "@/features/product/ProductDetailView";
 import { PhotoViewer } from "@/features/shop/PhotoViewer";
@@ -19,13 +21,11 @@ import { ProductRow } from "@/features/shop/ProductRow";
 import { useShopContext } from "@/features/shop/useShopContext";
 import { useCart, useCartSummary } from "@/store/cart";
 import { showToast } from "@/store/toast";
-import { colors, radii, shadow, spacing } from "@/theme/tokens";
-import { fonts } from "@/theme/typography";
 import { useScreenWidth } from "@/theme/useScreenSize";
-import { themed, useScheme } from "@/theme/theme";
+import { useTheme } from "@/theme/theme";
 
 export default function ProductPage() {
-  useScheme();
+  const { c } = useTheme();
   const { id, img } = useLocalSearchParams<{ id: string; img?: string }>();
   const width = useScreenWidth();
   const { today, serviceAreaId } = useShopContext();
@@ -56,7 +56,7 @@ export default function ProductPage() {
         <View style={styles.loading}>
           <Skeleton height={28} width={220} />
           <Skeleton height={22} width={140} />
-          <Skeleton height={72} radius={radii.control} />
+          <Skeleton height={72} radius={17} />
         </View>
       </SafeAreaView>
     );
@@ -124,13 +124,21 @@ export default function ProductPage() {
     await toggleSave({ listingId: product.id });
   };
 
+  const price = unit ? formatNaira(unit.priceKobo * quantity) : "";
+
   return (
-    <View style={styles.screen}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 110 + insets.bottom }}>
+    <SafeAreaView edges={["top"]} style={[styles.screen, { backgroundColor: c.canvas }]}>
+      <TopBar
+        title="Product details"
+        onBack={back}
+        right={<Link label={count > 0 ? `Cart (${count})` : "Cart"} onPress={() => router.navigate("/cart")} />}
+      />
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: 27, paddingBottom: 24 + insets.bottom }}>
         <ProductDetailView
           name={product.name}
           photos={product.photos}
           units={product.units}
+          category={product.category?.name ?? null}
           description={product.description ?? undefined}
           harvestedOn={product.harvestedOn ?? undefined}
           delivery={product.delivery}
@@ -145,54 +153,23 @@ export default function ProductPage() {
           saved={{ value: saved === true, onToggle: () => void save() }}
           onPhotoPress={product.photos.length > 0 ? setPhoto : undefined}
           onFarmPress={() => router.push(`/farm/${product.farm.id}`)}
-          deliveryNote={`${product.deliveryArea ? `To ${product.deliveryArea.name}. ` : ""}Priced after the farm accepts, then you pay one bill`}
-          pickupNote={`Collect from the farm in ${product.farm.lga}. No fee`}
+          deliveryNote={`${product.deliveryArea ? `To ${product.deliveryArea.name} • ` : ""}Priced after acceptance`}
+          pickupNote={`${product.farm.lga}, ${product.farm.state} • No fee`}
+          buy={
+            onBreak
+              ? { note: `${product.farm.name} is taking a short break. Check back soon.` }
+              : {
+                  label: !canBuy ? "Sold out" : full ? "All in your cart" : `Add to cart   ·   ${price}`,
+                  disabled: !canBuy || full,
+                  onPress: addToCart,
+                }
+          }
         />
         <View style={styles.rows}>
           <ProductRow title={`More from ${product.farm.name}`} items={product.moreFromFarm} />
           <ProductRow title="Similar items" items={product.similar} />
         </View>
       </ScrollView>
-
-      <View style={[styles.topBar, { top: insets.top + spacing.sm }]} pointerEvents="box-none">
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={back} style={styles.back}>
-          <BackIcon />
-          <Text variant="bodyMedium">Back</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={count > 0 ? `Cart, ${count} items` : "Cart"}
-          onPress={() => router.navigate("/cart")}
-          style={styles.round}
-        >
-          <Cart size={24} color={colors.ink} />
-          {count > 0 && (
-            <View style={styles.badge}>
-              <Text variant="small" color={colors.white} maxFontSizeMultiplier={1} style={styles.badgeText}>
-                {count > 9 ? "9+" : count}
-              </Text>
-            </View>
-          )}
-        </Pressable>
-      </View>
-
-      <View style={[styles.buyBar, { paddingBottom: insets.bottom + spacing.md }]}>
-        {onBreak ? (
-          <Text variant="label" color={colors.pendingInk} align="center">
-            {product.farm.name} is taking a short break. Check back soon.
-          </Text>
-        ) : (
-          <Button
-            label={!canBuy ? "Sold out" : full ? "All in your cart" : "Add To Cart"}
-            icon={canBuy && !full ? Cart : undefined}
-            size="large"
-            pill
-            fullWidth
-            disabled={!canBuy || full}
-            onPress={addToCart}
-          />
-        )}
-      </View>
 
       <PhotoViewer photos={product.photos} start={photo} name={product.name} onClose={() => setPhoto(null)} />
       <SignInPromptSheet
@@ -201,62 +178,13 @@ export default function ProductPage() {
         title="Sign in to save items"
         message="Keep a list of produce you love, and we'll tell you when sold-out items are back."
       />
-    </View>
+    </SafeAreaView>
   );
 }
 
-const styles = themed(() => (StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.white },
-  loading: { padding: spacing.screen, gap: spacing.md },
-  rows: { gap: spacing.xxl, paddingTop: spacing.xxl },
-  similarInStatus: { marginHorizontal: -spacing.screen, alignSelf: "stretch" },
-  topBar: {
-    position: "absolute",
-    left: spacing.screen,
-    right: spacing.screen,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  back: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 2,
-    height: 40,
-    paddingLeft: spacing.sm,
-    paddingRight: spacing.md,
-    borderRadius: radii.pill,
-    backgroundColor: "rgba(255,255,255,0.85)",
-  },
-  round: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: colors.white,
-    alignItems: "center",
-    justifyContent: "center",
-    ...shadow.raised,
-  },
-  badge: {
-    position: "absolute",
-    top: 4,
-    right: 3,
-    minWidth: 18,
-    height: 18,
-    borderRadius: 9,
-    paddingHorizontal: 4,
-    backgroundColor: colors.pending,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  badgeText: { fontSize: 10, lineHeight: 12, fontFamily: fonts.semibold },
-  buyBar: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    paddingHorizontal: spacing.screen,
-    paddingTop: spacing.md,
-    backgroundColor: "rgba(255,255,255,0.96)",
-  },
-})));
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  loading: { padding: 20, gap: 12 },
+  rows: { gap: 30, paddingTop: 26 },
+  similarInStatus: { marginHorizontal: -20, alignSelf: "stretch" },
+});

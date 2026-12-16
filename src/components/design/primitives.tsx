@@ -290,7 +290,7 @@ export function Link({
           flexDirection: "row",
           alignItems: "center",
           gap: 8,
-          alignSelf: align === "center" ? "center" : align === "right" ? "flex-end" : "flex-start",
+          alignSelf: align === "center" ? "center" : align === "right" ? "flex-end" : align === "left" ? "flex-start" : undefined,
           opacity: pressed ? 0.6 : 1,
           minHeight: 24,
         },

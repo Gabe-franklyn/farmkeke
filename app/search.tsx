@@ -140,7 +140,7 @@ export default function Search() {
           </View>
           <View style={styles.popular}>
             {popular === undefined ? (
-              <ProductRowSkeleton title="Popular right now" />
+              <ProductRowSkeleton />
             ) : (
               <ProductRow title="Popular right now" items={popular} />
             )}

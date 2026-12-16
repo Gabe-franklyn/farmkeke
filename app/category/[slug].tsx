@@ -7,18 +7,17 @@ import { Sprout } from "@/components/icons";
 import { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button, Chip, EmptyState, ScreenHeader, Skeleton, StatusScreen } from "@/components/ui";
+import { Button, Chip, EmptyState, Skeleton, StatusScreen } from "@/components/ui";
+import { Link, T, Title, TopBar } from "@/components/design/primitives";
 import { activeCount, FilterSheet, filterArgs, type Filters } from "@/features/shop/FilterSheet";
 import { ProductGrid } from "@/features/shop/ProductGrid";
-import { ResultsBar } from "@/features/shop/ResultsBar";
 import { useShopContext } from "@/features/shop/useShopContext";
-import { colors, spacing } from "@/theme/tokens";
-import { themed, useScheme } from "@/theme/theme";
+import { useTheme } from "@/theme/theme";
 
 const PAGE = 24;
 
 export default function CategoryPage() {
-  useScheme();
+  const { c } = useTheme();
   const { slug, name } = useLocalSearchParams<{ slug: string; name?: string }>();
   const { today } = useShopContext();
   const [filters, setFilters] = useState<Filters>({});
@@ -49,9 +48,20 @@ export default function CategoryPage() {
   }
 
   const n = filters ? activeCount(filters) : 0;
+  const back = () => (router.canGoBack() ? router.back() : router.replace("/categories"));
   const header = (
     <View style={styles.head}>
-      {shown && shown.category.subtypes.length > 0 ? (
+      <Title size={32} style={styles.title}>
+        {shown?.category.name ?? name ?? "Category"}
+      </Title>
+      {shown ? (
+        <T size={15} lh={20} color="secondary" style={styles.summary}>
+          {`${shown.total} ${shown.total === 1 ? "product" : "products"} from ${shown.farmCount} ${shown.farmCount === 1 ? "farm" : "farms"}`}
+        </T>
+      ) : (
+        <Skeleton height={16} width={200} style={styles.summary} />
+      )}
+      {shown && shown.category.subtypes.filter((s) => s.count > 0).length > 0 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={styles.chipRow}>
           <Chip label="All" selected={subtype === null} onPress={() => (setSubtype(null), setLimit(PAGE))} />
           {shown.category.subtypes
@@ -61,21 +71,16 @@ export default function CategoryPage() {
             ))}
         </ScrollView>
       ) : null}
-      {shown ? (
-        <ResultsBar
-          summary={`${shown.total} ${shown.total === 1 ? "product" : "products"} from ${shown.farmCount} ${shown.farmCount === 1 ? "farm" : "farms"}`}
-          active={n}
-          onFilter={() => setShowFilters(true)}
-        />
-      ) : (
-        <Skeleton height={20} width={200} />
-      )}
     </View>
   );
 
   return (
-    <SafeAreaView edges={["top"]} style={styles.screen}>
-      <ScreenHeader title={shown?.category.name ?? name ?? "Category"} />
+    <SafeAreaView edges={["top"]} style={[styles.screen, { backgroundColor: c.canvas }]}>
+      <TopBar
+        brand
+        onBack={back}
+        right={<Link label={n > 0 ? `Filter (${n})` : "Filter"} onPress={() => setShowFilters(true)} />}
+      />
       <ProductGrid
         items={shown?.items}
         header={header}
@@ -106,10 +111,12 @@ export default function CategoryPage() {
   );
 }
 
-const styles = themed(() => (StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.white },
-  head: { gap: spacing.md, paddingBottom: spacing.sm },
-  chipRow: { marginHorizontal: -spacing.screen },
-  chips: { gap: spacing.sm, paddingHorizontal: spacing.screen },
-  empty: { paddingTop: spacing.xxxl },
-})));
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  head: { paddingBottom: 25 },
+  title: { marginTop: 27, lineHeight: 35 },
+  summary: { marginTop: 11, marginLeft: 1 },
+  chipRow: { marginHorizontal: -20, marginTop: 16 },
+  chips: { gap: 8, paddingHorizontal: 20 },
+  empty: { paddingTop: 32 },
+});
