@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { AreaPicker } from "@/components/area/AreaPicker";
 import { SessionKeeper } from "@/components/account/SessionKeeper";
 import { MiniCart } from "@/components/cart/MiniCart";
@@ -9,6 +9,7 @@ import { ConnectionStatus } from "@/components/system/ConnectionStatus";
 import { CookieBanner } from "@/components/system/CookieBanner";
 import { MaintenanceGate } from "@/components/system/MaintenanceGate";
 import { SiteOnly } from "@/components/system/SiteOnly";
+import { ADMIN_PAGE_HEADER, ADMIN_THEME_COOKIE, adminThemeFrom } from "@/lib/adminTheme";
 import { SITE_URL } from "@/lib/siteUrl";
 import "./globals.css";
 
@@ -50,10 +51,31 @@ export const viewport: Viewport = {
 // Data marked "use cache" (shop listings, the footer) stays cached.
 export const instant = false;
 
+const SYSTEM_THEME_SCRIPT =
+  "try{if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.setAttribute('data-admin-dark','')}catch(e){}";
+
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  await headers();
+  const requestHeaders = await headers();
+  // Admin Portal pages: the staff member's light/dark choice, rendered here so
+  // a dark page never flashes white (lib/adminTheme.ts); the public site is always light
+  const adminTheme =
+    requestHeaders.get(ADMIN_PAGE_HEADER) === "1" ? adminThemeFrom((await cookies()).get(ADMIN_THEME_COOKIE)?.value) : undefined;
   return (
-    <html lang="en-NG" className={`${inter.variable} ${jakarta.variable}`}>
+    <html
+      lang="en-NG"
+      className={`${inter.variable} ${jakarta.variable}`}
+      data-admin-theme={adminTheme}
+      data-admin-dark={adminTheme === "dark" ? "" : undefined}
+      // The "System" script below may add data-admin-dark before React loads
+      suppressHydrationWarning
+    >
+      <head>
+        {adminTheme === "system" ? (
+          // Before the first paint: dark if the device is in dark mode. Carries
+          // this request's nonce, as the script policy requires (src/proxy.ts).
+          <script nonce={requestHeaders.get("x-nonce") ?? undefined} dangerouslySetInnerHTML={{ __html: SYSTEM_THEME_SCRIPT }} />
+        ) : null}
+      </head>
       <body>
         <a
           href="#main"

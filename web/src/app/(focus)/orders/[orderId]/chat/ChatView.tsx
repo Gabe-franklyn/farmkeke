@@ -53,7 +53,7 @@ function Chat({ orderId, thread: t }: { orderId: string; thread: NonNullable<Cha
   const fileRef = useRef<HTMLInputElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const messages = [...(results as ChatMessageRow[])].reverse();
-  const badge = statusBadge({ stage: stageOf(t.order.status), fulfilment: t.order.fulfilment });
+  const badge = statusBadge({ stage: stageOf(t.order.status), fulfilment: t.order.fulfilment, paid: t.order.paid });
   const lastId = messages[messages.length - 1]?._id;
 
   useEffect(() => {

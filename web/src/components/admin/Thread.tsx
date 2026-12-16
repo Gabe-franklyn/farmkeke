@@ -119,7 +119,7 @@ export function Composer({
               <button
                 type="button"
                 onClick={() => setPhotos((all) => all.filter((x) => x.id !== p.id))}
-                className="absolute -top-2 -right-2 flex min-h-8 cursor-pointer items-center gap-1 rounded-full bg-ink px-2 text-xs font-semibold text-white"
+                className="absolute -top-2 -right-2 flex min-h-8 cursor-pointer items-center gap-1 rounded-full bg-ink px-2 text-xs font-semibold text-surface"
               >
                 <X aria-hidden className="size-3.5" />
                 Remove

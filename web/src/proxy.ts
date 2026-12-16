@@ -22,6 +22,7 @@
 //    (local dev, preview deployments).
 import { NextResponse, type NextRequest } from "next/server";
 import { ADMIN_HOST, portalPath } from "@/lib/adminHost";
+import { ADMIN_PAGE_HEADER } from "@/lib/adminTheme";
 
 const NOINDEX = "noindex, nofollow";
 const isDev = process.env.NODE_ENV === "development";
@@ -88,13 +89,18 @@ export function proxy(request: NextRequest) {
   };
   const next = () => withPolicy(NextResponse.next({ request: { headers: requestHeaders } }));
 
-  if (ADMIN_HOST === null) return next();
   const url = request.nextUrl;
   const { pathname } = url;
   const underAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
   // The Host header, not nextUrl: behind some servers nextUrl carries the
   // server's own name
   const host = (request.headers.get("host") ?? url.host).replace(/:\d+$/, "").toLowerCase();
+  // Admin Portal pages get the staff member's light/dark choice (app/layout.tsx);
+  // the public site never does. Set from the request, never trusted from it.
+  requestHeaders.delete(ADMIN_PAGE_HEADER);
+  if (ADMIN_HOST === null ? underAdmin : host === ADMIN_HOST) requestHeaders.set(ADMIN_PAGE_HEADER, "1");
+
+  if (ADMIN_HOST === null) return next();
 
   if (host !== ADMIN_HOST) {
     if (!underAdmin) return next();

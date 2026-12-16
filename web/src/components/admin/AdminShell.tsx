@@ -9,12 +9,13 @@ import { ArrowUpRight, Bell, LogOut, Menu, MessageSquare, Search, Store } from "
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Wordmark } from "@/components/brand/Wordmark";
+import { AdaptiveWordmark } from "@/components/brand/Wordmark";
 import { Drawer } from "@/components/ui/Dialog";
 import { admin } from "@/convex/admin";
 import { initials } from "@/lib/format";
 import { SITE_URL } from "@/lib/siteUrl";
 import { useStaff } from "./context";
+import { ThemeSwitch } from "./ThemeSwitch";
 import { activeHref, visibleNav, type Badge, type NavGroup } from "./nav";
 import { adminRoutes } from "./routes";
 
@@ -150,11 +151,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="min-h-dvh bg-[#F1F3ED]">
+    <div className="min-h-dvh bg-portal">
       <aside className="fixed inset-y-3 left-3 z-30 flex w-[244px] flex-col overflow-hidden rounded-[22px] bg-surface shadow-[0_1px_2px_rgba(16,35,11,0.04),inset_0_0_0_1px_var(--color-line)] m:hidden">
         <div className="flex h-[68px] flex-none items-center gap-2.5 px-5">
           <Link href={adminRoutes.home} aria-label="Farmkeke admin portal home" className="flex items-center">
-            <Wordmark height={19} priority />
+            <AdaptiveWordmark height={19} priority />
           </Link>
           <span className="rounded-full bg-tint px-2 py-0.5 text-[10px] font-bold tracking-[0.06em] text-forest uppercase">Admin</span>
         </div>
@@ -180,7 +181,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="pl-[268px] m:pl-0">
-        <header className="sticky top-0 z-20 flex h-[68px] items-center gap-2 bg-[#F1F3ED]/90 px-7 backdrop-blur m:h-16 m:bg-surface/95 m:px-4 m:shadow-[inset_0_-1px_0_var(--color-line)]">
+        <header className="sticky top-0 z-20 flex h-[68px] items-center gap-2 bg-portal/90 px-7 backdrop-blur m:h-16 m:bg-surface/95 m:px-4 m:shadow-[inset_0_-1px_0_var(--color-line)]">
           <button
             type="button"
             onClick={() => setMenuOpen(true)}
@@ -223,9 +224,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
               className="relative inline-flex size-11 items-center justify-center rounded-full bg-surface text-ink shadow-[inset_0_0_0_1px_var(--color-line)] hover:bg-soft m:hidden"
             >
               <MessageSquare aria-hidden className="size-[18px]" strokeWidth={1.8} />
-              {counts.support > 0 ? <span aria-hidden className="absolute top-2.5 right-2.5 size-2 rounded-full bg-lime ring-2 ring-white" /> : null}
+              {counts.support > 0 ? <span aria-hidden className="absolute top-2.5 right-2.5 size-2 rounded-full bg-lime ring-2 ring-surface" /> : null}
             </Link>
           ) : null}
+          <ThemeSwitch />
           <Link
             href={adminRoutes.alerts}
             aria-label={`Alerts${counts.alerts > 0 ? `, ${counts.alerts} unread` : ""}`}
@@ -233,7 +235,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           >
             <Bell aria-hidden className="size-[18px]" strokeWidth={1.8} />
             {counts.alerts > 0 ? (
-              <span aria-hidden className="absolute -top-0.5 -right-0.5 min-w-[18px] rounded-full bg-error px-1 py-0.5 text-center text-[10px] leading-none font-bold text-white ring-2 ring-[#F1F3ED]">
+              <span aria-hidden className="absolute -top-0.5 -right-0.5 min-w-[18px] rounded-full bg-error px-1 py-0.5 text-center text-[10px] leading-none font-bold text-white ring-2 ring-portal">
                 {counts.alerts > 98 ? "99+" : counts.alerts}
               </span>
             ) : null}

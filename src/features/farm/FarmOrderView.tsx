@@ -91,13 +91,15 @@ function history(o: FarmOrder): TimelineStep[] {
       { key: "end", title, detail: t(o.endedAt), state: "current" },
     ];
   }
+  // Held payments (12 Dec 2026): Farmkeke holds the share once the shopper
+  // pays, and pays the farm once the order is confirmed. Before then, Paystack
+  // sent the farm its share the moment the shopper paid. Every order not paid
+  // yet will be held.
+  const held = o.payout !== null || o.paidAt === null;
   const raw: { key: string; title: string; at: number | null }[] = [
     { key: "in", title: "Order received", at: o.placedAt },
     { key: "accepted", title: "Accepted", at: o.acceptedAt },
-    // Held payments (12 Dec 2026): Farmkeke holds the share once the shopper
-    // pays, and pays the farm once the order is confirmed. Before then,
-    // Paystack sent the farm its share the moment the shopper paid.
-    { key: "paid", title: o.payout ? "Paid by the buyer, held by Farmkeke" : "Paid to your bank", at: o.paidAt },
+    { key: "paid", title: held ? "Paid by the buyer, held by Farmkeke" : "Paid to your bank", at: o.paidAt },
     // Older orders (before 22 Nov 2026) went through preparing and packed
     ...(o.preparingAt !== null ? [{ key: "preparing", title: "Preparing", at: o.preparingAt }] : []),
     ...(o.packedAt !== null ? [{ key: "packed", title: "Packed", at: o.packedAt }] : []),
@@ -112,10 +114,10 @@ function history(o: FarmOrder): TimelineStep[] {
           { key: "out", title: "With the rider", at: o.outForDeliveryAt },
           { key: "delivered", title: "Delivered", at: o.deliveredAt },
         ]),
-    ...(o.payout
+    ...(held
       ? [
-          { key: "confirmed", title: "Confirmed by the buyer", at: o.payout.confirmedAt },
-          { key: "payout", title: "Paid to your bank", at: o.payout.paidAt },
+          { key: "confirmed", title: "Confirmed by the buyer", at: o.payout?.confirmedAt ?? null },
+          { key: "payout", title: "Paid to your bank", at: o.payout?.paidAt ?? null },
         ]
       : // A day after delivery or collection with no problem reported
         [{ key: "closed", title: "Closed", at: o.status === "completed" ? o.endedAt : null }]),

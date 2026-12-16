@@ -426,7 +426,7 @@ export function toOrderView(raw: unknown): OrderView | null {
 }
 
 /** Status badge text and colour class (words always shown, never colour alone). */
-export function statusBadge(o: Pick<OrderView, "stage" | "fulfilment">): { label: string; cls: string } {
+export function statusBadge(o: Pick<OrderView, "stage" | "fulfilment"> & { paid?: boolean }): { label: string; cls: string } {
   switch (o.stage) {
     case "awaiting_verification":
       return { label: "Confirm to send", cls: "b-pend" };
@@ -443,7 +443,8 @@ export function statusBadge(o: Pick<OrderView, "stage" | "fulfilment">): { label
     case "out_for_delivery":
       return { label: o.fulfilment === "pickup" ? "On its way to the pickup point" : "Out for delivery", cls: "b-pend" };
     case "at_pickup_point":
-      return { label: "Ready for pickup", cls: "b-ok" };
+      // Pickup at the farm is ready once the farm accepts, but can't be collected until paid
+      return o.paid === false ? { label: "Accepted · bill next", cls: "b-pend" } : { label: "Ready for pickup", cls: "b-ok" };
     case "delivered":
       return { label: "Delivered", cls: "b-ok" };
     case "collected":
@@ -773,6 +774,7 @@ export type ChatThread = {
     number: string;
     status: string;
     fulfilment: "delivery" | "pickup";
+    paid: boolean;
     summary: string;
     itemCount: number;
     totalKobo: number;

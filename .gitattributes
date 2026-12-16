@@ -1,0 +1,7 @@
+# Generated files are written by tools with LF line endings (npx convex dev,
+# scripts/sync-generated-api.mjs, scripts/gen-web-types.mjs). Keeping them LF
+# on every computer stops Windows checkouts showing them as changed when only
+# the line endings differ.
+convex/_generated/** text eol=lf
+web/src/convex/backend/** text eol=lf
+convex-tests/modules.ts text eol=lf

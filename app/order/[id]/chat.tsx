@@ -61,7 +61,7 @@ export default function OrderChat() {
     );
   }
 
-  const b = badge(thread.order.status, thread.order.fulfilment);
+  const b = badge(thread.order.status, thread.order.fulfilment, thread.order.paid);
   const farm = thread.counterpart.kind === "farm" ? thread.counterpart : null;
   const first = thread.order.firstItem;
   const more = thread.order.itemCount - 1;

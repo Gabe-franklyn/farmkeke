@@ -266,7 +266,7 @@ function steps(o: OrderDetail, now: number, riderCard: ReactNode): TimelineStep[
 function Tracking({ order: o }: { order: OrderDetail }) {
   const { status: viewer } = useViewer();
   const [now] = useState(() => Date.now());
-  const badge = statusBadge({ stage: stageOf(o.status), fulfilment: o.fulfilment });
+  const badge = statusBadge({ stage: stageOf(o.status), fulfilment: o.fulfilment, paid: o.paid });
   const pickup = o.fulfilment === "pickup";
 
   const riderCard = o.rider ? (
@@ -764,7 +764,7 @@ function CollectFromCard({ order: o }: { order: OrderDetail }) {
 
 function ViewOnly({ order: o }: { order: OrderDetail }) {
   const r = RANK[o.status] ?? 0;
-  const badge = statusBadge({ stage: stageOf(o.status), fulfilment: o.fulfilment });
+  const badge = statusBadge({ stage: stageOf(o.status), fulfilment: o.fulfilment, paid: o.paid });
   const area = o.address?.areaName ?? o.address?.lga ?? o.pickupPoint?.name;
   const rows: Array<{ title: string; at?: number | null; current?: boolean }> = [
     { title: o.fulfilment === "delivery" && o.paidAt === null ? "Order placed" : "Order placed and paid", at: o.paidAt ?? o.placedAt },
@@ -789,7 +789,9 @@ function ViewOnly({ order: o }: { order: OrderDetail }) {
             : r >= 4.5
               ? o.pickupPoint
                 ? "Waiting at the pickup point"
-                : "Ready to collect at the farm"
+                : o.paid
+                  ? "Ready to collect at the farm"
+                  : "Accepted by the farm · Pay your bill to collect"
               : r >= 4
                 ? o.fulfilment === "pickup"
                   ? o.pickupPoint

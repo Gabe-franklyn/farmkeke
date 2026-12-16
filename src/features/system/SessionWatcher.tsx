@@ -33,9 +33,15 @@ export function SessionWatcher() {
     }
   }, [viewer, setAccountSignedIn]);
 
-  // The server ended this session: drop the stale token.
+  // The server ended this session: drop the stale token. Signing in again
+  // (a farmer's phone and PIN while signed in with email, say) also ends the
+  // old session, and the old token reads "revoked" until the new one takes
+  // over. Signing out then would end the new session too, so wait it out:
+  // the timer is cleared as soon as the status changes.
   useEffect(() => {
-    if (status === "revoked") void signOut().catch(() => {});
+    if (status !== "revoked") return;
+    const timer = setTimeout(() => void signOut().catch(() => {}), SIGNED_OUT_GRACE_MS);
+    return () => clearTimeout(timer);
   }, [status, signOut]);
 
   // Signed out without choosing to (useSignOut clears the flag first).

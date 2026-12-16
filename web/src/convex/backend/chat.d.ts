@@ -33,6 +33,7 @@ export declare const thread: import("convex/server").RegisteredQuery<"public", {
         number: string;
         status: "awaiting_verification" | "awaiting_payment" | "placed" | "paid" | "accepted" | "preparing" | "ready_for_rider" | "out_for_delivery" | "with_rider" | "at_pickup_point" | "ready_for_collection" | "delivered" | "collected" | "completed" | "declined" | "expired" | "cancelled" | "disputed";
         fulfilment: "delivery" | "pickup";
+        paid: boolean;
         summary: string;
         itemCount: number;
         totalKobo: number;

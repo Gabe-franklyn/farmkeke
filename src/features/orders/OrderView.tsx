@@ -78,7 +78,7 @@ function Tracking({ o }: { o: OrderDetail }) {
             </View>
           ) : null}
 
-          {pickup && o.pickupCode ? <CodeCard o={o} /> : null}
+          {pickup && o.paid && o.pickupCode ? <CodeCard o={o} /> : null}
 
           <NextStep o={o} payToken={payToken} />
 
