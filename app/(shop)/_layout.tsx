@@ -11,9 +11,9 @@ export default function ShopTabs() {
   useScheme();
   const { count } = useCartSummary();
   return (
-    <View style={{ flex: 1, backgroundColor: colors.white }}>
+    <View style={{ flex: 1, backgroundColor: colors.canvas }}>
       <Tabs
-        screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.white }, ...tabTransition }}
+        screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.canvas }, ...tabTransition }}
         tabBar={(props) => (
           <>
             <OfflineBanner />

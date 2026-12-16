@@ -1,38 +1,32 @@
-// The bottom navigation, in each platform's own manner (redesign, Nov 2026).
-// iPhone (and the browser preview), after the owner's reference: a white bar
-// whose green line springs across to the chosen tab. Android: a Material 3
-// navigation bar where the chosen tab's pill grows in behind its icon. Both
-// shrink a tab slightly under the finger, and iPhone adds a light tap.
-// Motion follows the phone's reduce-motion setting.
-import { useEffect, useState } from "react";
+// The floating tab bar of the redesign (shopper 014–018, farmer 067–071):
+// a 66pt pill 15pt from the screen edges, a soft selection behind the current
+// tab, 22pt line icons and 11pt labels. One design on both platforms.
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Cart, Clipboard, Dashboard, Grid, Home, Orders, Shop, Sprout, User, Wallet, type IconComponent } from "@/components/icons";
-import { Text } from "@/components/ui";
+import type { IconComponent } from "@/components/icons";
+import { T } from "@/components/design/primitives";
+import { DAccount, DCard, DCart, DCategories, DChart, DHome, DLeaf, DOrders, DStore } from "@/components/icons/design";
 import { keyFeedback } from "@/lib/haptics";
 import { APPLE_EASE_UI } from "@/theme/navigation";
-import { androidUi } from "@/theme/platform";
-import { colors, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
-import { themed, useScheme } from "@/theme/theme";
+import { useTheme } from "@/theme/theme";
 
 type TabMeta = { label: string; icon: IconComponent };
 
 const ICONS: Record<string, TabMeta> = {
-  home: { label: "Home", icon: Home },
-  categories: { label: "Categories", icon: Grid },
-  cart: { label: "Cart", icon: Cart },
-  orders: { label: "Orders", icon: Orders },
-  account: { label: "Account", icon: User },
-  dashboard: { label: "Dashboard", icon: Dashboard },
-  sales: { label: "Orders", icon: Clipboard },
-  listings: { label: "Listings", icon: Sprout },
-  earnings: { label: "Earnings", icon: Wallet },
-  farm: { label: "Farm", icon: Shop },
+  home: { label: "Home", icon: DHome },
+  categories: { label: "Categories", icon: DCategories },
+  cart: { label: "Cart", icon: DCart },
+  orders: { label: "Orders", icon: DOrders },
+  account: { label: "Account", icon: DAccount },
+  dashboard: { label: "Dashboard", icon: DChart },
+  sales: { label: "Orders", icon: DOrders },
+  listings: { label: "Listings", icon: DLeaf },
+  earnings: { label: "Earnings", icon: DCard },
+  farm: { label: "Farm", icon: DStore },
 };
 
-// Quick and critically-near: settles in about a quarter second with no visible bounce
 const SPRING = { damping: 26, stiffness: 380, mass: 0.7, reduceMotion: ReduceMotion.System } as const;
 const PRESS = { duration: 80, easing: APPLE_EASE_UI, reduceMotion: ReduceMotion.System } as const;
 
@@ -43,10 +37,9 @@ type Props = {
   badges?: Partial<Record<string, number>>;
 };
 
-type TabProps = { meta: TabMeta; focused: boolean; badge: number | undefined; onPress: () => void };
-
 export function TabBar({ state, navigation, badges = {} }: Props) {
-  useScheme();
+  const { c } = useTheme();
+  const insets = useSafeAreaInsets();
   const routes = state.routes.filter((r) => ICONS[r.name] !== undefined);
   const active = routes.findIndex((r) => r.key === state.routes[state.index]?.key);
   const press = (route: Route, focused: boolean) => {
@@ -56,173 +49,80 @@ export function TabBar({ state, navigation, badges = {} }: Props) {
       navigation.navigate(route.name);
     }
   };
-  const tabs = routes.map((route, i) => ({ key: route.key, meta: ICONS[route.name]!, focused: i === active, badge: badges[route.name], onPress: () => press(route, i === active) }));
-  return androidUi ? <MaterialBar tabs={tabs} /> : <Dock tabs={tabs} active={active} />;
-}
-
-type Tabs = (TabProps & { key: string })[];
-
-/* ---------- iPhone: the reference bar ---------- */
-
-// The green line over the chosen tab
-const LINE = 26;
-
-function Dock({ tabs, active }: { tabs: Tabs; active: number }) {
-  useScheme();
-  const insets = useSafeAreaInsets();
-  const [width, setWidth] = useState(0);
-  const tabWidth = tabs.length > 0 ? width / tabs.length : 0;
-  const x = useSharedValue(0);
-  const shown = useSharedValue(0);
-
-  useEffect(() => {
-    if (tabWidth === 0 || active < 0) return;
-    const to = active * tabWidth + (tabWidth - LINE) / 2;
-    // The first placement jumps; later ones spring across.
-    if (shown.value === 0) {
-      x.value = to;
-      shown.value = 1;
-    } else x.value = withSpring(to, SPRING);
-  }, [active, tabWidth, x, shown]);
-
-  const line = useAnimatedStyle(() => ({ opacity: shown.value, transform: [{ translateX: x.value }] }));
-
   return (
-    <View style={[styles.dock, { paddingBottom: Math.max(insets.bottom - 4, spacing.sm) }]} accessibilityRole="tablist" onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-      <Animated.View pointerEvents="none" style={[styles.line, line]} />
-      {tabs.map(({ key, ...t }) => (
-        <DockTab key={key} {...t} />
-      ))}
+    // 1pt above the home indicator area, as on the reference frames
+    <View style={[styles.wrap, { backgroundColor: c.canvas, paddingBottom: Math.max(insets.bottom + 1, 12) }]}>
+      <View accessibilityRole="tablist" style={[styles.bar, { backgroundColor: c.subtle, borderColor: c.rule }]}>
+        {routes.map((route, i) => (
+          <Tab
+            key={route.key}
+            meta={ICONS[route.name]!}
+            focused={i === active}
+            badge={badges[route.name]}
+            onPress={() => press(route, i === active)}
+          />
+        ))}
+      </View>
     </View>
   );
 }
 
-function DockTab({ meta, focused, badge, onPress }: TabProps) {
-  useScheme();
+function Tab({ meta, focused, badge, onPress }: { meta: TabMeta; focused: boolean; badge: number | undefined; onPress: () => void }) {
+  const { c } = useTheme();
   const scale = useSharedValue(1);
   const lift = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
-  const tint = focused ? colors.success : "rgba(26, 26, 26, 0.45)";
+  const tint = focused ? c.accent : c.secondary;
   return (
     <Pressable
       accessibilityRole="tab"
       accessibilityState={{ selected: focused }}
       accessibilityLabel={badge ? `${meta.label}, ${badge} items` : meta.label}
       onPress={onPress}
-      onPressIn={() => (scale.value = withTiming(0.9, PRESS))}
+      onPressIn={() => (scale.value = withTiming(0.92, PRESS))}
       onPressOut={() => (scale.value = withSpring(1, SPRING))}
-      style={styles.dockTab}
+      style={[styles.tab, focused && { backgroundColor: c.selection }]}
     >
-      <Animated.View style={[styles.dockInner, lift]}>
+      <Animated.View style={[styles.inner, lift]}>
         <View>
-          <meta.icon size={23} color={tint} variant={focused ? "solid" : "line"} />
-          <Badge count={badge} ring="dock" />
+          <meta.icon size={22} color={tint} />
+          <Badge count={badge} />
         </View>
-        <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={[styles.dockLabel, { color: tint }, focused && styles.dockLabelOn]}>
+        <T size={11} weight={600} lh={15} color={tint} numberOfLines={1} maxFontSizeMultiplier={1.15} style={styles.label}>
           {meta.label}
-        </Text>
+        </T>
       </Animated.View>
     </Pressable>
   );
 }
 
-/* ---------- Android: Material 3 navigation bar ---------- */
-
-function MaterialBar({ tabs }: { tabs: Tabs }) {
-  useScheme();
-  const insets = useSafeAreaInsets();
-  return (
-    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, spacing.sm) + 4 }]} accessibilityRole="tablist">
-      {tabs.map(({ key, ...t }) => (
-        <MaterialTab key={key} {...t} />
-      ))}
-    </View>
-  );
-}
-
-function MaterialTab({ meta, focused, badge, onPress }: TabProps) {
-  useScheme();
-  const on = useSharedValue(focused ? 1 : 0);
-  const press = useSharedValue(1);
-  useEffect(() => {
-    on.value = withTiming(focused ? 1 : 0, { duration: 200, easing: APPLE_EASE_UI, reduceMotion: ReduceMotion.System });
-  }, [focused, on]);
-  const pill = useAnimatedStyle(() => ({ opacity: on.value, transform: [{ scaleX: 0.45 + 0.55 * on.value }] }));
-  const icon = useAnimatedStyle(() => ({ transform: [{ scale: press.value }] }));
-  const tint = focused ? colors.forest : "rgba(26, 26, 26, 0.6)";
-  return (
-    <Pressable
-      accessibilityRole="tab"
-      accessibilityState={{ selected: focused }}
-      accessibilityLabel={badge ? `${meta.label}, ${badge} items` : meta.label}
-      onPress={onPress}
-      onPressIn={() => (press.value = withTiming(0.9, PRESS))}
-      onPressOut={() => (press.value = withSpring(1, SPRING))}
-      android_ripple={{ color: "rgba(30, 59, 22, 0.10)", borderless: true, radius: 34 }}
-      style={styles.tab}
-    >
-      <View style={styles.pillBox}>
-        <Animated.View pointerEvents="none" style={[styles.pill, pill]} />
-        <Animated.View style={icon}>
-          <meta.icon size={22} color={tint} variant={focused ? "solid" : "line"} />
-        </Animated.View>
-        <Badge count={badge} ring="bar" />
-      </View>
-      <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={[styles.label, { color: tint }, focused && styles.labelOn]}>
-        {meta.label}
-      </Text>
-    </Pressable>
-  );
-}
-
-function Badge({ count, ring }: { count: number | undefined; ring: "dock" | "bar" }) {
-  useScheme();
+function Badge({ count }: { count: number | undefined }) {
+  const { c } = useTheme();
   if (count === undefined || count <= 0) return null;
   return (
-    <View pointerEvents="none" style={[styles.badge, ring === "bar" && styles.badgeOnBar]}>
-      <Text maxFontSizeMultiplier={1} style={styles.badgeText}>
-        {count > 9 ? "9+" : count}
-      </Text>
+    <View pointerEvents="none" style={[styles.badge, { backgroundColor: c.action, borderColor: c.subtle }]}>
+      <T size={9.5} weight={700} lh={11} ls={0} color={c.onAction} maxFontSizeMultiplier={1}>
+        {count > 9 ? "9+" : String(count)}
+      </T>
     </View>
   );
 }
 
-const styles = themed(() => (StyleSheet.create({
-  // iPhone bar
-  dock: { flexDirection: "row", backgroundColor: colors.white, paddingTop: spacing.sm + 2, borderTopWidth: 1, borderTopColor: "#EEEEEE" },
-  line: { position: "absolute", top: -1, left: 0, width: LINE, height: 3, borderBottomLeftRadius: 2, borderBottomRightRadius: 2, backgroundColor: colors.success },
-  dockTab: { flex: 1, minHeight: 46 },
-  dockInner: { flex: 1, alignItems: "center", justifyContent: "center", gap: 3 },
-  dockLabel: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 14 },
-  dockLabelOn: { fontFamily: fonts.semibold },
-  // Android bar
-  bar: {
-    flexDirection: "row",
-    backgroundColor: "#F7FAF2",
-    borderTopWidth: 1,
-    borderTopColor: "rgba(30, 59, 22, 0.08)",
-    paddingTop: spacing.sm + 2,
-  },
-  tab: { flex: 1, alignItems: "center", gap: 4, minHeight: 52 },
-  pillBox: { width: 60, height: 32, alignItems: "center", justifyContent: "center" },
-  pill: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderRadius: 16, backgroundColor: "#DCEFB7" },
-  label: { alignSelf: "stretch", textAlign: "center", fontFamily: fonts.medium, fontSize: 12, lineHeight: 16 },
-  labelOn: { fontFamily: fonts.bold },
-  // Count bubble on the icon's top right
+const styles = StyleSheet.create({
+  wrap: { paddingHorizontal: 15, paddingTop: 8 },
+  bar: { height: 66, borderRadius: 33, borderWidth: 1, flexDirection: "row", alignItems: "center", paddingHorizontal: 7 },
+  tab: { flex: 1, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center" },
+  inner: { alignItems: "center", paddingTop: 1 },
+  label: { marginTop: 6, fontFamily: fonts.semibold },
   badge: {
     position: "absolute",
-    top: -5,
-    left: "50%",
-    marginLeft: 5,
+    top: -6,
+    left: 13,
     minWidth: 17,
     height: 17,
     borderRadius: 9,
     paddingHorizontal: 4,
-    backgroundColor: colors.lime,
     borderWidth: 2,
-    borderColor: colors.white,
     alignItems: "center",
     justifyContent: "center",
   },
-  badgeOnBar: { borderColor: "#F7FAF2" },
-  badgeText: { fontFamily: fonts.bold, fontSize: 9.5, lineHeight: 11, color: colors.forestDeep },
-})));
+});

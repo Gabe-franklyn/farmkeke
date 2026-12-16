@@ -1,175 +1,131 @@
+// Product tile (designs 014, 015, 019, 021, 024): the photo in a 20pt
+// rounded frame with the save heart on it, then the name, "Per unit ·
+// Delivery", the price, and the round add button on the right of the text.
+// Two columns with a 14pt gap where the screen allows.
 import { Image } from "expo-image";
-import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
-import { Leaf, Pin, Plus, Truck, type IconComponent } from "@/components/icons";
+import type { ReactNode } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
+import { T } from "@/components/design/primitives";
+import { DPlus } from "@/components/icons/design";
 import { formatNaira } from "@/lib/money";
-import { borders, colors, radii, spacing } from "@/theme/tokens";
-import { fonts } from "@/theme/typography";
+import { useTheme } from "@/theme/theme";
 import { PressableScale } from "./PressableScale";
 import { Skeleton } from "./Skeleton";
-import { Text } from "./Text";
-import { themed, useScheme } from "@/theme/theme";
 
 type Props = {
   name: string;
   priceKobo: number;
-  /** e.g. "basket" → shown as "per basket" */
+  /** e.g. "basket" → "Per basket" */
   unit: string;
   imageUrl?: string | null;
-  /** Rows pass a width that suits the screen; the photo and text follow it. */
+  /** 188 on the 430pt frame */
   width?: number;
   // Without a handler the card (or its add button) is drawn but doesn't respond.
   onPress?: () => void;
   onAdd?: () => void;
-  /** Three-across grids: tighter padding and type so the price isn't cut off. */
+  /** Kept for three-across grids; the card scales with its width. */
   compact?: boolean;
-  // The tag on the photo, like the reference's "Free Delivery": the first that applies of
-  // sold out, harvested today or yesterday, home delivery, pickup only.
   soldOut?: boolean;
   freshness?: string | null;
   delivery?: boolean;
   pickup?: boolean;
+  /** The save heart, top right of the photo. */
+  heart?: ReactNode;
 };
 
-type Tag = { label: string; icon?: IconComponent; tone: "green" | "lime" | "grey" };
-
-function tagOf(p: Pick<Props, "soldOut" | "freshness" | "delivery" | "pickup" | "compact">): Tag | null {
-  if (p.soldOut) return { label: "Sold out", tone: "grey" };
-  if (p.freshness === "Harvested today" || p.freshness === "Harvested yesterday") return { label: p.compact ? "Fresh" : p.freshness, icon: Leaf, tone: "lime" };
-  if (p.delivery) return { label: p.compact ? "Delivery" : "Home delivery", icon: Truck, tone: "green" };
-  if (p.pickup) return { label: "Pickup only", icon: Pin, tone: "green" };
+/** The fulfilment words after the unit. */
+function how(delivery?: boolean, pickup?: boolean) {
+  if (delivery && pickup) return "Delivery";
+  if (delivery) return "Delivery";
+  if (pickup) return "Pickup";
   return null;
 }
 
-/**
- * Product card (redesign, Nov 2026, after the owner's grocery reference): a
- * white card with a crisp outline, the photo on a soft panel, then the price,
- * the name and the unit, with a round green add button in the corner, and a
- * small tag on the photo (see tagOf).
- */
-export function ProductCard({ name, priceKobo, unit, imageUrl, width = 127, onPress, onAdd, compact = false, soldOut, freshness, delivery, pickup }: Props) {
-  useScheme();
+export function ProductCard({ name, priceKobo, unit, imageUrl, width = 188, onPress, onAdd, soldOut, delivery, pickup, heart }: Props) {
+  const { c } = useTheme();
   const price = formatNaira(priceKobo);
-  const tag = tagOf({ soldOut, freshness, delivery, pickup, compact });
-  const add = compact ? 26 : 30;
+  const k = width / 188;
+  const photo = Math.round(154 * k);
+  const meta = [`Per ${unit}`, how(delivery, pickup)].filter(Boolean).join("  ·  ");
+  // The card's tap area and its heart and add buttons are siblings, so no
+  // button sits inside another (web) and each keeps its own action.
   return (
-    <PressableScale
-      accessibilityRole={onPress ? "button" : undefined}
-      accessibilityLabel={`${name}, ${price} per ${unit}`}
-      disabled={onPress === undefined}
-      onPress={onPress}
-      style={[styles.card, compact && styles.cardCompact, { width }]}
-    >
-      <View style={styles.photo}>
-        {imageUrl ? <Image source={{ uri: imageUrl }} style={[styles.image, soldOut && styles.imageSoldOut]} contentFit="cover" transition={150} /> : null}
-        {tag ? (
-          <View style={[styles.tag, compact && styles.tagCompact, tag.tone === "lime" && styles.tagLime, tag.tone === "grey" && styles.tagGrey]}>
-            {tag.icon ? <tag.icon size={compact ? 10 : 11} color={tag.tone === "lime" ? colors.forestDeep : colors.white} variant="solid" /> : null}
-            <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={[styles.tagText, compact && styles.tagTextCompact, tag.tone === "lime" && styles.tagTextLime]}>
-              {tag.label}
-            </Text>
-          </View>
-        ) : null}
-      </View>
-      {/* Price, name and unit share the row with the add button, so they can't run under it. */}
-      <View style={styles.buy}>
-        <View style={styles.copy}>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.3} style={[styles.price, compact && styles.priceCompact]}>
-            {price}
-          </Text>
-          <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={[styles.name, compact && styles.nameCompact]}>
+    <View style={{ width }}>
+      <PressableScale
+        accessibilityRole={onPress ? "button" : undefined}
+        accessibilityLabel={`${name}, ${price} per ${unit}${soldOut ? ", sold out" : ""}`}
+        disabled={onPress === undefined}
+        onPress={onPress}
+      >
+        <View style={[styles.photo, { height: photo, backgroundColor: c.soft }]}>
+          {imageUrl ? (
+            <Image source={{ uri: imageUrl }} style={[StyleSheet.absoluteFill, soldOut && styles.soldOutImage]} contentFit="cover" transition={150} />
+          ) : null}
+          {soldOut ? (
+            <View style={[styles.soldOut, { backgroundColor: c.card }]}>
+              <T size={11} weight={700} lh={14} color="secondary">
+                Sold out
+              </T>
+            </View>
+          ) : null}
+        </View>
+        <View style={styles.text}>
+          <T size={16} weight={600} lh={21} numberOfLines={1} maxFontSizeMultiplier={1.3} style={styles.name}>
             {name}
-          </Text>
-          <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={styles.unit}>
-            per {unit}
-          </Text>
+          </T>
+          <T size={12} lh={16} color="secondary" numberOfLines={1} maxFontSizeMultiplier={1.3} style={[styles.meta, styles.name]}>
+            {meta}
+          </T>
+          <T size={18} weight={700} lh={24} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.3} style={[styles.price, styles.name]}>
+            {price}
+          </T>
         </View>
+      </PressableScale>
+      {heart !== undefined && <View style={styles.heart}>{heart}</View>}
+      {onAdd !== undefined && !soldOut ? (
         <Pressable
-          accessibilityRole={onAdd ? "button" : undefined}
+          accessibilityRole="button"
           accessibilityLabel={`Add ${name} to cart`}
-          accessible={onAdd !== undefined}
-          disabled={onAdd === undefined}
-          hitSlop={8}
+          hitSlop={6}
           onPress={onAdd}
-          style={({ pressed }) => [styles.add, { width: add, height: add, borderRadius: add / 2 }, pressed && styles.pressed]}
+          style={({ pressed }) => [styles.add, { backgroundColor: c.action, opacity: pressed ? 0.8 : 1 }]}
         >
-          <Plus size={compact ? 15 : 17} color={colors.white} strokeWidth={2.4} />
+          <DPlus size={21} color={c.onAction} />
         </Pressable>
-      </View>
-    </PressableScale>
+      ) : null}
+    </View>
   );
 }
 
-/**
- * ProductCard's loading shape: the same white outlined card, photo panel,
- * price, name and unit lines and round add button, at the same size, so a
- * row or grid doesn't move when the products arrive.
- */
-export function ProductCardSkeleton({ width = 127, compact = false }: { width?: number; compact?: boolean }) {
-  useScheme();
-  // The card's text grows with the phone's font size up to 1.3x, so its lines do here too.
-  const scale = Math.min(Math.max(useWindowDimensions().fontScale, 1), 1.3);
-  const add = compact ? 26 : 30;
-  const line = (lineHeight: number, barWidth: `${number}%`, bar: number) => (
-    <View style={[styles.skeletonLine, { height: lineHeight * scale }]}>
-      <Skeleton width={barWidth} height={Math.round(bar * scale)} radius={4} />
-    </View>
-  );
+export function ProductCardSkeleton({ width = 188 }: { width?: number; compact?: boolean }) {
+  const photo = Math.round(154 * (width / 188));
   return (
-    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.card, compact && styles.cardCompact, { width }]}>
-      <Skeleton height="auto" radius={radii.md} style={styles.skeletonPhoto} />
-      <View style={styles.buy}>
-        <View style={styles.copy}>
-          {line(compact ? 17 : 19, "62%", 11)}
-          {line(16, "86%", 9)}
-          {line(14, "44%", 8)}
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width }}>
+      <Skeleton height={photo} radius={20} />
+      <View style={styles.body}>
+        <View style={[styles.copy, styles.skeletonCopy, { flex: 1 }]}>
+          <Skeleton width="70%" height={13} radius={4} />
+          <Skeleton width="55%" height={10} radius={4} />
+          <Skeleton width="40%" height={15} radius={4} />
         </View>
-        <Skeleton width={add} height={add} radius={add / 2} />
+        <Skeleton width={42} height={42} radius={21} />
       </View>
     </View>
   );
 }
 
-const styles = themed(() => (StyleSheet.create({
-  card: {
-    borderRadius: radii.lg,
-    backgroundColor: colors.white,
-    borderWidth: borders.hairline,
-    borderColor: "#ECEFE7",
-    padding: spacing.sm,
-    gap: spacing.sm,
-  },
-  cardCompact: { padding: 6, gap: 6 },
-  photo: { width: "100%", aspectRatio: 1.1, borderRadius: radii.md, backgroundColor: colors.tint, overflow: "hidden" },
-  image: { width: "100%", height: "100%" },
-  imageSoldOut: { opacity: 0.5 },
-  tag: {
-    position: "absolute",
-    top: 6,
-    left: 6,
-    maxWidth: "90%",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 3,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    borderRadius: radii.pill,
-    backgroundColor: colors.success,
-  },
-  tagCompact: { top: 4, left: 4, paddingHorizontal: 5, paddingVertical: 2 },
-  tagLime: { backgroundColor: colors.lime },
-  tagGrey: { backgroundColor: "rgba(26, 26, 26, 0.72)" },
-  tagText: { flexShrink: 1, fontFamily: fonts.semibold, fontSize: 10, lineHeight: 13, color: colors.white },
-  tagTextCompact: { fontSize: 9, lineHeight: 11 },
-  tagTextLime: { color: colors.forestDeep },
-  buy: { flexDirection: "row", alignItems: "flex-end", gap: spacing.xs, paddingHorizontal: 2 },
-  copy: { flex: 1, minWidth: 0 },
-  price: { fontFamily: fonts.bold, fontSize: 14.5, lineHeight: 19, color: colors.ink, letterSpacing: -0.2 },
-  priceCompact: { fontSize: 13.5, lineHeight: 17 },
-  name: { fontFamily: fonts.medium, fontSize: 12.5, lineHeight: 16, color: colors.ink },
-  nameCompact: { fontSize: 12 },
-  unit: { fontFamily: fonts.regular, fontSize: 11, lineHeight: 14, color: colors.inkMuted },
-  add: { backgroundColor: colors.success, alignItems: "center", justifyContent: "center" },
-  pressed: { opacity: 0.75, transform: [{ scale: 0.94 }] },
-  skeletonPhoto: { width: "100%", aspectRatio: 1.1 },
-  skeletonLine: { justifyContent: "center" },
-})));
+const styles = StyleSheet.create({
+  photo: { borderRadius: 20, overflow: "hidden" },
+  soldOutImage: { opacity: 0.45 },
+  soldOut: { position: "absolute", left: 9, top: 9, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 },
+  heart: { position: "absolute", top: 9, right: 9 },
+  body: { flexDirection: "row", alignItems: "flex-end", marginTop: 10 },
+  copy: { minWidth: 0 },
+  text: { marginTop: 10, minWidth: 0 },
+  // The text stops short of the add button
+  name: { marginRight: 48 },
+  meta: { marginTop: 2 },
+  price: { marginTop: 4 },
+  add: { position: "absolute", right: 0, bottom: 9, width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center" },
+  skeletonCopy: { gap: 8, paddingBottom: 6 },
+});

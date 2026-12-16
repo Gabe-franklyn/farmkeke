@@ -70,7 +70,7 @@ export function T({ size = 15, weight = 400, lh, ls = -0.8, color = "text", alig
 }
 
 /** Small uppercase label above a title ("YOUR LOCATION"). */
-export function Eyebrow({ children, color = "accent", style }: { children: ReactNode; color?: ToneName; style?: StyleProp<TextStyle> }) {
+export function Eyebrow({ children, color = "accent", style }: { children: ReactNode; color?: ToneName | (string & {}); style?: StyleProp<TextStyle> }) {
   return (
     <T size={10} weight={700} lh={14} ls={12} color={color} style={[{ textTransform: "uppercase" }, style]} accessibilityRole="header">
       {children}
@@ -79,7 +79,7 @@ export function Eyebrow({ children, color = "accent", style }: { children: React
 }
 
 /** Large page title (37/42 or 32/35 in the layers). */
-export function Title({ children, size = 37, style, color = "text" }: { children: ReactNode; size?: number; style?: StyleProp<TextStyle>; color?: ToneName }) {
+export function Title({ children, size = 37, style, color = "text" }: { children: ReactNode; size?: number; style?: StyleProp<TextStyle>; color?: ToneName | (string & {}) }) {
   const lh = size >= 37 ? Math.round(size * 1.135) : size >= 32 ? Math.round(size * 1.1) : Math.round(size * 1.15);
   return (
     <T size={size} weight={700} lh={lh} ls={-3} color={color} accessibilityRole="header" style={[{ marginLeft: -1 }, style]}>

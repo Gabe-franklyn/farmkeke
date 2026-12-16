@@ -49,7 +49,7 @@ export default function Home() {
             : home.banner && {
                 tag: home.banner.tag,
                 title: home.banner.title,
-                subtitle: `From ${formatNaira(home.banner.listing.priceKobo)} per ${home.banner.listing.unit} • ${home.banner.farmName}`,
+                subtitle: `From ${formatNaira(home.banner.listing.priceKobo)} per ${home.banner.listing.unit}`,
                 buttonLabel: home.banner.buttonLabel,
                 imageUrl: home.banner.listing.imageUrl,
               }
@@ -57,6 +57,7 @@ export default function Home() {
         farms={home?.farms}
         onChangeArea={() => router.push({ pathname: "/choose-area", params: { from: "home" } })}
         onSearch={() => router.push("/search")}
+        onFeature={() => router.push({ pathname: "/search", params: { q: "tomatoes" } })}
         onCategory={(c) => {
           const cat = categorySlug.get(c.id);
           if (cat) router.push({ pathname: "/category/[slug]", params: cat });
@@ -73,5 +74,5 @@ export default function Home() {
 }
 
 const styles = themed(() => (StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.white },
+  screen: { flex: 1, backgroundColor: colors.canvas },
 })));

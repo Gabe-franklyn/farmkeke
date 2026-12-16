@@ -9,6 +9,7 @@ import { useShopUi } from "@/store/shopUi";
 import { spacing } from "@/theme/tokens";
 import { useScreenWidth } from "@/theme/useScreenSize";
 import { openProduct } from "./openProduct";
+import { SaveHeart } from "./SaveHeart";
 
 export type GridItem = {
   id: string;
@@ -22,13 +23,14 @@ export type GridItem = {
   pickup?: boolean;
 };
 
-const GAP = spacing.md;
-const GAP_3 = spacing.sm;
+// Designs 015, 019: two columns 14pt apart; rows 11pt apart
+const GAP = 14;
+const ROW_GAP = 11;
 
-export function useCardWidth(columns: 2 | 3 = 2) {
+/** Two columns on every phone (the old three-across Categories grid became two). */
+export function useCardWidth(_columns: 2 | 3 = 2) {
   const width = useScreenWidth();
-  const gap = columns === 3 ? GAP_3 : GAP;
-  return Math.floor((width - spacing.screen * 2 - gap * (columns - 1)) / columns);
+  return Math.floor((width - spacing.screen * 2 - GAP) / 2);
 }
 
 type Props = {
@@ -42,17 +44,16 @@ type Props = {
 
 export function ProductGrid({ items, header, empty, footer, onEndReached, columns = 2 }: Props) {
   const card = useCardWidth(columns);
-  const gap = columns === 3 ? GAP_3 : GAP;
+  const gap = GAP;
   const openAdd = useShopUi((s) => s.openAdd);
 
   return (
     <FlatList
       data={items ?? []}
       keyExtractor={(i) => i.id}
-      key={columns}
-      numColumns={columns}
+      numColumns={2}
       columnWrapperStyle={{ gap }}
-      contentContainerStyle={[styles.content, { gap }]}
+      contentContainerStyle={[styles.content, { gap: ROW_GAP }]}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
       ListHeaderComponent={header}
@@ -62,8 +63,8 @@ export function ProductGrid({ items, header, empty, footer, onEndReached, column
       ListEmptyComponent={
         items === undefined ? (
           <View style={[styles.loading, { gap }]}>
-            {Array.from({ length: columns * 2 }, (_, i) => (
-              <ProductCardSkeleton key={i} width={card} compact={columns === 3} />
+            {Array.from({ length: 4 }, (_, i) => (
+              <ProductCardSkeleton key={i} width={card} />
             ))}
           </View>
         ) : (
@@ -78,7 +79,7 @@ export function ProductGrid({ items, header, empty, footer, onEndReached, column
             unit={item.unit}
             imageUrl={item.imageUrl}
             width={card}
-            compact={columns === 3}
+            heart={<SaveHeart listingId={item.id} name={item.name} />}
             onPress={() => openProduct(item.id, item.imageUrl)}
             onAdd={item.inStock === false ? undefined : () => openAdd(item.id)}
             soldOut={item.inStock === false}
