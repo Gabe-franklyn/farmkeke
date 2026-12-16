@@ -19,7 +19,10 @@ import * as WebBrowser from "expo-web-browser";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Bank, Card as CardIcon, Clock, Lock, Phone, Refresh, ShieldCheck, Warning, type IconComponent } from "@/components/icons";
+import { Clock, Refresh, Warning, type IconComponent } from "@/components/icons";
+import { Action, Eyebrow, T, TopBar } from "@/components/design/primitives";
+import { StateScreen } from "@/components/design/StateScreen";
+import { DArrow, DCard, DCheck, DClock, DInfo, DLock, DPhone, DStore } from "@/components/icons/design";
 import { Button, Notice, ScreenHeader, Skeleton, StatusScreen, Text } from "@/components/ui";
 import { useCheckoutDraft } from "@/features/checkout/draft";
 import { paySession } from "@/features/checkout/paySession";
@@ -30,15 +33,15 @@ import { formatNaira } from "@/lib/money";
 import { showToast } from "@/store/toast";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
-import { themed, useScheme } from "@/theme/theme";
+import { themed, useTheme } from "@/theme/theme";
 
 type Method = "card" | "bank_transfer" | "ussd";
 type Phase = "auto" | "choose" | "confirming" | "awaiting";
 
-const METHODS: { id: Method; label: string; body: string; icon: IconComponent }[] = [
-  { id: "card", label: "Card", body: "Debit or credit card. Paystack asks for the number, expiry and CVV.", icon: CardIcon },
-  { id: "bank_transfer", label: "Bank transfer", body: "Paystack gives you an account number. Confirmed automatically, usually within minutes.", icon: Bank },
-  { id: "ussd", label: "USSD", body: "Dial a code from the phone number linked to your bank account.", icon: Phone },
+const METHODS: { id: Method; label: string; short: string; body: string; icon: IconComponent }[] = [
+  { id: "card", label: "Card", short: "Card", body: "Pay with your debit or credit card through Paystack. Paystack asks for the number, expiry and CVV.", icon: DCard },
+  { id: "bank_transfer", label: "Bank transfer", short: "Transfer", body: "Paystack gives you an account number. Confirmed automatically, usually within minutes.", icon: DStore },
+  { id: "ussd", label: "USSD", short: "USSD", body: "Dial a code from the phone number linked to your bank account.", icon: DPhone },
 ];
 
 type Props = {
@@ -51,7 +54,7 @@ type Props = {
 };
 
 export function PayFlow({ checkoutId: fromRoute, payToken, returned = false }: Props) {
-  useScheme();
+  const { c } = useTheme();
   const { isLoading: authLoading } = useConvexAuth();
   const owned = useQuery(api.payments.checkout.get, authLoading || payToken || !fromRoute ? "skip" : { checkoutId: fromRoute });
   const billed = useQuery(api.payments.checkout.bill, authLoading || !payToken ? "skip" : { token: payToken });
@@ -256,12 +259,15 @@ export function PayFlow({ checkoutId: fromRoute, payToken, returned = false }: P
 
   if (checkout === null) {
     return (
-      <StatusScreen
-        icon={Warning}
-        tone="pending"
-        title={isBill ? "We couldn't find this bill" : "We couldn't find this payment"}
-        message={isBill ? "The link may be incomplete. Open it again from the text or email we sent." : "It may have been started on another phone or account."}
-        actions={<Button label={isBill ? "Go to my orders" : "Back to my cart"} variant="dark" size="large" pill fullWidth onPress={() => router.replace(isBill ? "/orders" : "/cart")} />}
+      <StateScreen
+        art="104"
+        icon={DInfo}
+        tone="warm"
+        eyebrow={isBill ? "Your bill" : "Payment"}
+        title={isBill ? "Bill not found" : "Payment not found"}
+        message={isBill ? "This link may be incomplete. Open the original link from your text or email." : "It may have been started on another phone or account."}
+        onBack={() => router.replace(isBill ? "/orders" : "/cart")}
+        action={{ label: isBill ? "Go to my orders" : "Back to my cart", onPress: () => router.replace(isBill ? "/orders" : "/cart") }}
       />
     );
   }
@@ -297,7 +303,7 @@ export function PayFlow({ checkoutId: fromRoute, payToken, returned = false }: P
   if (paidElsewhere) {
     return (
       <StatusScreen
-        icon={ShieldCheck}
+        icon={DCheck}
         title="Bill paid. Thank you"
         message={`${formatNaira(checkout.totalKobo)} is paid. ${checkout.contact.name || "The shopper"} will hear when the order is on its way.`}
         actions={<Button label="Shop on Farmkeke" variant="dark" size="large" pill fullWidth onPress={() => router.replace("/home")} />}
@@ -328,25 +334,26 @@ export function PayFlow({ checkoutId: fromRoute, payToken, returned = false }: P
   // M-45
   if (view === "failed") {
     return (
-      <StatusScreen
-        icon={Warning}
-        tone="error"
-        title="Your payment didn't go through"
-        message={`${last?.reason ? `${last.reason}. ` : ""}You haven't been charged. Try again, or use another way to pay.`}
-        actions={
-          <>
-            <Button label={`Try again with ${METHODS.find((x) => x.id === (last?.method ?? method))?.label.toLowerCase() ?? "card"}`} variant="dark" size="large" pill fullWidth loading={opening} onPress={() => void begin((last?.method as Method) ?? method)} />
-            <Button
-              label="Change payment method"
-              variant="ghost"
-              fullWidth
-              onPress={() => {
-                setNote(null);
-                setPhase("choose");
-              }}
-            />
-          </>
-        }
+      <StateScreen
+        art="105"
+        icon={DCard}
+        tone="warm"
+        eyebrow="Payment"
+        title="Payment failed"
+        message={`${last?.reason ? `${last.reason}. ` : ""}You haven’t been charged. Try again or choose a different method.`}
+        onBack={() => setPhase("choose")}
+        action={{
+          label: `Try again with ${METHODS.find((x) => x.id === (last?.method ?? method))?.label.toLowerCase() ?? "card"}`,
+          loading: opening,
+          onPress: () => void begin((last?.method as Method) ?? method),
+        }}
+        link={{
+          label: "Change payment method",
+          onPress: () => {
+            setNote(null);
+            setPhase("choose");
+          },
+        }}
       />
     );
   }
@@ -373,90 +380,113 @@ export function PayFlow({ checkoutId: fromRoute, payToken, returned = false }: P
     );
   }
 
-  // M-43
+  // M-43 (design 029): the amount due, the bill lines, the pay-by note, the payment method and the pay action
+  const first = checkout.orders[0];
+  const label = [first?.number, checkout.orders.length === 1 ? first?.farmName : `${checkout.orders.length} farms`].filter(Boolean).join("    /    ");
   return (
-    <SafeAreaView style={styles.screen}>
-      <ScreenHeader title={isBill ? "Your bill" : "Payment"} />
+    <SafeAreaView style={[styles.screen, { backgroundColor: c.canvas }]}>
+      <TopBar title={isBill ? "Your bill" : "Payment"} onBack={() => (router.canGoBack() ? router.back() : router.replace("/orders"))} />
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-        <View style={styles.amount}>
-          <Text variant="small" color="rgba(255,255,255,0.7)">
-            {isBill ? `Bill for ${checkout.isOwner ? "your order" : `${checkout.contact.name || "a Farmkeke"}'s order`}` : "Total to pay"}
-          </Text>
-          <Text style={styles.amountText}>{formatNaira(checkout.totalKobo)}</Text>
-          <View style={styles.held}>
-            <ShieldCheck size={16} color={colors.lime} variant="solid" />
-            <Text variant="small" color={colors.white}>
-              Secured by Paystack. The farm is paid once you confirm it arrived
-            </Text>
+        <Eyebrow style={styles.eyebrow}>{label || checkout.reference}</Eyebrow>
+        <View style={styles.amountRow}>
+          <T size={47} weight={700} lh={51} ls={-3} numberOfLines={1} adjustsFontSizeToFit style={styles.amount}>
+            {formatNaira(checkout.totalKobo)}
+          </T>
+          <T size={15} weight={600} lh={20} color="secondary" style={styles.due}>
+            Total due
+          </T>
+        </View>
+        {!checkout.isOwner && isBill ? (
+          <T size={14} lh={19} color="secondary" style={styles.forWhom}>
+            {`Bill for ${checkout.contact.name || "a Farmkeke"}’s order`}
+          </T>
+        ) : null}
+
+        <View style={[styles.receipt, { backgroundColor: c.soft }]}>
+          <View style={styles.receiptRow}>
+            <T size={14} lh={19} color="secondary" style={styles.flex}>
+              Products
+            </T>
+            <T size={15} weight={600} lh={20}>
+              {formatNaira(checkout.itemsTotalKobo)}
+            </T>
+          </View>
+          <View style={[styles.receiptRule, { backgroundColor: c.rule }]} />
+          <View style={styles.receiptRow}>
+            <T size={14} lh={19} color="secondary" style={styles.flex}>
+              Delivery
+            </T>
+            <T size={15} weight={600} lh={20}>
+              {formatNaira(checkout.deliveryFeeKobo)}
+            </T>
           </View>
         </View>
-
-        {isBill ? (
-          <View style={styles.billCard}>
-            <View style={styles.billRow}>
-              <Text variant="caption">Products ({checkout.orders.length === 1 ? checkout.orders[0]?.farmName : `${checkout.orders.length} farms`})</Text>
-              <Text variant="label">{formatNaira(checkout.itemsTotalKobo)}</Text>
-            </View>
-            <View style={styles.billRow}>
-              <Text variant="caption">Delivery</Text>
-              <Text variant="label">{formatNaira(checkout.deliveryFeeKobo)}</Text>
-            </View>
-            {checkout.payBy ? (
-              <Text variant="small" color={colors.pendingInk}>
-                Pay by {dayTime(checkout.payBy)}, or the order is cancelled.
-              </Text>
-            ) : null}
+        {checkout.payBy ? (
+          <View style={[styles.guidance, { backgroundColor: c.warning }]}>
+            <DClock size={19} color={c.gold} />
+            <T size={14} lh={19} color="gold" style={styles.flex}>
+              {`Pay by ${dayTime(checkout.payBy)} to keep your order.`}
+            </T>
           </View>
         ) : null}
+
         {config?.live ? (
-          <View style={styles.methods} accessibilityRole="radiogroup">
-            <Text variant="overline">Choose how to pay</Text>
-            {METHODS.map((m) => {
-              const on = m.id === method;
-              return (
-                <Pressable
-                  key={m.id}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: on }}
-                  onPress={() => setMethod(m.id)}
-                  style={[styles.method, on && styles.methodOn]}
-                >
-                  <View style={[styles.methodIcon, on && styles.methodIconOn]}>
-                    <m.icon size={22} color={colors.forest} variant={on ? "solid" : "line"} />
-                  </View>
-                  <View style={styles.flex}>
-                    <Text variant="bodyMedium" style={styles.semibold}>
-                      {m.label}
-                    </Text>
-                    <Text variant="small">{m.body}</Text>
-                  </View>
-                  <View style={[styles.radio, on && styles.radioOn]}>{on && <View style={styles.dot} />}</View>
-                </Pressable>
-              );
-            })}
-          </View>
+          <>
+            <T size={20} weight={700} lh={26} ls={-3} accessibilityRole="header" style={styles.methodTitle}>
+              Payment method
+            </T>
+            <View style={styles.methods} accessibilityRole="radiogroup">
+              {METHODS.map((m) => {
+                const on = m.id === method;
+                return (
+                  <Pressable
+                    key={m.id}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: on }}
+                    accessibilityLabel={m.label}
+                    onPress={() => setMethod(m.id)}
+                    style={[styles.method, { backgroundColor: on ? c.selection : c.soft, borderColor: on ? c.accent : "transparent" }]}
+                  >
+                    <View style={styles.methodTop}>
+                      <m.icon size={25} color={c.accent} />
+                      {on ? (
+                        <View style={[styles.check, { backgroundColor: c.action }]}>
+                          <DCheck size={16} color={c.onAction} strokeWidth={2.2} />
+                        </View>
+                      ) : null}
+                    </View>
+                    <T size={16} weight={600} lh={21} numberOfLines={1} style={styles.methodLabel}>
+                      {m.short}
+                    </T>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <T size={14} lh={21} color="secondary" style={styles.methodBody}>
+              {METHODS.find((m) => m.id === method)?.body}
+            </T>
+          </>
         ) : config?.testStep ? (
           <Notice tone="pending">Test mode: no real money moves. Tap Pay now (test) to mark this checkout paid.</Notice>
         ) : (
           <Notice tone="pending">Paying in the app isn't switched on yet. Your cart is saved; please try again a little later.</Notice>
         )}
+        <View style={[styles.guidance, { backgroundColor: c.soft }]}>
+          <DLock size={19} color={c.accent} />
+          <T size={14} lh={21} style={styles.flex}>
+            Paystack secures your payment. Confirm receipt to release funds to the grower.
+          </T>
+        </View>
         {error !== null ? <Notice tone="error">{error}</Notice> : note !== null ? <Notice tone="pending">{note}</Notice> : null}
       </ScrollView>
       <View style={styles.footer}>
-        <Button
+        <Action
           label={config?.live ? `Pay ${formatNaira(checkout.totalKobo)}` : "Pay now (test)"}
-          icon={Lock}
-          variant="dark"
-          size="large"
-          pill
-          fullWidth
+          icon={DArrow}
           loading={opening}
           disabled={!config || (!config.live && !config.testStep)}
           onPress={() => void begin(method)}
         />
-        <Text variant="small" align="center">
-          Secured by Paystack · Ref {checkout.reference}
-        </Text>
       </View>
     </SafeAreaView>
   );
@@ -468,29 +498,22 @@ const styles = themed(() => (StyleSheet.create({
   centerCopy: { maxWidth: 300 },
   spinnerRing: { width: 88, height: 88, borderRadius: 44, backgroundColor: colors.tint, alignItems: "center", justifyContent: "center", marginBottom: spacing.sm },
   flex: { flex: 1 },
-  semibold: { fontFamily: fonts.semibold },
-  body: { paddingHorizontal: spacing.screen, paddingBottom: spacing.xxl, gap: spacing.lg },
-  amount: { backgroundColor: colors.forest, borderRadius: radii.lg + 8, padding: spacing.xl, gap: spacing.xs },
-  amountText: { fontFamily: fonts.displayBold, fontSize: 31, lineHeight: 38, color: colors.white, letterSpacing: -0.5 },
-  held: { flexDirection: "row", alignItems: "center", gap: spacing.xs, marginTop: spacing.xs },
-  methods: { gap: spacing.sm },
-  billCard: { backgroundColor: colors.white, borderRadius: radii.lg + 4, padding: spacing.lg, gap: spacing.sm },
-  billRow: { flexDirection: "row", justifyContent: "space-between", gap: spacing.md },
-  method: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    padding: spacing.lg,
-    borderRadius: radii.lg + 4,
-    backgroundColor: colors.white,
-    borderWidth: borders.strong,
-    borderColor: colors.white,
-  },
-  methodOn: { borderColor: colors.lime },
-  methodIcon: { width: 44, height: 44, borderRadius: radii.md, backgroundColor: colors.surfaceSoft, alignItems: "center", justifyContent: "center" },
-  methodIconOn: { backgroundColor: colors.lime },
-  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: borders.strong, borderColor: colors.inkMuted, alignItems: "center", justifyContent: "center" },
-  radioOn: { borderColor: colors.forest },
-  dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.forest },
-  footer: { paddingHorizontal: spacing.screen, paddingTop: spacing.md, paddingBottom: spacing.lg, gap: spacing.sm },
+  body: { paddingHorizontal: 20, paddingBottom: 24 },
+  eyebrow: { marginTop: 33, marginLeft: 1 },
+  amountRow: { marginTop: 16, flexDirection: "row", alignItems: "flex-end" },
+  amount: { flex: 1, marginLeft: -3 },
+  due: { marginBottom: 7 },
+  forWhom: { marginTop: 4 },
+  receipt: { marginTop: 18, borderRadius: 17, paddingHorizontal: 16 },
+  receiptRow: { height: 50, flexDirection: "row", alignItems: "center" },
+  receiptRule: { height: 1 },
+  guidance: { marginTop: 14, borderRadius: 15, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 13 },
+  methodTitle: { marginTop: 26 },
+  methods: { marginTop: 16, flexDirection: "row", gap: 9 },
+  method: { flex: 1, height: 109, borderRadius: 18, borderWidth: 1, padding: 15 },
+  methodTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
+  check: { width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  methodLabel: { marginTop: "auto" },
+  methodBody: { marginTop: 19, marginLeft: 1 },
+  footer: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 16, gap: 8 },
 })));
