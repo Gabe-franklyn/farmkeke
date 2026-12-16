@@ -1,17 +1,17 @@
-// F-49 Packing slip: what to pack for one order, on a paper-like card. Each
+// F-49 Packing slip (074): what to pack for one order under its ticket. Each
 // line can be ticked while packing; Share sends the slip as text.
 import { api } from "@convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import { useState } from "react";
-import { Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { Check, Share as ShareIcon } from "@/components/icons";
-import { Button, ScreenHeader, Text } from "@/components/ui";
-import { dayTime } from "@/features/orders/format";
+import { router } from "expo-router";
+import { Pressable, Share, View } from "react-native";
+import { OrderTicket, Receipt } from "@/components/design/order";
+import { Page } from "@/components/design/Page";
+import { Action, PageHead, T } from "@/components/design/primitives";
+import { DArrow, DCategories, DCheck } from "@/components/icons/design";
+import { dayLabel, hm } from "@/features/orders/format";
 import { formatNaira } from "@/lib/money";
-import { borders, colors, radii, spacing } from "@/theme/tokens";
-import { fonts } from "@/theme/typography";
-import { themed, useScheme } from "@/theme/theme";
+import { useTheme } from "@/theme/theme";
 
 export type Slip = NonNullable<FunctionReturnType<typeof api.orders.farmer.packingSlip>>;
 
@@ -28,107 +28,65 @@ function slipText(s: Slip): string {
 }
 
 export function SlipView({ slip: s }: { slip: Slip }) {
-  useScheme();
+  const { c } = useTheme();
   const [packed, setPacked] = useState<number[]>([]);
   const units = s.items.reduce((n, i) => n + i.quantity, 0);
+  const at = s.paidAt ?? s.placedAt;
   return (
-    <SafeAreaView style={styles.screen}>
-      <ScreenHeader title="Packing slip" />
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.paper}>
-          <View style={styles.head}>
-            <View style={styles.flex}>
-              <Text variant="overline" color={colors.limeInk}>
-                {s.farmName}
-              </Text>
-              <Text style={styles.number}>{s.number}</Text>
-              <Text variant="small">{dayTime(s.paidAt ?? s.placedAt)}</Text>
-            </View>
-            <View style={styles.tag}>
-              <Text variant="small" color={colors.forest} style={styles.semibold}>
-                {s.fulfilment === "delivery" ? "Delivery" : "Pickup"}
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.meta}>
-            <View style={styles.flex}>
-              <Text variant="small">For</Text>
-              <Text variant="label">{s.consumerFirstName || "Buyer"}</Text>
-            </View>
-            <View style={styles.flex}>
-              <Text variant="small">{s.fulfilment === "delivery" ? "Area" : "Where"}</Text>
-              <Text variant="label" numberOfLines={2}>
-                {s.fulfilment === "delivery" ? (s.area ?? "–") : (s.pickupPointName ?? "Your farm")}
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.tear} />
-
-          <View style={styles.cols}>
-            <Text variant="small" style={styles.flex}>
-              Item
-            </Text>
-            <Text variant="small">Total</Text>
-          </View>
-          {s.items.map((it, i) => {
-            const on = packed.includes(i);
-            return (
-              <Pressable
-                key={i}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: on }}
-                onPress={() => setPacked((p) => (on ? p.filter((x) => x !== i) : [...p, i]))}
-                style={styles.line}
-              >
-                <View style={[styles.box, on && styles.boxOn]}>{on ? <Check size={13} color={colors.white} strokeWidth={3} /> : null}</View>
-                <View style={styles.flex}>
-                  <Text variant="label" style={on && styles.struck}>
+    <Page
+      brand
+      onBack={() => router.back()}
+      footer={<Action label="Share packing slip" icon={DArrow} onPress={() => void Share.share({ message: slipText(s) })} />}
+    >
+      <PageHead title="Packing slip" detail={`${s.farmName} · ${s.fulfilment === "delivery" ? "Delivery" : "Pickup"}`} />
+      <OrderTicket
+        art="074"
+        eyebrow={`${dayLabel(at)}   /   ${hm(at)}`.toUpperCase()}
+        title={s.number}
+        detail={`${s.consumerFirstName || "Buyer"} · ${s.fulfilment === "delivery" ? (s.area ?? "Delivery") : (s.pickupPointName ?? "Pickup at your farm")}`}
+        style={{ marginTop: 25, marginHorizontal: 20 }}
+      />
+      <View style={{ flexDirection: "row", alignItems: "center", marginTop: 26, marginHorizontal: 20 }}>
+        <T size={20} weight={700} lh={26} ls={-3} style={{ flex: 1 }}>
+          Packing checklist
+        </T>
+        <T size={14} weight={600} lh={19} color="accent">
+          {packed.length === s.items.length ? "All packed" : `${packed.length} of ${s.items.length} packed`}
+        </T>
+      </View>
+      <View style={{ marginTop: 12, marginHorizontal: 20 }}>
+        {s.items.map((it, i) => {
+          const on = packed.includes(i);
+          return (
+            <Pressable
+              key={i}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: on }}
+              accessibilityLabel={`${it.name}, ${it.quantity} ${it.unitLabel}`}
+              onPress={() => setPacked((p) => (on ? p.filter((x) => x !== i) : [...p, i]))}
+              style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", minHeight: 74, opacity: pressed ? 0.7 : 1 })}
+            >
+              <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: on ? c.action : c.soft, alignItems: "center", justifyContent: "center" }}>
+                {on ? <DCheck size={20} color={c.onAction} strokeWidth={2.2} /> : <DCategories size={20} color={c.accent} />}
+              </View>
+              <View style={{ flex: 1, marginLeft: 13, alignSelf: "stretch", flexDirection: "row", alignItems: "center", borderBottomWidth: 1, borderBottomColor: c.rule }}>
+                <View style={{ flex: 1 }}>
+                  <T size={16} weight={600} lh={21} color={on ? "secondary" : "text"} style={on ? { textDecorationLine: "line-through" } : undefined}>
                     {it.name}
-                  </Text>
-                  <Text variant="small">
-                    {it.quantity} {it.unitLabel}
-                  </Text>
+                  </T>
+                  <T size={13} lh={17} color="secondary" style={{ marginTop: 3 }}>
+                    {`${it.quantity} ${it.unitLabel}`}
+                  </T>
                 </View>
-                <Text variant="label">{formatNaira(it.lineTotalKobo)}</Text>
-              </Pressable>
-            );
-          })}
-
-          <View style={styles.tear} />
-          <View style={styles.total}>
-            <Text variant="caption" style={styles.flex}>
-              {s.items.length} items · {units} units
-            </Text>
-            <Text variant="heading">{formatNaira(s.itemsTotalKobo)}</Text>
-          </View>
-          <Text variant="small" align="center" style={styles.progress}>
-            {packed.length === s.items.length ? "All packed" : `${packed.length} of ${s.items.length} packed`}
-          </Text>
-        </View>
-        <Button label="Share slip" icon={ShareIcon} variant="dark" size="large" pill fullWidth onPress={() => void Share.share({ message: slipText(s) })} />
-      </ScrollView>
-    </SafeAreaView>
+                <T size={15} weight={600} lh={20}>
+                  {formatNaira(it.lineTotalKobo)}
+                </T>
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Receipt dense rows={[{ label: `${s.items.length} ${s.items.length === 1 ? "item" : "items"} · ${units} ${units === 1 ? "unit" : "units"}`, value: formatNaira(s.itemsTotalKobo) }]} style={{ marginTop: 6, marginHorizontal: 20 }} />
+    </Page>
   );
 }
-
-const styles = themed(() => (StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.canvas },
-  flex: { flex: 1 },
-  semibold: { fontFamily: fonts.semibold },
-  content: { paddingHorizontal: spacing.screen, paddingBottom: spacing.xxxl, gap: spacing.lg },
-  paper: { backgroundColor: colors.white, borderRadius: radii.lg + 6, padding: spacing.xl, gap: spacing.md },
-  head: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md },
-  number: { fontFamily: fonts.displayBold, fontSize: 22, lineHeight: 27, color: colors.ink },
-  tag: { paddingHorizontal: spacing.sm, height: 26, borderRadius: 13, backgroundColor: colors.tint, justifyContent: "center" },
-  meta: { flexDirection: "row", gap: spacing.md },
-  tear: { borderTopWidth: borders.strong, borderStyle: "dashed", borderColor: colors.line, marginVertical: spacing.xs },
-  cols: { flexDirection: "row" },
-  line: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: 4 },
-  box: { width: 22, height: 22, borderRadius: 6, borderWidth: borders.strong, borderColor: colors.inkMuted, alignItems: "center", justifyContent: "center" },
-  boxOn: { backgroundColor: colors.forest, borderColor: colors.forest },
-  struck: { textDecorationLine: "line-through", color: colors.inkMuted },
-  total: { flexDirection: "row", alignItems: "center" },
-  progress: { marginTop: spacing.xs },
-})));
