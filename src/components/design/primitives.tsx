@@ -589,6 +589,7 @@ export function NavRow({
   last = false,
   well = "soft",
   iconColor,
+  compact = false,
 }: {
   icon?: IconComponent;
   title: string;
@@ -600,12 +601,14 @@ export function NavRow({
   /** No rule under the last row. */
   last?: boolean;
   well?: ToneName;
-  /** Icon colour (accent by default; text in 044). */
+  /** Icon colour (accent by default). */
   iconColor?: ToneName;
+  /** 70pt rows with a subtitle and 60pt without (farmer lists, 071) instead of 74pt. */
+  compact?: boolean;
 }) {
   const { c } = useTheme();
   const map = c as Record<string, string>;
-  const row = { minHeight: 74, flexDirection: "row", alignItems: "center", gap: 13 } as const;
+  const row = { minHeight: compact ? (subtitle !== undefined ? 70 : 60) : 74, flexDirection: "row", alignItems: "center", gap: 13 } as const;
   const content = (
     <>
       {Icon !== undefined && (

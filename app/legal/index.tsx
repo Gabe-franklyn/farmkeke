@@ -14,7 +14,7 @@ export default function Legal() {
       <PageHead title="Terms and policies" />
       <View style={{ marginTop: 18, marginHorizontal: 20 }}>
         {DOCS.map((doc) => (
-          <NavRow key={doc} icon={DDoc} iconColor="text" title={LEGAL[doc].title} subtitle={`Updated ${LEGAL[doc].updated}`} onPress={() => router.push(`/legal/${doc}`)} />
+          <NavRow key={doc} icon={DDoc} title={LEGAL[doc].title} subtitle={`Updated ${LEGAL[doc].updated}`} onPress={() => router.push(`/legal/${doc}`)} />
         ))}
       </View>
     </Page>

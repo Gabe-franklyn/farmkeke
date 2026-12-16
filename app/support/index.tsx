@@ -75,7 +75,7 @@ export default function Support() {
               <NavRow
                 key={t._id}
                 icon={DChat}
-                iconColor="text"
+               
                 title={`${t.number ?? "Support"}${t.order ? ` · ${t.order.number}` : ""}${t.unread ? " •" : ""}`}
                 subtitle={`${t.status === "resolved" ? "Resolved • " : ""}${dayMonth(t.lastMessageAt)} • ${t.preview ?? ""}`}
                 onPress={() => router.push({ pathname: "/support/[ticketId]", params: { ticketId: t._id } })}
@@ -117,9 +117,9 @@ export default function Support() {
         </View>
       ) : null}
       <View style={{ marginTop: 6, marginHorizontal: 20 }}>
-        <NavRow icon={DCamera} iconColor="text" title={photos.items.length > 0 ? `Add a photo (${photos.items.length} of 4)` : "Add a photo"} onPress={photos.full ? undefined : () => void photos.add()} />
-        <NavRow icon={DMail} iconColor="text" title="Prefer email?" subtitle={SUPPORT_EMAIL} onPress={() => void Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} />
-        <NavRow icon={DPhone} iconColor="text" title="Prefer to call?" subtitle={`${SUPPORT_PHONE} · Mon to Sat, 8am to 8pm`} onPress={() => void Linking.openURL(`tel:${SUPPORT_PHONE_TEL}`)} last />
+        <NavRow icon={DCamera} title={photos.items.length > 0 ? `Add a photo (${photos.items.length} of 4)` : "Add a photo"} onPress={photos.full ? undefined : () => void photos.add()} />
+        <NavRow icon={DMail} title="Prefer email?" subtitle={SUPPORT_EMAIL} onPress={() => void Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} />
+        <NavRow icon={DPhone} title="Prefer to call?" subtitle={`${SUPPORT_PHONE} · Mon to Sat, 8am to 8pm`} onPress={() => void Linking.openURL(`tel:${SUPPORT_PHONE_TEL}`)} last />
       </View>
     </Page>
   );

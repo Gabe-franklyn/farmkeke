@@ -1,20 +1,22 @@
-// F-20 Listings: status tabs, search, bulk select and Add listing.
+// F-20 Listings (069): search, status tabs, a two-column grid of listing
+// cards with an Add listing card, bulk select and Add listing.
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { useQuery } from "convex/react";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { Check, Leaf, Plus, Search, Sprout } from "@/components/icons";
+import { Sprout } from "@/components/icons";
 import { useMemo, useState } from "react";
-import { FlatList, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button, EmptyState, Skeleton, StatusBadge, Text } from "@/components/ui";
+import { Action, Link, Spinner, T, TabHeader, ts } from "@/components/design/primitives";
+import { DCheck, DClose, DFilter, DLeaf, DPlus, DRight, DSearch } from "@/components/icons/design";
+import { EmptyState } from "@/components/ui";
 import { TabStrip } from "@/features/farm/ui";
 import { ConfirmActionSheet, type ListingAction } from "@/features/listings/ConfirmActionSheet";
-import { priceSummary, STATUS_BADGE, TABS, tabOf, type ListingTab } from "@/features/listings/status";
-import { fonts } from "@/theme/typography";
-import { borders, colors, radii, spacing } from "@/theme/tokens";
-import { themed, useScheme } from "@/theme/theme";
+import { STATUS_BADGE, TABS, tabOf, type ListingTab } from "@/features/listings/status";
+import { formatNaira } from "@/lib/money";
+import { useTheme } from "@/theme/theme";
 
 const EMPTY: Record<ListingTab, string> = {
   live: "Nothing is live yet. Approved listings show here.",
@@ -26,7 +28,7 @@ const EMPTY: Record<ListingTab, string> = {
 };
 
 export default function Listings() {
-  useScheme();
+  const { c } = useTheme();
   const listings = useQuery(api.listings.mine);
   const [tab, setTab] = useState<ListingTab>("live");
   const [search, setSearch] = useState("");
@@ -59,32 +61,101 @@ export default function Listings() {
     { action: "delete", label: "Delete" },
   ];
 
-  return (
-    <SafeAreaView edges={["top"]} style={styles.screen}>
-      <View style={styles.header}>
-        <Text variant="screenTitle" accessibilityRole="header">
-          Listings
-        </Text>
-        {listings && listings.length > 0 ? (
-          selecting ? (
-            <Button label="Done" variant="ghost" size="small" onPress={stopSelecting} />
-          ) : (
-            <View style={styles.headerActions}>
-              <Button label="Select" variant="ghost" size="small" onPress={() => setSelecting(true)} />
-              <Button label="Add" icon={Plus} size="small" onPress={() => router.push("/listing/new")} />
-            </View>
-          )
+  const tile = (item: NonNullable<typeof listings>[number]) => {
+    const isSelected = selected.includes(item._id);
+    const badge = STATUS_BADGE[tabOf(item)];
+    const first = item.units[0];
+    return (
+      <Pressable
+        key={item._id}
+        accessibilityRole={selecting ? "checkbox" : "button"}
+        accessibilityState={selecting ? { checked: isSelected } : undefined}
+        accessibilityLabel={`${item.name || "Untitled"}, ${badge.label}`}
+        onPress={() => (selecting ? toggle(item._id) : router.push(`/listing/${item._id}`))}
+        onLongPress={() => {
+          setSelecting(true);
+          toggle(item._id);
+        }}
+        style={({ pressed }) => [styles.card, { backgroundColor: c.soft, borderColor: isSelected ? c.accent : "transparent", opacity: pressed ? 0.85 : 1 }]}
+      >
+        {item.coverUrl ? (
+          <Image source={{ uri: item.coverUrl }} style={styles.photo} contentFit="cover" />
+        ) : (
+          <View style={[styles.photo, { backgroundColor: c.rule, alignItems: "center", justifyContent: "center" }]}>
+            <DLeaf size={26} color={c.secondary} />
+          </View>
+        )}
+        <View style={[styles.pill, { backgroundColor: c.selection }]}>
+          <T size={12} weight={600} lh={16} color="accent">
+            {badge.label}
+          </T>
+        </View>
+        {selecting ? (
+          <View style={[styles.check, { backgroundColor: isSelected ? c.action : c.card, borderColor: isSelected ? c.action : c.rule }]}>
+            {isSelected ? <DCheck size={15} color={c.onAction} strokeWidth={2.4} /> : null}
+          </View>
         ) : null}
+        <View style={styles.cardBody}>
+          <T size={16} weight={600} lh={21} numberOfLines={1}>
+            {item.name || "Untitled listing"}
+          </T>
+          <T size={14} weight={500} lh={19} color="secondary" numberOfLines={1} style={styles.price}>
+            {first ? `${formatNaira(first.priceKobo)} / ${first.singular}${item.units.length > 1 ? ` · +${item.units.length - 1}` : ""}` : "No price yet"}
+          </T>
+          <View style={styles.stockRow}>
+            <T size={13} weight={600} lh={17} color="accent" style={styles.flex} numberOfLines={1}>
+              {first ? `${first.stock} left` : " "}
+            </T>
+            <DRight size={17} color={c.text} />
+          </View>
+        </View>
+      </Pressable>
+    );
+  };
+
+  const addTile = (
+    <Pressable
+      key="add"
+      accessibilityRole="button"
+      accessibilityLabel="Add listing"
+      onPress={() => router.push("/listing/new")}
+      style={({ pressed }) => [styles.card, styles.addCard, { backgroundColor: c.selection, opacity: pressed ? 0.85 : 1 }]}
+    >
+      <View style={[styles.addIcon, { backgroundColor: c.action }]}>
+        <DPlus size={21} color={c.onAction} />
       </View>
+      <T size={16} weight={600} lh={21} color="accent" style={styles.addLabel}>
+        Add listing
+      </T>
+    </Pressable>
+  );
+
+  const cells = [...visible.map(tile), ...(tab === "live" && !selecting && !search.trim() ? [addTile] : [])];
+
+  return (
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.canvas }}>
+      <TabHeader
+        style={{ marginTop: 3 }}
+        titleGap={27}
+        title="Listings"
+        right={
+          listings && listings.length > 0 ? (
+            <View style={styles.headerActions}>
+              <Link label={selecting ? "Done" : "Select"} onPress={selecting ? stopSelecting : () => setSelecting(true)} />
+              {!selecting ? (
+                <Pressable accessibilityRole="button" accessibilityLabel="Add listing" onPress={() => router.push("/listing/new")} style={[styles.plus, { backgroundColor: c.action }]}>
+                  <DPlus size={21} color={c.onAction} />
+                </Pressable>
+              ) : null}
+            </View>
+          ) : undefined
+        }
+      />
 
       {listings === undefined ? (
-        <View style={styles.pad}>
-          {Array.from({ length: 4 }, (_, i) => (
-            <Skeleton key={i} height={84} radius={radii.lg} />
-          ))}
-        </View>
+        <Spinner style={{ marginTop: 40 }} />
       ) : listings.length === 0 ? (
-        <View style={styles.center}>
+        <View style={{ flex: 1, justifyContent: "center" }}>
           <EmptyState
             icon={Sprout}
             title="No listings yet"
@@ -95,82 +166,53 @@ export default function Listings() {
         </View>
       ) : (
         <>
-          <View style={styles.searchWrap}>
-            <View style={styles.search}>
-              <Search size={18} color={colors.inkMuted} />
+          <ScrollView contentContainerStyle={{ paddingBottom: 140 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            <View style={[styles.search, { backgroundColor: c.soft }]}>
+              <DSearch size={20} color={c.secondary} />
               <TextInput
                 value={search}
                 onChangeText={setSearch}
                 placeholder="Search your listings"
-                placeholderTextColor={colors.inkMuted}
-                selectionColor={colors.forest}
+                placeholderTextColor={c.secondary}
+                selectionColor={c.accent}
                 accessibilityLabel="Search your listings"
-                style={styles.searchInput}
+                style={[ts(15, 500, 20), styles.searchInput, { color: c.text }, Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : null]}
+              />
+              {search ? (
+                <Pressable accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={8} onPress={() => setSearch("")}>
+                  <DClose size={20} color={c.secondary} />
+                </Pressable>
+              ) : (
+                <DFilter size={20} color={c.secondary} />
+              )}
+            </View>
+            <View style={{ marginTop: 14 }}>
+              <TabStrip
+                tabs={TABS}
+                value={tab}
+                counts={counts}
+                onChange={(t) => {
+                  setTab(t);
+                  setSelected([]);
+                }}
               />
             </View>
-          </View>
-          <View>
-            <TabStrip
-              tabs={TABS}
-              value={tab}
-              counts={counts}
-              onChange={(t) => {
-                setTab(t);
-                setSelected([]);
-              }}
-            />
-          </View>
-          <FlatList
-            data={visible}
-            keyExtractor={(l) => l._id}
-            contentContainerStyle={styles.list}
-            ListEmptyComponent={
-              <Text variant="caption" align="center" style={styles.empty}>
+            {cells.length === 0 ? (
+              <T size={15} lh={21} color="secondary" align="center" style={{ marginTop: 40, marginHorizontal: 20 }}>
                 {search.trim() ? `No ${TABS.find((t) => t.key === tab)?.label.toLowerCase()} listings match “${search.trim()}”.` : EMPTY[tab]}
-              </Text>
-            }
-            renderItem={({ item }) => {
-              const isSelected = selected.includes(item._id);
-              const badge = STATUS_BADGE[tabOf(item)];
-              return (
-                <Pressable
-                  accessibilityRole={selecting ? "checkbox" : "button"}
-                  accessibilityState={selecting ? { checked: isSelected } : undefined}
-                  accessibilityLabel={`${item.name || "Untitled"}, ${badge.label}`}
-                  onPress={() => (selecting ? toggle(item._id) : router.push(`/listing/${item._id}`))}
-                  onLongPress={() => {
-                    setSelecting(true);
-                    toggle(item._id);
-                  }}
-                  style={[styles.row, isSelected && styles.rowSelected]}
-                >
-                  {selecting && <View style={[styles.box, isSelected && styles.boxOn]}>{isSelected && <Check size={14} color={colors.white} strokeWidth={3} />}</View>}
-                  {item.coverUrl ? (
-                    <Image source={{ uri: item.coverUrl }} style={styles.thumb} contentFit="cover" />
-                  ) : (
-                    <View style={[styles.thumb, styles.thumbEmpty]}>
-                      <Leaf size={20} color={colors.inkMuted} />
-                    </View>
-                  )}
-                  <View style={styles.flex}>
-                    <Text variant="bodyMedium" numberOfLines={1}>
-                      {item.name || "Untitled listing"}
-                    </Text>
-                    <Text variant="small" numberOfLines={1}>
-                      {priceSummary(item.units)}
-                    </Text>
-                    <StatusBadge label={badge.label} tone={badge.tone} />
-                  </View>
-                </Pressable>
-              );
-            }}
-          />
+              </T>
+            ) : (
+              <View style={styles.grid}>{cells}</View>
+            )}
+          </ScrollView>
           {selecting && selected.length > 0 && (
-            <View style={styles.bulkBar}>
-              <Text variant="label">{selected.length} selected</Text>
+            <View style={[styles.bulkBar, { backgroundColor: c.card, borderColor: c.rule }]}>
+              <T size={15} weight={600} lh={20}>
+                {`${selected.length} selected`}
+              </T>
               <View style={styles.bulkActions}>
                 {bulkActions.map((b) => (
-                  <Button key={b.action} label={b.label} size="small" variant={b.action === "delete" ? "danger" : "secondary"} onPress={() => setAction(b.action)} />
+                  <Action key={b.action} label={b.label} height={44} variant={b.action === "delete" ? "danger" : "soft"} onPress={() => setAction(b.action)} style={styles.bulkButton} />
                 ))}
               </View>
             </View>
@@ -183,64 +225,24 @@ export default function Listings() {
   );
 }
 
-const styles = themed(() => (StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.canvas },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: spacing.screen,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.sm,
-  },
-  headerActions: { flexDirection: "row", gap: spacing.xs },
-  pad: { padding: spacing.screen, gap: spacing.md },
-  center: { flex: 1, justifyContent: "center" },
-  searchWrap: { paddingHorizontal: spacing.screen, paddingBottom: spacing.sm },
-  search: {
-    height: 46,
-    borderRadius: radii.pill,
-    backgroundColor: colors.white,
-    paddingHorizontal: spacing.lg,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-  },
-  searchInput: { flex: 1, fontFamily: fonts.regular, fontSize: 15, color: colors.ink },
-  list: { padding: spacing.screen, paddingTop: spacing.sm, gap: spacing.sm, paddingBottom: 120 },
-  empty: { marginTop: spacing.xxl },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    padding: spacing.sm,
-    borderRadius: radii.lg + 2,
-    backgroundColor: colors.white,
-    borderWidth: borders.strong,
-    borderColor: "transparent",
-  },
-  rowSelected: { borderColor: colors.lime, backgroundColor: colors.tint },
-  thumb: { width: 68, height: 68, borderRadius: radii.md },
-  thumbEmpty: { backgroundColor: colors.placeholder, alignItems: "center", justifyContent: "center" },
-  flex: { flex: 1, gap: 4 },
-  box: { width: 22, height: 22, borderRadius: 6, borderWidth: borders.strong, borderColor: colors.inkMuted, alignItems: "center", justifyContent: "center" },
-  boxOn: { backgroundColor: colors.forest, borderColor: colors.forest },
-  bulkBar: {
-    position: "absolute",
-    left: spacing.screen,
-    right: spacing.screen,
-    bottom: spacing.md,
-    backgroundColor: colors.white,
-    borderRadius: radii.lg,
-    borderWidth: borders.hairline,
-    borderColor: colors.line,
-    padding: spacing.md,
-    gap: spacing.sm,
-    shadowColor: colors.ink,
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 6,
-  },
-  bulkActions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-})));
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  headerActions: { flexDirection: "row", alignItems: "center", gap: 25 },
+  plus: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  search: { marginTop: 25, marginHorizontal: 20, height: 54, borderRadius: 27, flexDirection: "row", alignItems: "center", paddingLeft: 17, paddingRight: 19 },
+  searchInput: { flex: 1, minWidth: 0, marginLeft: 13, paddingVertical: 0 },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 12, marginHorizontal: 20 },
+  card: { width: "48.4%", height: 228, borderRadius: 20, overflow: "hidden", borderWidth: 2 },
+  photo: { height: 136, width: "100%" },
+  pill: { position: "absolute", top: 10, left: 10, height: 26, borderRadius: 13, paddingHorizontal: 12, justifyContent: "center" },
+  check: { position: "absolute", top: 10, right: 10, width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
+  cardBody: { paddingHorizontal: 10, paddingTop: 10 },
+  price: { marginTop: 4 },
+  stockRow: { flexDirection: "row", alignItems: "center", marginTop: 6 },
+  addCard: { alignItems: "center" },
+  addIcon: { width: 46, height: 46, borderRadius: 23, marginTop: 66, alignItems: "center", justifyContent: "center" },
+  addLabel: { marginTop: 20 },
+  bulkBar: { position: "absolute", left: 20, right: 20, bottom: 104, borderRadius: 20, borderWidth: 1, padding: 14, gap: 10 },
+  bulkActions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  bulkButton: { alignSelf: "auto", paddingHorizontal: 18 },
+});

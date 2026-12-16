@@ -1,28 +1,21 @@
-// F-10 Dashboard, premium redesign (Nov 2026): a deep green header with the
-// greeting, the farm, the bell, what Farmkeke holds for the farm's paid
-// orders (expected payouts, a reference rather than a wallet; held payments,
-// 12 Dec 2026), what it was paid lately and the
-// order pipeline in frosted tiles; then quick actions (add a listing,
-// messages, reviews, low stock); orders waiting for a reply (with their
-// countdown); stock running low. Small, tight type. Since 22 Nov 2026 the
-// farm only accepts or declines, so there's no "To prepare" list.
+// F-10 Dashboard (067): the greeting and the farm with the bell, the order
+// queue on the illustrated card, quick tiles (add a listing, messages,
+// rating), orders waiting for a reply with their countdown, stock running
+// low, and what Farmkeke holds for the farm's paid orders (expected payouts,
+// a reference rather than a wallet; held payments, 12 Dec 2026). Since 22
+// Nov 2026 the farm only accepts or declines, so there's no "To prepare" list.
 import { api } from "@convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import { router } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Bell, Break, Clipboard, Messages, Plus, Star, Warning, type IconComponent } from "@/components/icons";
-import { Stagger } from "@/components/motion/reveal";
-import { ForestBackdrop } from "@/components/premium";
-import { Notice, Skeleton, Text } from "@/components/ui";
+import { ArtworkCard } from "@/components/design/Artwork";
+import { Eyebrow, Guidance, NavRow, SectionHead, Spinner, T } from "@/components/design/primitives";
+import { DArrow, DBell, DChat, DInfo, DLeaf, DOrders, DPlus, DStar } from "@/components/icons/design";
 import { SetupCard, setupDone } from "@/features/farmer/SetupCard";
 import { formatNaira } from "@/lib/money";
-import { androidUi, ripple } from "@/theme/platform";
-import { borders, colors, radii, spacing } from "@/theme/tokens";
-import { fonts } from "@/theme/typography";
-import { useLightStatusBar } from "@/theme/useLightStatusBar";
-import { EmptyCard, FarmOrderRow, Section } from "./ui";
-import { themed, useScheme } from "@/theme/theme";
+import { statusCard, useTheme } from "@/theme/theme";
+import { EmptyCard, FarmOrderRow, Tile } from "./ui";
 
 type Dash = NonNullable<FunctionReturnType<typeof api.orders.farmer.dashboard>>;
 type Checklist = { profile: boolean; collection: boolean; firstListing: boolean };
@@ -43,249 +36,125 @@ export type DashboardProps = {
 const openOrder = (id: string) => router.push({ pathname: "/farm-order/[id]", params: { id } });
 
 export function DashboardView(p: DashboardProps) {
-  useScheme();
-  useLightStatusBar();
+  const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const d = p.dash;
-  const stats = [
-    { label: "New", value: d?.counts.new },
-    // The farm only accepts (22 Nov 2026): Farmkeke takes accepted orders from there
-    { label: "Accepted", value: d?.counts.accepted },
-    { label: "Problems", value: d?.counts.disputed },
-  ];
+  const n = d?.counts.new ?? 0;
   return (
-    <View style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        {/* The deep green header */}
-        <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
-          <ForestBackdrop />
-          <View style={styles.headRow}>
-            <View style={styles.flex}>
-              <Text numberOfLines={1} style={styles.eyebrow}>
-                {p.greeting}
-              </Text>
-              <Text accessibilityRole="header" numberOfLines={1} style={styles.farmName}>
-                {p.farmName ?? "Your farm"}
-              </Text>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={p.unreadAlerts > 0 ? `Notifications, ${p.unreadAlerts} unread` : "Notifications"}
-              hitSlop={4}
-              onPress={() => router.push({ pathname: "/notifications", params: { side: "farm" } })}
-              style={({ pressed }) => [styles.bell, pressed && styles.bellPressed]}
-            >
-              <Bell size={19} color={colors.white} />
-              {p.unreadAlerts > 0 ? (
-                <View pointerEvents="none" style={styles.bellCount}>
-                  <Text maxFontSizeMultiplier={1} style={styles.bellCountText}>
-                    {p.unreadAlerts >= 99 ? "99+" : p.unreadAlerts}
-                  </Text>
-                </View>
-              ) : null}
-            </Pressable>
+    <View style={{ flex: 1, backgroundColor: c.canvas }}>
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
+        <View style={{ flexDirection: "row", alignItems: "flex-start", marginTop: 14, marginHorizontal: 20 }}>
+          <View style={{ flex: 1 }}>
+            <Eyebrow>{p.greeting}</Eyebrow>
+            <T size={27} weight={700} lh={30} ls={-3} accessibilityRole="header" numberOfLines={1} style={{ marginTop: 10 }}>
+              {p.farmName ?? "Your farm"}
+            </T>
           </View>
-
-          <View style={styles.money}>
-            <Text style={styles.moneyLabel}>Expected from Farmkeke</Text>
-            {d === undefined ? (
-              <View style={styles.moneySkeleton} />
-            ) : (
-              <Text numberOfLines={1} adjustsFontSizeToFit style={styles.moneyValue}>
-                {formatNaira(d?.expectedKobo ?? 0)}
-              </Text>
-            )}
-            <Text numberOfLines={2} style={styles.moneySub}>
-              {d && d.owedKobo > 0
-                ? `${formatNaira(d.owedKobo)} owed for refunds comes off your next payout`
-                : `For paid orders, sent to your bank once confirmed. ${formatNaira(d?.paid30dKobo ?? 0)} paid in the last 30 days`}
-            </Text>
-          </View>
-
-          <View style={styles.stats}>
-            {stats.map((s) => (
-              <Pressable key={s.label} accessibilityRole="button" accessibilityLabel={`${s.label}: ${s.value ?? 0}`} onPress={() => router.navigate("/sales")} style={({ pressed }) => [styles.stat, pressed && styles.statPressed]}>
-                <Text style={styles.statValue}>{s.value ?? "–"}</Text>
-                <Text numberOfLines={1} style={styles.statLabel}>
-                  {s.label}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={p.unreadAlerts > 0 ? `Notifications, ${p.unreadAlerts} unread` : "Notifications"}
+            hitSlop={4}
+            onPress={() => router.push({ pathname: "/notifications", params: { side: "farm" } })}
+            style={({ pressed }) => ({ width: 45, height: 45, borderRadius: 23, marginTop: 1, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.7 : 1 })}
+          >
+            <DBell size={21} color={c.text} />
+            {p.unreadAlerts > 0 ? (
+              <View pointerEvents="none" style={{ position: "absolute", top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: "#A9D654", alignItems: "center", justifyContent: "center" }}>
+                <T size={11} weight={700} lh={15} color="#1E3B16" maxFontSizeMultiplier={1}>
+                  {p.unreadAlerts >= 99 ? "99+" : String(p.unreadAlerts)}
+                </T>
+              </View>
+            ) : null}
+          </Pressable>
         </View>
 
-        <View style={styles.content}>
-          <Stagger>
-            <View style={styles.actions}>
-              <Action icon={Plus} label="Add listing" tone="lime" onPress={() => router.push("/listing/new")} />
-              <Action icon={Messages} label="Messages" count={p.unreadChats} onPress={() => router.push("/farm-messages")} />
-              <Action icon={Star} label={p.rating?.average != null ? `${p.rating.average.toFixed(1)} rating` : "Reviews"} onPress={() => router.push("/farm/reviews")} />
-              <Action icon={Warning} label="Low stock" count={p.lowStock.length} tone={p.lowStock.length > 0 ? "alert" : "plain"} onPress={() => router.navigate("/listings")} />
+        <Pressable accessibilityRole="button" accessibilityLabel={`${n} new orders. View orders`} onPress={() => router.navigate("/sales")} style={({ pressed }) => ({ marginTop: 28, marginHorizontal: 20, opacity: pressed ? 0.9 : 1 })}>
+        <ArtworkCard id="067">
+          <View style={{ paddingTop: 20, paddingHorizontal: 18, paddingBottom: 22, minHeight: 170 }}>
+            <T size={10} weight={700} lh={13} ls={12} color={statusCard.accent} style={{ textTransform: "uppercase" }}>
+              Order queue
+            </T>
+            <T size={27} weight={700} lh={30} ls={-3} color="#FFFFFF" style={{ marginTop: 13 }}>
+              {d === undefined ? " " : n === 1 ? "1 new order" : `${n} new orders`}
+            </T>
+            <T size={14} weight={500} lh={19} color="#FFFFFF" style={{ marginTop: 12 }}>
+              {`${d?.counts.accepted ?? 0} accepted   ·   ${d?.counts.disputed ?? 0} ${d?.counts.disputed === 1 ? "problem" : "problems"}`}
+            </T>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 7, marginTop: 20 }}>
+              <T size={14} weight={600} lh={19} color={statusCard.accent}>
+                View orders
+              </T>
+              <DArrow size={19} color={statusCard.accent} />
             </View>
+          </View>
+        </ArtworkCard>
+        </Pressable>
 
-            {p.checklist && setupDone(p.checklist) < 3 ? <SetupCard checklist={p.checklist} /> : null}
-            {p.holidayMode ? (
-              <Notice tone="pending" icon={Break}>
-                Holiday mode is on. Your listings are hidden.
-              </Notice>
-            ) : null}
+        <View style={{ flexDirection: "row", gap: 9, marginTop: 18, marginHorizontal: 20 }}>
+          <Tile icon={DPlus} label="Add listing" value="" onPress={() => router.push("/listing/new")} />
+          <Tile icon={DChat} label="Messages" value={p.unreadChats > 0 ? String(p.unreadChats) : ""} onPress={() => router.push("/farm-messages")} />
+          <Tile icon={DStar} label={p.rating?.average != null ? "Rating" : "Reviews"} value={p.rating?.average != null ? p.rating.average.toFixed(1) : ""} onPress={() => router.push("/farm/reviews")} />
+        </View>
 
-            <Section title="Needs your reply" action={d && d.counts.new > 5 ? "See all" : undefined} onAction={() => router.navigate("/sales")}>
-              {d === undefined ? (
-                <Skeleton height={72} radius={radii.lg} />
-              ) : d && d.newOrders.length > 0 ? (
-                <View style={styles.list}>
-                  {d.newOrders.map((o) => (
-                    <FarmOrderRow key={o._id} o={o} now={p.now} showCountdown onPress={() => openOrder(o._id)} />
-                  ))}
-                </View>
-              ) : (
-                <EmptyCard icon={Clipboard} title="You're all caught up" note="New orders appear here. You have 24 hours to reply." />
-              )}
-            </Section>
+        <View style={{ marginTop: 22, marginHorizontal: 20, gap: 14 }}>
+          {p.checklist && setupDone(p.checklist) < 3 ? <SetupCard checklist={p.checklist} /> : null}
+          {p.holidayMode ? <Guidance icon={DInfo} tone="warning">Holiday mode is on. Your listings are hidden.</Guidance> : null}
+        </View>
 
-            {p.lowStock.length > 0 ? (
-              <Section title="Running low" action="Listings" onAction={() => router.navigate("/listings")}>
-                <View style={styles.lowCard}>
-                  {p.lowStock.slice(0, 4).map((l, i) => (
-                    <Pressable
-                      key={l.key}
-                      accessibilityRole="button"
-                      onPress={() => router.navigate("/listings")}
-                      android_ripple={ripple}
-                      style={({ pressed }) => [styles.lowRow, i > 0 && styles.lowDivider, pressed && !androidUi && styles.lowPressed]}
-                    >
-                      <View style={styles.lowDot} />
-                      <Text variant="label" numberOfLines={1} style={styles.flex}>
-                        {l.name}
-                      </Text>
-                      <Text numberOfLines={1} style={styles.lowNote}>
-                        {l.note}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-              </Section>
-            ) : null}
-          </Stagger>
+        <View style={{ marginTop: 8, marginHorizontal: 20 }}>
+          <SectionHead title="Needs your reply" link={d ? (n === 1 ? "1 order" : `${n} orders`) : undefined} onLink={() => router.navigate("/sales")} />
+          {d === undefined ? (
+            <Spinner style={{ marginTop: 20 }} />
+          ) : d && d.newOrders.length > 0 ? (
+            <View style={{ marginTop: 6 }}>
+              {d.newOrders.map((o) => (
+                <FarmOrderRow key={o._id} o={o} now={p.now} showCountdown onPress={() => openOrder(o._id)} />
+              ))}
+            </View>
+          ) : (
+            <View style={{ marginTop: 12 }}>
+              <EmptyCard icon={DOrders} title="You're all caught up" note="New orders appear here. You have 24 hours to reply." />
+            </View>
+          )}
+        </View>
+
+        {p.lowStock.length > 0 ? (
+          <View style={{ marginTop: 14, marginHorizontal: 20 }}>
+            <SectionHead title="Running low" link={p.lowStock.length === 1 ? "1 listing" : `${p.lowStock.length} listings`} onLink={() => router.navigate("/listings")} />
+            <View style={{ marginTop: 6 }}>
+              {p.lowStock.slice(0, 4).map((l, i, all) => (
+                <NavRow
+                  key={l.key}
+                  icon={DLeaf}
+                  title={l.name}
+                  right={
+                    <T size={15} weight={700} lh={20}>
+                      {l.note}
+                    </T>
+                  }
+                  onPress={() => router.navigate("/listings")}
+                  last={i === all.length - 1}
+                />
+              ))}
+            </View>
+          </View>
+        ) : null}
+
+        <View style={{ marginTop: 18, marginHorizontal: 20 }}>
+          <SectionHead title="Expected from Farmkeke" link="Earnings" onLink={() => router.navigate("/earnings")} />
+          <View style={{ marginTop: 16, borderRadius: 22, backgroundColor: c.selection, paddingTop: 12, paddingHorizontal: 15, paddingBottom: 18 }}>
+            <T size={33} weight={700} lh={36} ls={-3} numberOfLines={1} adjustsFontSizeToFit>
+              {d === undefined ? " " : formatNaira(d?.expectedKobo ?? 0)}
+            </T>
+            <T size={15} weight={600} lh={20} style={{ marginTop: 10 }}>
+              {d && d.owedKobo > 0 ? `${formatNaira(d.owedKobo)} owed for refunds` : `${formatNaira(d?.paid30dKobo ?? 0)} paid in the past 30 days`}
+            </T>
+            <T size={14} lh={19} color="secondary" style={{ marginTop: 8 }}>
+              {d && d.owedKobo > 0 ? "It comes off your next payout." : "Paid orders settle after confirmation."}
+            </T>
+          </View>
         </View>
       </ScrollView>
     </View>
   );
 }
-
-/** A quick action: an icon in a soft square and a short label, with an optional count. */
-function Action({ icon: Icon, label, count = 0, tone = "plain", onPress }: { icon: IconComponent; label: string; count?: number; tone?: "plain" | "lime" | "alert"; onPress: () => void }) {
-  useScheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={count > 0 ? `${label}, ${count}` : label}
-      onPress={onPress}
-      android_ripple={ripple}
-      style={({ pressed }) => [styles.action, pressed && !androidUi && styles.actionPressed]}
-    >
-      <View style={[styles.actionIcon, tone === "lime" && styles.actionIconLime, tone === "alert" && styles.actionIconAlert]}>
-        <Icon size={19} color={tone === "alert" ? colors.pendingInk : colors.forest} variant={tone === "lime" ? undefined : "line"} />
-        {count > 0 ? (
-          <View pointerEvents="none" style={[styles.actionCount, tone === "alert" && styles.actionCountAlert]}>
-            <Text maxFontSizeMultiplier={1} style={styles.actionCountText}>
-              {count > 99 ? "99+" : count}
-            </Text>
-          </View>
-        ) : null}
-      </View>
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} maxFontSizeMultiplier={1.2} style={styles.actionLabel}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
-const styles = themed(() => (StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.canvas },
-  scroll: { paddingBottom: spacing.xxxl },
-  flex: { flex: 1 },
-  // Header
-  header: { paddingHorizontal: spacing.screen, paddingBottom: spacing.lg + 2, borderBottomLeftRadius: 26, borderBottomRightRadius: 26, overflow: "hidden", gap: spacing.lg },
-  headRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  eyebrow: { fontFamily: fonts.semibold, fontSize: 10.5, lineHeight: 14, letterSpacing: 0.8, textTransform: "uppercase", color: colors.lime },
-  farmName: { fontFamily: fonts.displayBold, fontSize: 19, lineHeight: 24, letterSpacing: -0.4, color: colors.white },
-  bell: {
-    width: 40,
-    height: 40,
-    borderRadius: 13,
-    backgroundColor: "rgba(255,255,255,0.10)",
-    borderWidth: borders.hairline,
-    borderColor: "rgba(255,255,255,0.16)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  bellPressed: { backgroundColor: "rgba(255,255,255,0.2)" },
-  bellCount: {
-    position: "absolute",
-    top: -5,
-    right: -5,
-    minWidth: 18,
-    height: 18,
-    borderRadius: 9,
-    paddingHorizontal: 4,
-    backgroundColor: colors.badge,
-    borderWidth: 2,
-    borderColor: colors.forestDeep,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  bellCountText: { fontFamily: fonts.bold, fontSize: 9.5, lineHeight: 11, color: colors.white },
-  money: { gap: 2 },
-  moneyLabel: { fontFamily: fonts.medium, fontSize: 11.5, lineHeight: 15, color: colors.onForest },
-  moneyValue: { fontFamily: fonts.displayBold, fontSize: 28, lineHeight: 34, letterSpacing: -0.8, color: colors.white },
-  moneySkeleton: { width: 140, height: 30, borderRadius: 8, marginVertical: 2, backgroundColor: "rgba(255,255,255,0.1)" },
-  moneySub: { fontFamily: fonts.medium, fontSize: 11.5, lineHeight: 15, color: colors.lime },
-  stats: { flexDirection: "row", gap: spacing.sm },
-  stat: {
-    flex: 1,
-    borderRadius: 14,
-    paddingVertical: spacing.sm + 2,
-    paddingHorizontal: spacing.md,
-    backgroundColor: "rgba(255,255,255,0.08)",
-    borderWidth: borders.hairline,
-    borderColor: "rgba(255,255,255,0.12)",
-    gap: 1,
-  },
-  statPressed: { backgroundColor: "rgba(255,255,255,0.16)" },
-  statValue: { fontFamily: fonts.displayBold, fontSize: 17, lineHeight: 22, color: colors.white },
-  statLabel: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 14, color: colors.onForest },
-  // Body
-  content: { paddingHorizontal: spacing.screen, paddingTop: spacing.lg, gap: spacing.xl },
-  actions: { flexDirection: "row", gap: spacing.sm },
-  action: { flex: 1, alignItems: "center", gap: spacing.xs, paddingVertical: spacing.md, borderRadius: radii.lg, backgroundColor: colors.white, overflow: "hidden" },
-  actionPressed: { opacity: 0.85, transform: [{ scale: 0.97 }] },
-  actionIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: colors.tint, alignItems: "center", justifyContent: "center" },
-  actionIconLime: { backgroundColor: colors.lime },
-  actionIconAlert: { backgroundColor: colors.pendingSoft },
-  actionCount: {
-    position: "absolute",
-    top: -5,
-    right: -7,
-    minWidth: 17,
-    height: 17,
-    borderRadius: 9,
-    paddingHorizontal: 4,
-    backgroundColor: colors.forest,
-    borderWidth: 2,
-    borderColor: colors.white,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  actionCountAlert: { backgroundColor: colors.pending },
-  actionCountText: { fontFamily: fonts.bold, fontSize: 9, lineHeight: 11, color: colors.white },
-  actionLabel: { alignSelf: "stretch", textAlign: "center", paddingHorizontal: 4, fontFamily: fonts.semibold, fontSize: 11, lineHeight: 14, color: colors.ink },
-  list: { gap: spacing.sm },
-  lowCard: { backgroundColor: colors.white, borderRadius: radii.lg, overflow: "hidden" },
-  lowRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm + 2, minHeight: 46, paddingHorizontal: spacing.md + 2 },
-  lowDivider: { borderTopWidth: borders.hairline, borderTopColor: colors.surfaceSoft },
-  lowPressed: { backgroundColor: colors.surfaceSoft },
-  lowDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.pending },
-  lowNote: { maxWidth: "45%", fontFamily: fonts.medium, fontSize: 11.5, lineHeight: 15, color: colors.pendingInk },
-})));

@@ -117,7 +117,7 @@ export function AlertSettingsView({
                 <NavRow
                   key={a.alert}
                   icon={ICONS[a.alert] ?? DBell}
-                  iconColor="text"
+                 
                   title={a.title}
                   subtitle={a.locked ? "Always on for push, email and SMS" : !offered ? (channel === "sms" ? "Not sent by text" : "Add an email to get these") : (SHORT[`${side}:${a.alert}`] ?? a.description)}
                   last={i === prefs.alerts.length - 1}

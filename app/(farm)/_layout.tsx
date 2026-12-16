@@ -31,8 +31,8 @@ export default function FarmTabs() {
 
   if (farm === undefined) {
     return (
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.white }}>
-        <ActivityIndicator color={colors.lime} />
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.canvas }}>
+        <ActivityIndicator color={colors.limeInk} />
       </View>
     );
   }

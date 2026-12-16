@@ -1,121 +1,98 @@
 // Farm tab: the farm's profile and settings, money, buyers, help, and
-// Switch to shopping (F-13).
+// Switch to shopping (F-13). Look: 071.
 import { api } from "@convex/_generated/api";
 import { useQuery } from "convex/react";
-import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Bank, Basket, Bell, Book, Calendar, ChevronRight, Document, DocumentCheck, Headphone, Messages, Receipt, Shop, Sliders, Star, Trash, Truck, Wallet } from "@/components/icons";
-import { Stagger } from "@/components/motion/reveal";
-import { Avatar, Button, Skeleton, StatusBadge, Text } from "@/components/ui";
-import { Card, FarmHeader, LinkRow, Section } from "@/features/farm/ui";
+import { Action, Link, Spinner, T, TabHeader } from "@/components/design/primitives";
+import { DBell, DCard, DChart, DChat, DClock, DDoc, DGuide, DMail, DOrders, DStar, DStore, DSupport, DTruck } from "@/components/icons/design";
+import { LinkRow, RoundButton, Section, Tile } from "@/features/farm/ui";
 import { LEAD_TIMES } from "@/features/farmer/constants";
 import { SetupCard, setupDone } from "@/features/farmer/SetupCard";
 import { SwitchModeSheet } from "@/features/farmer/SwitchModeSheet";
+import { AppearanceRow } from "@/features/settings/Appearance";
 import { usePush } from "@/store/push";
-import { colors, radii, spacing } from "@/theme/tokens";
-import { themed, useScheme } from "@/theme/theme";
+import { useTheme } from "@/theme/theme";
 
 export default function FarmTab() {
-  useScheme();
+  const { c } = useTheme();
   const farm = useQuery(api.farms.mine);
   const rating = useQuery(api.reviews.mySummary);
   const unreadChats = useQuery(api.chat.unread, { side: "farm" }) ?? 0;
   const unreadAlerts = useQuery(api.notifications.unreadCount, { side: "farm" }) ?? 0;
   const pushStatus = usePush((s) => s.status);
   const [switching, setSwitching] = useState(false);
-  const lead = farm ? LEAD_TIMES.find((l) => l.value === farm.leadTimeHours)?.detail : undefined;
+  const leadTime = farm ? LEAD_TIMES.find((l) => l.value === farm.leadTimeHours) : undefined;
+  const lead = leadTime ? (leadTime.value <= 4 ? "Ready the same day" : `Ready in ${leadTime.label}`) : undefined;
+
+  const tiles = (
+    <View style={{ flexDirection: "row", gap: 9 }}>
+      <Tile icon={DStar} label="Reviews" value={rating?.average != null ? rating.average.toFixed(1) : ""} onPress={() => router.push("/farm/reviews")} />
+      <Tile icon={DChat} label="Messages" value={unreadChats > 0 ? String(unreadChats) : ""} onPress={() => router.push("/farm-messages")} />
+      <Tile icon={DMail} label="Inbox" value={unreadAlerts > 0 ? String(unreadAlerts) : ""} onPress={() => router.push({ pathname: "/notifications", params: { side: "farm" } })} />
+    </View>
+  );
 
   return (
-    <SafeAreaView edges={["top"]} style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <FarmHeader title="Farm" />
-        <View style={styles.content}>
-          <Stagger>
-            {farm ? (
-              <Card onPress={() => router.push("/farm-settings/profile")}>
-                <View style={styles.profile}>
-                  {farm.photoUrl ? <Image source={{ uri: farm.photoUrl }} style={styles.photo} contentFit="cover" accessibilityLabel={`${farm.name} photo`} /> : <Avatar name={farm.name} size={60} />}
-                  <View style={styles.flex}>
-                    <Text variant="heading" numberOfLines={1}>
-                      {farm.name}
-                    </Text>
-                    <Text variant="small">
-                      {farm.lga}, {farm.state}
-                    </Text>
-                    <View style={styles.badges}>
-                      <StatusBadge label="Verified" tone="success" />
-                      {farm.trusted ? <StatusBadge label="Trusted" tone="brand" /> : null}
-                      {farm.holidayMode ? <StatusBadge label="On holiday" tone="pending" /> : null}
-                    </View>
-                  </View>
-                  <ChevronRight size={18} color={colors.inkMuted} />
-                </View>
-              </Card>
-            ) : (
-              <Skeleton height={96} radius={radii.lg + 4} />
-            )}
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.canvas }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
+        <TabHeader
+          style={{ marginTop: 3 }}
+          brandWidth={128}
+          right={<RoundButton icon={DBell} label={unreadAlerts > 0 ? `Notifications, ${unreadAlerts} new` : "Notifications"} dot={unreadAlerts > 0} onPress={() => router.push({ pathname: "/notifications", params: { side: "farm" } })} />}
+        />
+        {farm ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={`${farm.name}. Business profile`} onPress={() => router.push("/farm-settings/profile")} style={{ marginTop: 23, marginHorizontal: 20 }}>
+            <T size={32} weight={700} lh={35} ls={-3} accessibilityRole="header" numberOfLines={2}>
+              {farm.name}
+            </T>
+            <T size={15} lh={20} color="secondary" style={{ marginTop: 11 }}>
+              {[`${farm.lga}, ${farm.state}`, "Verified", farm.trusted ? "Trusted" : null, farm.holidayMode ? "On holiday" : null].filter(Boolean).join("   ·   ")}
+            </T>
+          </Pressable>
+        ) : (
+          <Spinner style={{ marginTop: 40 }} />
+        )}
 
-            {farm && setupDone(farm.checklist) < 3 ? <SetupCard checklist={farm.checklist} /> : null}
+        <View style={{ marginTop: 25, marginHorizontal: 20, gap: 24 }}>
+          {farm && setupDone(farm.checklist) < 3 ? <SetupCard checklist={farm.checklist} /> : null}
 
-            <Section title="Settings">
-              <Card style={styles.flush}>
-                <LinkRow icon={Shop} label="Business profile" onPress={() => router.push("/farm-settings/profile")} />
-                <LinkRow icon={Truck} label="Fulfilment" value={lead ? `${lead} to prepare` : undefined} onPress={() => router.push("/farm-settings/fulfilment")} />
-                <LinkRow icon={Calendar} label="Availability" value={farm ? (farm.holidayMode ? "Holiday" : `${farm.openDays.length} days a week`) : undefined} onPress={() => router.push("/farm-settings/availability")} />
-                <LinkRow icon={DocumentCheck} label="Documents" onPress={() => router.push("/farm-settings/documents")} />
-              <LinkRow icon={Sliders} label="Alerts" value={pushStatus === "granted" ? "Push on" : pushStatus === "unavailable" ? undefined : "Push off"} onPress={() => router.push({ pathname: "/settings/notifications", params: { side: "farm" } })} last />
-              </Card>
-            </Section>
+          <Section title="Buyers">{tiles}</Section>
 
-            <Section title="Money">
-              <Card style={styles.flush}>
-                <LinkRow icon={Bank} label="Bank account" value={farm ? `${farm.bankName} ••${farm.accountLast4}` : undefined} onPress={() => router.push("/farm/payout-account")} />
-                <LinkRow icon={Wallet} label="Earnings" onPress={() => router.navigate("/earnings")} />
-                <LinkRow icon={Receipt} label="Activity" onPress={() => router.push("/farm/transactions")} last />
-              </Card>
-            </Section>
+          <Section title="Money">
+            <View>
+              <LinkRow icon={DCard} label="Bank account" value={farm ? `${farm.bankName} ••${farm.accountLast4}` : undefined} onPress={() => router.push("/farm/payout-account")} />
+              <LinkRow icon={DChart} label="Earnings" onPress={() => router.navigate("/earnings")} />
+              <LinkRow icon={DOrders} label="Activity" onPress={() => router.push("/farm/transactions")} />
+            </View>
+          </Section>
 
-            <Section title="Buyers">
-              <Card style={styles.flush}>
-                <LinkRow icon={Star} label="Reviews" value={rating?.average != null ? `${rating.average.toFixed(1)} · ${rating.count}` : undefined} onPress={() => router.push("/farm/reviews")} />
-                <LinkRow icon={Messages} label="Messages" value={unreadChats > 0 ? `${unreadChats} unread` : undefined} onPress={() => router.push("/farm-messages")} />
-                <LinkRow icon={Bell} label="Inbox" value={unreadAlerts > 0 ? `${unreadAlerts} new` : undefined} onPress={() => router.push({ pathname: "/notifications", params: { side: "farm" } })} last />
-              </Card>
-            </Section>
+          <Section title="Manage farm">
+            <View>
+              <LinkRow icon={DStore} label="Business profile" onPress={() => router.push("/farm-settings/profile")} />
+              <LinkRow icon={DTruck} label="Fulfilment" value={lead} onPress={() => router.push("/farm-settings/fulfilment")} />
+              <LinkRow icon={DClock} label="Availability" value={farm ? (farm.holidayMode ? "On holiday" : `${farm.openDays.length} ${farm.openDays.length === 1 ? "day" : "days"} a week`) : undefined} onPress={() => router.push("/farm-settings/availability")} />
+              <LinkRow icon={DDoc} label="Documents" onPress={() => router.push("/farm-settings/documents")} />
+              <LinkRow icon={DBell} label="Alerts" value={pushStatus === "granted" ? "Push on" : pushStatus === "unavailable" ? undefined : "Push off"} onPress={() => router.push({ pathname: "/settings/notifications", params: { side: "farm" } })} />
+              <AppearanceRow />
+            </View>
+          </Section>
 
-            <Section title="Help">
-              <Card style={styles.flush}>
-                <LinkRow icon={Book} label="Guides" onPress={() => router.push("/farm-settings/help")} />
-                <LinkRow icon={Headphone} label="Contact support" onPress={() => router.push("/farm-settings/support")} />
-                <LinkRow icon={Document} label="Farmer terms" onPress={() => router.push("/farm-settings/terms")} last />
-              </Card>
-            </Section>
+          <Section title="Help">
+            <View>
+              <LinkRow icon={DGuide} label="Guides" onPress={() => router.push("/farm-settings/help")} />
+              <LinkRow icon={DSupport} label="Contact support" onPress={() => router.push("/farm-settings/support")} />
+              <LinkRow icon={DDoc} label="Farmer terms" onPress={() => router.push("/farm-settings/terms")} />
+            </View>
+          </Section>
 
-            <Section title="Account">
-              <Card style={styles.flush}>
-                <LinkRow icon={Trash} label="Delete account" onPress={() => router.push({ pathname: "/settings/delete-account", params: { farm: "1" } })} last />
-              </Card>
-            </Section>
-
-            <Button label="Switch to shopping" icon={Basket} variant="outline" pill fullWidth onPress={() => setSwitching(true)} />
-          </Stagger>
+          <Action label="Switch to shopping" variant="soft" onPress={() => setSwitching(true)} />
+          <Link label="Delete account" color="danger" onPress={() => router.push({ pathname: "/settings/delete-account", params: { farm: "1" } })} style={{ alignSelf: "center" }} />
         </View>
       </ScrollView>
       <SwitchModeSheet visible={switching} onClose={() => setSwitching(false)} />
     </SafeAreaView>
   );
 }
-
-const styles = themed(() => (StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.canvas },
-  flex: { flex: 1, gap: 2 },
-  scroll: { paddingBottom: spacing.xxxl },
-  content: { paddingHorizontal: spacing.screen, paddingTop: spacing.sm, gap: spacing.xl },
-  profile: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  photo: { width: 60, height: 60, borderRadius: 30 },
-  badges: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginTop: 4 },
-  flush: { padding: 0, gap: 0, overflow: "hidden" },
-})));

@@ -241,7 +241,7 @@ function FindRow() {
       onPress={() => router.push("/find-order")}
       style={({ pressed }) => [styles.find, { opacity: pressed ? 0.7 : 1 }]}
     >
-      <IconWell icon={DSearch} size={42} tone="soft" iconColor="text" iconSize={20} />
+      <IconWell icon={DSearch} size={42} tone="soft" iconSize={20} />
       <View style={styles.flex}>
         <T size={16} weight={600} lh={21}>
           Ordered on another phone?

@@ -40,8 +40,8 @@ export default function About() {
         style={{ marginTop: 18, marginHorizontal: 20 }}
       />
       <View style={{ marginTop: 10, marginHorizontal: 20 }}>
-        <NavRow icon={DStore} iconColor="text" title={`Visit ${WEBSITE.replace("https://", "")}`} subtitle="Shop on the web" onPress={() => void Linking.openURL(WEBSITE)} />
-        <NavRow icon={DMail} iconColor="text" title="Email us" subtitle={INFO_EMAIL} onPress={() => void Linking.openURL(`mailto:${INFO_EMAIL}`)} />
+        <NavRow icon={DStore} title={`Visit ${WEBSITE.replace("https://", "")}`} subtitle="Shop on the web" onPress={() => void Linking.openURL(WEBSITE)} />
+        <NavRow icon={DMail} title="Email us" subtitle={INFO_EMAIL} onPress={() => void Linking.openURL(`mailto:${INFO_EMAIL}`)} />
       </View>
       <T size={20} weight={700} lh={26} ls={-3} style={{ marginTop: 26, marginHorizontal: 20 }}>
         Photo credits

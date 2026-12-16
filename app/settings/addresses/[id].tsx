@@ -180,7 +180,7 @@ export default function AddressForm() {
           </View>
           <NavRow
             icon={DHome}
-            iconColor="text"
+           
             title="Make this my default address"
             right={<Switch value={isDefault} label="Make this my default address" onChange={setIsDefault} />}
           />
