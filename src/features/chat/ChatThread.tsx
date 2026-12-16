@@ -209,7 +209,7 @@ export function ChatThread(props: Props) {
         }
       />
       {props.canSend ? (
-        <View style={[styles.composer, { paddingBottom: keyboardOpen ? 10 : Math.max(insets.bottom, 10) }]}>
+        <View style={[styles.composer, { paddingBottom: keyboardOpen ? 10 : insets.bottom + 15 }]}>
           {attachments.items.length > 0 ? (
             <AttachmentStrip items={attachments.items} onRemove={attachments.remove} onRetry={attachments.retry} full size={56} />
           ) : null}
@@ -260,7 +260,7 @@ export function ChatThread(props: Props) {
 const styles = themed(() => (StyleSheet.create({
   fill: { flex: 1 },
   list: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 10 },
-  footerFill: { flexGrow: 1, justifyContent: "flex-end" },
+  footerFill: { flexGrow: 1, justifyContent: "flex-start" },
   headerWrap: { gap: 14 },
   loading: { marginVertical: 16 },
   empty: { paddingVertical: 24, paddingHorizontal: 16 },
