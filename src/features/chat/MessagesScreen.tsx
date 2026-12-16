@@ -97,16 +97,20 @@ export function MessagesScreen({ side }: { side: "shop" | "farm" }) {
             <T size={15} lh={21} color="secondary" align="center" style={{ marginTop: 40, marginHorizontal: 20 }}>
               {tab === "unread" && !text ? "You're all caught up." : "No conversations match your search."}
             </T>
-          ) : side === "farm" ? (
-            <EmptyState icon={MessagesIcon} title="No messages yet" message="Buyers' questions about their orders show here." />
           ) : (
-            <EmptyState
-              icon={MessagesIcon}
-              title="No messages yet"
-              message="Questions about an order? Open the order and tap Message the farmer."
-              actionLabel="See my orders"
-              onAction={() => router.navigate("/orders")}
-            />
+            <View style={emptyWrap}>
+              {side === "farm" ? (
+                <EmptyState icon={MessagesIcon} title="No messages yet" message="Buyers' questions about their orders show here." />
+              ) : (
+                <EmptyState
+                  icon={MessagesIcon}
+                  title="No messages yet"
+                  message="Questions about an order? Open the order and tap Message the farmer."
+                  actionLabel="See my orders"
+                  onAction={() => router.navigate("/orders")}
+                />
+              )}
+            </View>
           )
         }
         renderItem={({ item: r, index }) => {
@@ -153,3 +157,6 @@ export function MessagesScreen({ side }: { side: "shop" | "farm" }) {
     </SafeAreaView>
   );
 }
+
+// Clear of the search bar above, centred in the space that is left.
+const emptyWrap = { flexGrow: 1, justifyContent: "center", paddingTop: 48, paddingBottom: 72 } as const;

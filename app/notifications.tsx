@@ -118,7 +118,9 @@ export default function Notifications() {
               {tab === "orders" ? "No order updates yet." : "No payment updates yet."}
             </T>
           ) : (
-            <EmptyState icon={Bell} title="Nothing new yet" message={side === "farm" ? "New orders, payments and reviews will show up here." : "Order updates, bills and pickup codes will show up here."} />
+            <View style={emptyWrap}>
+              <EmptyState icon={Bell} title="Nothing new yet" message={side === "farm" ? "New orders, payments and reviews will show up here." : "Order updates, bills and pickup codes will show up here."} />
+            </View>
           )
         }
         renderItem={({ item: n, index }) => {
@@ -179,3 +181,6 @@ function timeAgo(at: number) {
   if (days < 7) return `${days}d`;
   return new Date(at).toLocaleDateString("en-NG", { day: "numeric", month: "short" });
 }
+
+// Clear of the settings row above, centred in the space that is left.
+const emptyWrap = { flexGrow: 1, justifyContent: "center", paddingTop: 48, paddingBottom: 72 } as const;
