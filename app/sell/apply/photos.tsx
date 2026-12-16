@@ -1,4 +1,4 @@
-// Farmer sign-up: farm photos (KYC, 27 Oct 2026). At least 3 clear photos of
+// Farmer sign-up: farm photos (KYC, 27 Oct 2026; look 062). At least 3 clear photos of
 // the farm, crops or animals, up to 10. Each one uploads as soon as it's
 // picked; staff see them when they review the application, and a photo they
 // reject shows here with their note so it can be replaced.
@@ -9,19 +9,17 @@ import { useMutation } from "convex/react";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
-import { ArrowRight, Camera, Close, Plus } from "@/components/icons";
-import { Button, Text } from "@/components/ui";
+import { ActivityIndicator, Pressable, View } from "react-native";
+import { Action, T } from "@/components/design/primitives";
+import { DArrow, DCamera, DClose } from "@/components/icons/design";
 import { useEditableApplication } from "@/features/farmer/useApplication";
 import { SellShell, SellTitle } from "@/features/sell/SellShell";
 import { errorCode, errorMessage } from "@/lib/errors";
 import { pickPhotos, preparePhoto, uploadFile, type PhotoSource } from "@/lib/upload";
-import { borders, colors } from "@/theme/tokens";
-import { fonts } from "@/theme/typography";
-import { themed, useScheme } from "@/theme/theme";
+import { useTheme } from "@/theme/theme";
 
 export default function FarmPhotos() {
-  useScheme();
+  const { c } = useTheme();
   const { from } = useLocalSearchParams<{ from?: string }>();
   const app = useEditableApplication();
   const generateUploadUrl = useMutation(api.farmerApplications.generateUploadUrl);
@@ -78,114 +76,108 @@ export default function FarmPhotos() {
 
   const status =
     counted >= MIN_FARM_PHOTOS
-      ? `${counted} photos added. You can add up to ${MAX_FARM_PHOTOS}.`
-      : `${counted} of ${MIN_FARM_PHOTOS} photos added`;
+      ? `${counted} of ${MAX_FARM_PHOTOS} photos. The first is the cover.`
+      : `${counted} of ${MIN_FARM_PHOTOS} photos added. The first is the cover.`;
+
+  // Saved photos then the ones still uploading: the first three in the mosaic, the rest in rows of three
+  const tiles: Tile[] = [
+    ...photos.map((d) => ({ key: d._id as string, uri: d.url ?? null, doc: d })),
+    ...pending.map((uri) => ({ key: uri, uri, doc: null })),
+  ];
+  const tile = (t: Tile, i: number, style: object, big = false) => (
+    <View key={t.key} style={[{ overflow: "hidden", backgroundColor: c.rule }, style, t.doc?.status === "rejected" && { borderWidth: 2, borderColor: c.danger }]}>
+      {t.uri ? <Image source={{ uri: t.uri }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={200} /> : null}
+      {i === 0 && t.doc && t.doc.status !== "rejected" ? (
+        <View style={{ position: "absolute", left: 12, bottom: 13, height: 35, paddingHorizontal: 18, borderRadius: 17, backgroundColor: "#A9D654", justifyContent: "center" }}>
+          <T size={15} weight={600} lh={20} color="#1E3B16">
+            Cover
+          </T>
+        </View>
+      ) : null}
+      {t.doc?.status === "rejected" ? (
+        <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: 6, backgroundColor: "rgba(162,47,35,0.88)" }}>
+          <T size={12} lh={16} color="#FFFFFF" numberOfLines={2}>
+            {`Not accepted${t.doc.note ? `: ${t.doc.note}` : ""}`}
+          </T>
+        </View>
+      ) : null}
+      {t.doc ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Remove this photo"
+          hitSlop={8}
+          disabled={removing !== null}
+          onPress={() => void remove(t.doc!._id)}
+          style={{ position: "absolute", top: 9, right: big ? 11 : 9, width: 31, height: 31, borderRadius: 16, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" }}
+        >
+          {removing === t.doc._id ? <ActivityIndicator size="small" color="#132E20" /> : <DClose size={16} color="#132E20" />}
+        </Pressable>
+      ) : (
+        <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(8,24,16,0.55)", alignItems: "center", justifyContent: "center", gap: 6 }}>
+          <ActivityIndicator color="#C4E78D" />
+          <T size={13} weight={600} lh={17} color="#FFFFFF">
+            Uploading
+          </T>
+        </View>
+      )}
+    </View>
+  );
+  const [first, second, third, ...rest] = tiles;
 
   return (
     <SellShell
       step={{ current: 3, progress: Math.min(1, Math.max(0.15, counted / MIN_FARM_PHOTOS)) }}
-      footer={
-        <Button
-          label={from === "review" ? "Save changes" : "Next: bank account"}
-          iconRight={from === "review" ? undefined : ArrowRight}
-          variant="dark"
-          size="hero"
-          fullWidth
-          loading={app === undefined}
-          disabled={pending.length > 0}
-          onPress={next}
-        />
-      }
+      footer={<Action label={from === "review" ? "Save changes" : "Next · Bank account"} icon={from === "review" ? undefined : DArrow} loading={app === undefined} disabled={pending.length > 0} onPress={next} />}
     >
-      <SellTitle title="Show us your farm" note={`Add at least ${MIN_FARM_PHOTOS} clear photos of your crops, land or animals. Only Farmkeke staff see them.`} />
+      <SellTitle title="Show us your farm" note="Add at least three clear photos of your crops, land or animals. Only Farmkeke staff can see them." />
 
-      <View style={styles.grid}>
-        {photos.map((d, i) => (
-          <View key={d._id} style={[styles.tile, d.status === "rejected" && styles.tileRejected]}>
-            {d.url ? <Image source={{ uri: d.url }} style={styles.image} contentFit="cover" transition={200} /> : <View style={styles.image} />}
-            {i === 0 && d.status !== "rejected" ? (
-              <View style={styles.cover}>
-                <Text style={styles.coverText}>Cover</Text>
-              </View>
-            ) : null}
-            {d.status === "rejected" ? (
-              <View style={styles.rejectedBand}>
-                <Text variant="small" color={colors.white} numberOfLines={2}>
-                  Not accepted{d.note ? `: ${d.note}` : ""}
-                </Text>
-              </View>
-            ) : null}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Remove this photo"
-              hitSlop={8}
-              disabled={removing !== null}
-              onPress={() => void remove(d._id)}
-              style={styles.remove}
-            >
-              {removing === d._id ? <ActivityIndicator size="small" color={colors.white} /> : <Close size={14} color={colors.white} strokeWidth={2} />}
-            </Pressable>
-          </View>
-        ))}
-        {pending.map((uri) => (
-          <View key={uri} style={styles.tile}>
-            <Image source={{ uri }} style={styles.image} contentFit="cover" />
-            <View style={styles.uploading}>
-              <ActivityIndicator color={colors.lime} />
-              <Text style={styles.uploadingText}>Uploading</Text>
+      {first ? (
+        <View style={{ flexDirection: "row", height: 239, gap: 7 }}>
+          {tile(first, 0, { flex: 250, borderRadius: 18 }, true)}
+          {second ? (
+            <View style={{ flex: 133, gap: 7 }}>
+              {tile(second, 1, { flex: 1, borderRadius: 17 })}
+              {third ? tile(third, 2, { flex: 1, borderRadius: 17 }) : <View style={{ flex: 1, borderRadius: 17, backgroundColor: c.soft }} />}
             </View>
-          </View>
-        ))}
-        {room > 0 ? (
-          <>
-            <Pressable accessibilityRole="button" accessibilityLabel="Take a photo" onPress={() => void add("camera")} style={({ pressed }) => [styles.tile, styles.addTile, styles.addStriped, pressed && styles.pressed]}>
-              <View style={styles.addIconDark}>
-                <Camera size={20} color={colors.lime} strokeWidth={1.8} />
-              </View>
-              <Text style={styles.addText}>Take a photo</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Add photos from your gallery" onPress={() => void add("library")} style={({ pressed }) => [styles.tile, styles.addTile, pressed && styles.pressed]}>
-              <View style={styles.addIcon}>
-                <Plus size={20} color={colors.forest} strokeWidth={2} />
-              </View>
-              <Text style={styles.addText}>From gallery</Text>
-            </Pressable>
-          </>
-        ) : null}
-      </View>
+          ) : (
+            <View style={{ flex: 133, borderRadius: 17, backgroundColor: c.soft }} />
+          )}
+        </View>
+      ) : (
+        <View style={{ height: 239, borderRadius: 22, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", gap: 8 }}>
+          <DCamera size={28} color={c.secondary} />
+          <T size={14} lh={19} color="secondary">
+            Your photos appear here
+          </T>
+        </View>
+      )}
+      {rest.length > 0 ? (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
+          {rest.map((t, i) => tile(t, i + 3, { width: "31.9%", aspectRatio: 1.15, borderRadius: 17 }))}
+        </View>
+      ) : null}
 
-      <Text style={[styles.status, counted >= MIN_FARM_PHOTOS && styles.statusDone]}>{status}</Text>
+      <T size={14} lh={19} color={counted >= MIN_FARM_PHOTOS ? "secondary" : "text"}>
+        {status}
+      </T>
       {rejected.length > 0 ? (
-        <Text variant="small" color={colors.error}>
+        <T size={14} lh={19} color="danger">
           Remove the photos we couldn't accept and add new ones.
-        </Text>
+        </T>
       ) : null}
       {error ? (
-        <Text variant="small" color={colors.error}>
+        <T size={14} lh={19} color="danger">
           {error}
-        </Text>
+        </T>
+      ) : null}
+      {room > 0 ? (
+        <View style={{ flexDirection: "row", gap: 10, marginTop: 8 }}>
+          <Action label="Take photo" height={48} onPress={() => void add("camera")} style={{ flex: 181, paddingHorizontal: 8 }} />
+          <Action label="Choose from gallery" variant="soft" height={48} onPress={() => void add("library")} style={{ flex: 199, paddingHorizontal: 8 }} />
+        </View>
       ) : null}
     </SellShell>
   );
 }
 
-const styles = themed(() => (StyleSheet.create({
-  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 10 },
-  tile: { width: "48.5%", aspectRatio: 1.15, borderRadius: 20, overflow: "hidden", backgroundColor: colors.placeholder },
-  tileRejected: { borderWidth: 2, borderColor: colors.error },
-  image: { width: "100%", height: "100%", backgroundColor: colors.placeholder },
-  cover: { position: "absolute", left: 8, top: 8, height: 24, paddingHorizontal: 9, borderRadius: 99, backgroundColor: colors.lime, justifyContent: "center" },
-  coverText: { fontFamily: fonts.semibold, fontSize: 11, lineHeight: 14, color: colors.forest },
-  addTile: { alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: colors.white, borderWidth: borders.strong, borderColor: "#C9D6B8" },
-  addStriped: { backgroundColor: "#FAFCF6", borderStyle: "dashed" },
-  addIconDark: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.forest, alignItems: "center", justifyContent: "center" },
-  addIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.tint, alignItems: "center", justifyContent: "center" },
-  addText: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 17, color: colors.forest },
-  pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
-  remove: { position: "absolute", top: 8, right: 8, width: 26, height: 26, borderRadius: 13, backgroundColor: "rgba(11,26,7,0.6)", alignItems: "center", justifyContent: "center" },
-  uploading: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(11,26,7,0.55)", alignItems: "center", justifyContent: "center", gap: 6 },
-  uploadingText: { fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 16, color: colors.white },
-  rejectedBand: { position: "absolute", left: 0, right: 0, bottom: 0, padding: 6, backgroundColor: "rgba(198,40,40,0.85)" },
-  status: { fontFamily: fonts.medium, fontSize: 12.5, lineHeight: 17, color: colors.inkSoft },
-  statusDone: { color: colors.forest, fontFamily: fonts.semibold },
-})));
+type Tile = { key: string; uri: string | null; doc: { _id: Id<"farmerDocuments">; status: string; note?: string } | null };

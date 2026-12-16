@@ -48,7 +48,7 @@ export default function ProblemSent() {
       <T size={15} lh={22} color="secondary" style={{ marginTop: 19, marginHorizontal: 20 }}>
         We'll review your report and update you by email and in the app. Farmkeke sends any refund due.
       </T>
-      {rows.length > 0 ? <Receipt rows={rows.map(([label, value]) => ({ label, value }))} style={{ marginTop: 18, marginHorizontal: 20 }} /> : null}
+      {rows.length > 0 ? <Receipt dense rows={rows.map(([label, value]) => ({ label, value }))} style={{ marginTop: 18, marginHorizontal: 20 }} /> : null}
     </HeaderPage>
   );
 }

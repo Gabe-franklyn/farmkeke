@@ -250,7 +250,7 @@ export default function EditProfile() {
           <View style={{ height: 12 }} />
           <ContactRow icon={DMail} label="Email" value={viewer.email} empty="No email added" />
           <ContactRow icon={DAccount} label="Phone" value={viewer.phone} empty="No phone number added" />
-          <Receipt rows={[{ label: "Member since", value: memberSince(viewer.memberSince) }]} style={{ marginTop: 4, marginHorizontal: 20 }} />
+          <Receipt dense rows={[{ label: "Member since", value: memberSince(viewer.memberSince) }]} style={{ marginTop: 4, marginHorizontal: 20 }} />
         </>
       )}
 

@@ -1,33 +1,28 @@
-// The frame of the farmer sign-up screens (premium redesign, Nov 2026): a
-// round Back (or Close) button, "Step X of 5" and the step bar along the
-// top, a big left-aligned headline, the content, and the main button pinned
-// at the foot. "light" is the soft canvas of the form steps; "dark" is the
-// deep green of the PIN, log-in and finish screens.
+// The frame of the farmer sign-up screens (Dec 2026 redesign, 057–064): the
+// round back (or close) control with the step's name and "N of 5", the five
+// numbered steps (Phone, Profile, Photos, Bank, Review) with done ones ticked,
+// a 32pt headline, the content, and the main button pinned at the foot.
 import { router } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 import type { ReactNode } from "react";
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ChevronLeft, Close } from "@/components/icons";
-import { Stagger } from "@/components/motion/reveal";
-import { ForestBackdrop, Glass, StepBar } from "@/components/premium";
-import { Text } from "@/components/ui";
-import { colors, spacing } from "@/theme/tokens";
-import { fonts } from "@/theme/typography";
-import { themed, useScheme } from "@/theme/theme";
+import { Eyebrow, T, TopBar } from "@/components/design/primitives";
+import { DCheck } from "@/components/icons/design";
+import { useTheme } from "@/theme/theme";
 
 /** Sign-up has five steps: phone, about you, photos, bank, review. */
 export const SELL_STEPS = 5;
+const STEP_NAMES = ["Phone", "Profile", "Photos", "Bank", "Review"] as const;
+const STEP_TITLES = ["Verify your phone", "Grower profile", "Farm verification", "Payouts", "Review"] as const;
 
 type Tone = "light" | "dark";
 
-/** The step's headline: a small label above, the title (its `accent` in lime on dark), and a line under it. */
+/** The step's headline: an optional eyebrow, the 32pt title and a line under it. */
 export function SellTitle({
   title,
   accent,
   note,
   overline,
-  tone = "light",
   center = false,
 }: {
   title: string;
@@ -37,16 +32,48 @@ export function SellTitle({
   tone?: Tone;
   center?: boolean;
 }) {
-  useScheme();
-  const dark = tone === "dark";
   return (
     <View style={[styles.titleWrap, center && styles.center]}>
-      {overline ? <Text style={[styles.overline, dark && { color: colors.lime }]}>{overline}</Text> : null}
-      <Text style={[styles.title, dark && styles.titleDark, center && styles.textCenter]} accessibilityRole="header">
-        {title}
-        {accent ? <Text style={[styles.title, dark ? styles.accentDark : styles.titleLight]}>{` ${accent}`}</Text> : null}
-      </Text>
-      {note ? <Text style={[styles.note, dark && styles.noteDark, center && styles.textCenter]}>{note}</Text> : null}
+      {overline ? <Eyebrow>{overline}</Eyebrow> : null}
+      <T size={32} weight={700} lh={35} ls={-3} align={center ? "center" : undefined} accessibilityRole="header">
+        {accent ? `${title} ${accent}` : title}
+      </T>
+      {note ? (
+        <T size={15} lh={22} color="secondary" align={center ? "center" : undefined} style={styles.note}>
+          {note}
+        </T>
+      ) : null}
+    </View>
+  );
+}
+
+/** The five numbered steps with their names; done steps ticked and joined in the accent. */
+export function SellSteps({ current }: { current: number }) {
+  const { c } = useTheme();
+  return (
+    <View style={styles.steps} accessible accessibilityRole="progressbar" accessibilityLabel={`Step ${current} of ${SELL_STEPS}: ${STEP_NAMES[current - 1]}`}>
+      {STEP_NAMES.map((name, i) => {
+        const n = i + 1;
+        const done = n < current;
+        const now = n === current;
+        return (
+          <View key={name} style={styles.step}>
+            {i > 0 ? <View style={[styles.connector, { backgroundColor: n <= current ? c.accent : c.rule }]} /> : null}
+            <View style={[styles.dot, { backgroundColor: done || now ? c.action : c.soft }]}>
+              {done ? (
+                <DCheck size={16} color={c.onAction} strokeWidth={2.2} />
+              ) : (
+                <T size={12} weight={700} lh={16} color={now ? c.onAction : "secondary"}>
+                  {String(n)}
+                </T>
+              )}
+            </View>
+            <T size={12} weight={now ? 700 : 500} lh={16} color={now ? "accent" : "secondary"} style={styles.stepName}>
+              {name}
+            </T>
+          </View>
+        );
+      })}
     </View>
   );
 }
@@ -57,91 +84,71 @@ type Props = {
   footer?: ReactNode;
   back?: "back" | "close";
   onBack?: () => void;
+  /** Kept for callers; the redesign uses the canvas for every step. */
   tone?: Tone;
-  /** Shows "Step X of 5" and the step bar. */
+  /** Shows the step's name, "N of 5" and the numbered steps. */
   step?: { current: number; progress?: number };
+  /** The name beside the back control when there's no step ("Farmer access"). */
+  title?: string;
   /** Keep the footer at the bottom of the screen (default) or let it follow the content. */
   pinFooter?: boolean;
   /** Replaces the content padding, for screens that lay themselves out (the PIN pad). */
   bare?: boolean;
-  /** Shown at the right of the top row when there is no step count (the log-in screen's wordmark). */
+  /** Shown at the right of the top row ("Forgot PIN?"); the step count when there's a step. */
   right?: ReactNode;
 };
 
-export function SellShell({ children, footer, back = "back", onBack, tone = "light", step, pinFooter = true, bare = false, right }: Props) {
-  useScheme();
+export function SellShell({ children, footer, back = "back", onBack, step, title, pinFooter = true, bare = false, right }: Props) {
+  const { c } = useTheme();
   const insets = useSafeAreaInsets();
-  const dark = tone === "dark";
   const leave = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace("/home")));
-  const BackGlyph = back === "close" ? Close : ChevronLeft;
 
   return (
-    <View style={[styles.screen, dark && styles.screenDark]}>
-      <StatusBar style={dark ? "light" : "dark"} />
-      {dark ? <ForestBackdrop /> : null}
-      <View style={[styles.top, { paddingTop: insets.top + 8 }]}>
-        <View style={styles.topRow}>
-          <Pressable accessibilityRole="button" accessibilityLabel={back === "close" ? "Close" : "Back"} hitSlop={8} onPress={leave}>
-            {dark ? (
-              <Glass style={styles.round}>
-                <BackGlyph size={20} color={colors.white} strokeWidth={2} />
-              </Glass>
-            ) : (
-              <View style={[styles.round, styles.roundLight]}>
-                <BackGlyph size={20} color={colors.forest} strokeWidth={2} />
-              </View>
-            )}
-          </Pressable>
-          {step ? (
-            <Text style={[styles.stepText, dark && { color: colors.onForest }]}>
-              Step {step.current} of {SELL_STEPS}
-            </Text>
-          ) : (right ?? null)}
-        </View>
-        {step ? (
-          <View style={styles.bar}>
-            <StepBar total={SELL_STEPS} current={step.current} progress={step.progress ?? 0.5} tone={tone} />
-          </View>
-        ) : null}
-      </View>
-      <KeyboardAvoidingView style={styles.flex} behavior="padding">
+    <View style={[styles.screen, { backgroundColor: c.canvas, paddingTop: insets.top }]}>
+      <TopBar
+        onBack={leave}
+        back={back}
+        title={step ? STEP_TITLES[step.current - 1] : title}
+        right={
+          step ? (
+            <T size={14} weight={600} lh={19} color="accent">
+              {`${step.current} of ${SELL_STEPS}`}
+            </T>
+          ) : (
+            right
+          )
+        }
+      />
+      {step ? <SellSteps current={step.current} /> : null}
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView
-          contentContainerStyle={[bare ? styles.bare : styles.content, styles.grow]}
+          contentContainerStyle={[bare ? styles.bare : styles.content, { paddingTop: step ? 20 : 27 }, styles.grow]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {bare ? children : <Stagger>{children}</Stagger>}
+          {children}
           {footer && !pinFooter ? <View style={styles.footerInline}>{footer}</View> : null}
         </ScrollView>
-        {footer && pinFooter ? <View style={[styles.footerPinned, { paddingBottom: Math.max(insets.bottom, spacing.lg) + 8 }]}>{footer}</View> : null}
+        {footer && pinFooter ? <View style={[styles.footerPinned, { paddingBottom: Math.max(insets.bottom, 12) + 11 }]}>{footer}</View> : null}
       </KeyboardAvoidingView>
     </View>
   );
 }
 
-const styles = themed(() => (StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#F7F9F4" },
-  screenDark: { backgroundColor: colors.forestDeep },
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
   flex: { flex: 1 },
-  top: { paddingHorizontal: spacing.screen },
-  topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 48 },
-  round: { width: 42, height: 42, borderRadius: 14, alignItems: "center", justifyContent: "center" },
-  roundLight: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line },
-  stepText: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 17, color: colors.inkSoft },
-  bar: { marginTop: 12 },
-  content: { paddingHorizontal: spacing.screen, paddingTop: 26, paddingBottom: spacing.xl, gap: spacing.lg },
-  bare: { paddingHorizontal: spacing.screen, paddingTop: 16, paddingBottom: spacing.lg },
+  steps: { flexDirection: "row", marginTop: 20, marginHorizontal: 20, height: 62 },
+  step: { flex: 1, alignItems: "center" },
+  connector: { position: "absolute", top: 13, right: "50%", width: 44, height: 2, marginRight: 17 },
+  dot: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", marginTop: 1 },
+  stepName: { marginTop: 8 },
+  content: { paddingHorizontal: 20, paddingBottom: 24, gap: 14 },
+  bare: { paddingHorizontal: 20, paddingBottom: 16 },
   grow: { flexGrow: 1 },
-  footerInline: { marginTop: spacing.md, gap: spacing.sm },
-  footerPinned: { paddingHorizontal: spacing.screen, paddingTop: spacing.sm, gap: spacing.sm },
-  titleWrap: { gap: 8, marginBottom: 4 },
+  footerInline: { marginTop: 16, gap: 12 },
+  footerPinned: { paddingHorizontal: 20, paddingTop: 12, gap: 12 },
+  titleWrap: { marginBottom: 6 },
   center: { alignItems: "center" },
-  textCenter: { textAlign: "center" },
-  overline: { fontFamily: fonts.semibold, fontSize: 11, lineHeight: 14, letterSpacing: 0.9, textTransform: "uppercase", color: colors.limeInk },
-  title: { fontFamily: fonts.displayHeavy, fontSize: 27, lineHeight: 33, letterSpacing: -0.9, color: colors.forest },
-  titleLight: { color: colors.forest },
-  titleDark: { color: colors.white },
-  accentDark: { color: colors.lime },
-  note: { fontFamily: fonts.regular, fontSize: 14.5, lineHeight: 21, color: colors.inkSoft },
-  noteDark: { color: colors.onForest },
-})));
+  note: { marginTop: 11 },
+});

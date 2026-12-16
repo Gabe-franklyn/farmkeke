@@ -84,6 +84,7 @@ export default function Refund() {
       </View>
       <Stages stages={stages} style={{ marginTop: 22, marginHorizontal: 23 }} />
       <Receipt
+        dense
         rows={[
           { label: "Refund method", value: r.methodLabel },
           { label: "Refund reference", value: r.reference },

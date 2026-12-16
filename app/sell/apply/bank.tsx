@@ -1,27 +1,25 @@
 // Farmer sign-up: bank details. The account is looked up with the bank as
 // soon as the 10 digits are in (live payments); when buyers confirm an order,
-// the farm's earnings are paid here automatically.
+// the farm's earnings are paid here automatically. Look: 063.
 import { api } from "@convex/_generated/api";
 import { BANKS } from "@convex/lib/banks";
 import { useAction, useMutation } from "convex/react";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
-import { ArrowRight, Bank, Cash, Check, Lock, ShieldCheck } from "@/components/icons";
-import { ForestBackdrop } from "@/components/premium";
-import { Button, SelectField, Text, TextField } from "@/components/ui";
+import { OrderTicket } from "@/components/design/order";
+import { Action, Field, Guidance, Spinner, T } from "@/components/design/primitives";
+import { DAccount, DArrow, DCard, DCheck, DLock } from "@/components/icons/design";
+import { SelectField } from "@/components/ui";
 import { useEditableApplication } from "@/features/farmer/useApplication";
 import { SellShell, SellTitle } from "@/features/sell/SellShell";
 import { errorCode, errorMessage } from "@/lib/errors";
-import { colors, radii, spacing } from "@/theme/tokens";
-import { fonts } from "@/theme/typography";
-import { themed, useScheme } from "@/theme/theme";
+import { useTheme } from "@/theme/theme";
 
 const BANK_OPTIONS = BANKS.map((b) => ({ value: b.code, label: b.name }));
 type Check = { state: "idle" } | { state: "checking" } | { state: "found"; name: string } | { state: "manual" } | { state: "error"; message: string };
 
 export default function BankDetails() {
-  useScheme();
+  const { c } = useTheme();
   const { from } = useLocalSearchParams<{ from?: string }>();
   const app = useEditableApplication();
   const resolve = useAction(api.payments.bank.resolveAccount);
@@ -89,49 +87,40 @@ export default function BankDetails() {
     }
   };
 
+  const shownName = check.state === "found" ? check.name : name;
+  const detail =
+    check.state === "found"
+      ? `${bankName ?? ""} • ${shownName.toUpperCase()} • Verified`
+      : check.state === "checking"
+        ? "Checking with the bank…"
+        : bankName
+          ? `${bankName}${number.length < 10 ? " • enter the 10-digit number" : ""}`
+          : "Select your bank to begin.";
+
   return (
     <SellShell
       step={{ current: 4, progress: check.state === "found" ? 0.9 : 0.4 }}
       footer={
-        <Button
-          label={from === "review" ? "Save changes" : "Next: review"}
-          iconRight={from === "review" ? undefined : ArrowRight}
-          variant="dark"
-          size="hero"
-          fullWidth
+        <Action
+          label={from === "review" ? "Save changes" : "Next · Review"}
+          icon={from === "review" ? undefined : DArrow}
           loading={busy || app === undefined}
+          disabled={!bankCode || number.length !== 10 || check.state === "checking"}
           onPress={() => void submit()}
         />
       }
     >
-      <SellTitle title="Where should we pay you?" note="Farmkeke pays your share for confirmed orders into this account." />
-      <View style={styles.preview}>
-        <ForestBackdrop />
-        <View style={styles.previewTop}>
-          <Text style={styles.previewLabel}>YOUR PAYOUT ACCOUNT</Text>
-          <Bank size={20} color={colors.lime} strokeWidth={1.8} />
-        </View>
-        <Text style={styles.previewNumber}>{number.length > 0 ? `${number.slice(0, 4)} ${number.slice(4, 7)} ${number.slice(7)}`.trim() : "•••• ••• •••"}</Text>
-        <View style={styles.previewBottom}>
-          <View style={styles.flex}>
-            <Text style={styles.previewSmall}>{bankName ?? "Choose your bank"}</Text>
-            <Text style={styles.previewName} numberOfLines={1}>
-              {(check.state === "found" ? check.name : name || "Account name").toUpperCase()}
-            </Text>
-          </View>
-          {check.state === "found" ? (
-            <View style={styles.verified}>
-              <Check size={12} color={colors.forest} strokeWidth={3} />
-              <Text style={styles.verifiedText}>Verified</Text>
-            </View>
-          ) : null}
-        </View>
-      </View>
-      <SelectField label="Bank" placeholder="Choose your bank" options={BANK_OPTIONS} value={bankCode} onChange={(v) => { setBankCode(v); setErrors({}); }} searchable error={errors.bank} />
-      <TextField
-        tone="premium"
-        valid={number.length === 10 && check.state === "found"}
+      <SellTitle title="Where should we pay you?" note="Your share of confirmed orders goes to this account." />
+      <OrderTicket
+        art="063"
+        eyebrow="PAYOUT ACCOUNT"
+        title={number.length > 0 ? `${number.slice(0, 4)}  ${number.slice(4, 7)}  ${number.slice(7)}`.trim() : "••••  •••  •••"}
+        detail={detail}
+      />
+      <SelectField label="Bank" icon={DCard} placeholder="Choose your bank" options={BANK_OPTIONS} value={bankCode} onChange={(v) => { setBankCode(v); setErrors({}); }} searchable error={errors.bank} />
+      <Field
         label="Account number"
+        icon={DCard}
         value={number}
         onChangeText={(t) => {
           setNumber(t.replace(/\D/g, "").slice(0, 10));
@@ -139,62 +128,18 @@ export default function BankDetails() {
         }}
         keyboardType="number-pad"
         placeholder="10 digits"
-        error={errors.number}
+        error={errors.number ?? (check.state === "error" ? check.message : undefined)}
+        trailing={check.state === "checking" ? <Spinner /> : check.state === "found" ? <DCheck size={20} color={c.accent} /> : undefined}
       />
-      {check.state === "checking" ? (
-        <View style={styles.status}>
-          <ActivityIndicator size="small" color={colors.forest} />
-          <Text variant="caption">Checking with the bank…</Text>
-        </View>
-      ) : check.state === "found" ? (
-        <View style={[styles.status, styles.found]}>
-          <ShieldCheck size={18} color={colors.forest} strokeWidth={1.8} />
-          <Text variant="label" color={colors.forest} style={styles.flex}>
-            Name matched with your bank
-          </Text>
-        </View>
-      ) : check.state === "manual" ? (
-        <TextField tone="premium" label="Account name" value={name} onChangeText={setName} autoCapitalize="words" placeholder="As it appears at the bank" error={errors.name} />
+      {check.state === "manual" ? (
+        <Field label="Account name" icon={DAccount} value={name} onChangeText={setName} autoCapitalize="words" placeholder="As it appears at the bank" error={errors.name} />
       ) : null}
-
-      <View style={styles.card}>
-        <Row icon={Cash} text="Paid to this account once buyers confirm their orders" />
-        <Row icon={Lock} text="Only Farmkeke's finance team sees these details" />
-      </View>
+      <Guidance icon={DLock}>Only the finance team can see these details. We text you when the account changes.</Guidance>
       {errors.form ? (
-        <Text variant="small" color={colors.error}>
+        <T size={14} lh={19} color="danger">
           {errors.form}
-        </Text>
+        </T>
       ) : null}
     </SellShell>
   );
 }
-
-function Row({ icon: Icon, text }: { icon: typeof Cash; text: string }) {
-  useScheme();
-  return (
-    <View style={styles.row}>
-      <Icon size={16} color={colors.forest} />
-      <Text variant="small" color={colors.inkSoft} style={styles.flex}>
-        {text}
-      </Text>
-    </View>
-  );
-}
-
-const styles = themed(() => (StyleSheet.create({
-  flex: { flex: 1 },
-  status: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44, paddingHorizontal: spacing.md },
-  found: { backgroundColor: colors.tint, borderRadius: radii.md },
-  card: { backgroundColor: colors.white, borderRadius: radii.lg, padding: spacing.lg, gap: spacing.md },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  preview: { borderRadius: 22, padding: 18, overflow: "hidden", gap: 14, boxShadow: "0px 18px 40px 0px rgba(16, 35, 11, 0.25)" },
-  previewTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  previewLabel: { fontFamily: fonts.semibold, fontSize: 11.5, lineHeight: 15, letterSpacing: 0.8, color: colors.onForest },
-  previewNumber: { fontFamily: fonts.displayBold, fontSize: 22, lineHeight: 28, letterSpacing: 2, color: colors.white },
-  previewBottom: { flexDirection: "row", alignItems: "flex-end", gap: 10 },
-  previewSmall: { fontFamily: fonts.regular, fontSize: 11.5, lineHeight: 15, color: colors.onForest },
-  previewName: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 19, color: colors.white },
-  verified: { flexDirection: "row", alignItems: "center", gap: 4, height: 26, paddingHorizontal: 10, borderRadius: 99, backgroundColor: colors.lime },
-  verifiedText: { fontFamily: fonts.semibold, fontSize: 11.5, lineHeight: 15, color: colors.forest },
-})));

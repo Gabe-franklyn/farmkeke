@@ -1,4 +1,6 @@
-import { ChevronDown, Search } from "@/components/icons";
+import { Search, type IconComponent } from "@/components/icons";
+import { Field } from "@/components/design/primitives";
+import { DDown } from "@/components/icons/design";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { fonts } from "@/theme/typography";
@@ -7,7 +9,7 @@ import { BottomSheet } from "./BottomSheet";
 import { RadioRow } from "./Choice";
 import { ListGroup } from "./ListRow";
 import { Text } from "./Text";
-import { themed, useScheme } from "@/theme/theme";
+import { currentScheme, palettes, themed, useScheme } from "@/theme/theme";
 
 type Option = { value: string; label: string; detail?: string };
 
@@ -20,10 +22,12 @@ type Props = {
   error?: string | null;
   /** Show a search box in the sheet (long lists: states, banks). */
   searchable?: boolean;
+  /** Icon at the start of the box (design fields). */
+  icon?: IconComponent;
 };
 
 /** A field that opens a bottom sheet of options. */
-export function SelectField({ label, placeholder, options, value, onChange, error, searchable = false }: Props) {
+export function SelectField({ label, placeholder, options, value, onChange, error, searchable = false, icon }: Props) {
   useScheme();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -34,8 +38,7 @@ export function SelectField({ label, placeholder, options, value, onChange, erro
   }, [options, search]);
 
   return (
-    <View style={styles.wrap}>
-      <Text variant="label">{label}</Text>
+    <View>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${selected?.label ?? "not chosen"}. Change`}
@@ -43,18 +46,11 @@ export function SelectField({ label, placeholder, options, value, onChange, erro
           setSearch("");
           setOpen(true);
         }}
-        style={[styles.field, error ? styles.fieldError : null]}
       >
-        <Text variant="body" color={selected ? colors.ink : colors.inkMuted} style={styles.flex} numberOfLines={1}>
-          {selected?.label ?? placeholder}
-        </Text>
-        <ChevronDown size={18} color={colors.inkMuted} />
+        <View pointerEvents="none">
+          <Field label={label} icon={icon} value={selected?.label ?? ""} placeholder={placeholder} editable={false} error={error} trailing={<DDown size={20} color={palettes[currentScheme()].text} />} />
+        </View>
       </Pressable>
-      {error ? (
-        <Text variant="small" color={colors.error}>
-          {error}
-        </Text>
-      ) : null}
 
       <BottomSheet visible={open} onClose={() => setOpen(false)}>
         <Text variant="heading">{label}</Text>

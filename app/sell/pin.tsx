@@ -1,25 +1,20 @@
 // Farmer sign-up, step 3: choose a 4-digit PIN (then confirm it) on
-// Farmkeke's own keypad, on deep green. Saving it
+// Farmkeke's own keypad (060). Saving it
 // signs the farmer in, with the code from step 2, and moves on to the
 // application. Logging in later is the phone number and this PIN.
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, View } from "react-native";
-import { Lock } from "@/components/icons";
+import { Guidance, T } from "@/components/design/primitives";
+import { DLock } from "@/components/icons/design";
 import { PinPad } from "@/components/premium";
-import { Text } from "@/components/ui";
 import { useAfterFarmerSignIn } from "@/features/sell/afterSignIn";
 import { pendingCode } from "@/features/sell/pendingCode";
 import { SellShell, SellTitle } from "@/features/sell/SellShell";
 import { phoneAuthMessage, usePhoneAuth } from "@/features/sell/usePhoneAuth";
 import { errorCode } from "@/lib/errors";
 import { showToast } from "@/store/toast";
-import { colors } from "@/theme/tokens";
-import { fonts } from "@/theme/typography";
-import { themed, useScheme } from "@/theme/theme";
 
 export default function PinStep() {
-  useScheme();
   const { mode } = useLocalSearchParams<{ mode?: string }>();
   const { verify } = usePhoneAuth();
   const after = useAfterFarmerSignIn();
@@ -75,29 +70,19 @@ export default function PinStep() {
 
   return (
     <SellShell
-      tone="dark"
-      bare
       step={mode === "reset" ? undefined : { current: 1, progress: confirming ? 1 : 0.85 }}
+      title={mode === "reset" ? "Forgot PIN" : undefined}
       onBack={confirming ? () => { setFirst(null); setPinValue(""); } : undefined}
     >
-      <View style={styles.head}>
-        <View style={styles.lock}>
-          <Lock size={28} color={colors.forest} strokeWidth={1.8} />
-        </View>
-        <SellTitle
-          tone="dark"
-          center
-          title={confirming ? "Confirm your PIN" : mode === "reset" ? "Choose a new PIN" : "Create your PIN"}
-          note={confirming ? "Enter the same 4 digits again." : "4 digits. You'll log in with your phone number and this PIN."}
-        />
-        {error ? (
-          <Text style={styles.error} accessibilityLiveRegion="polite">
-            {error}
-          </Text>
-        ) : null}
-      </View>
-      <View style={styles.flex} />
+      <SellTitle
+        title={confirming ? "Confirm your PIN" : mode === "reset" ? "Choose a new PIN" : "Create your PIN"}
+        note={confirming ? "Enter the same four digits again." : "Choose four digits to use with your phone number when signing in."}
+      />
+      <T size={14} weight={600} lh={19} color="secondary" align="center" style={{ marginTop: 11, marginBottom: 6 }}>
+        {busy ? "Saving your PIN…" : confirming ? "Confirm PIN" : "Private PIN"}
+      </T>
       <PinPad
+        tone="design"
         key={confirming ? "confirm" : "first"}
         value={pin}
         onChange={(v) => {
@@ -109,15 +94,12 @@ export default function PinStep() {
         disabled={busy}
         label={confirming ? "Confirm PIN" : "PIN"}
       />
-      <Text style={styles.tip}>{busy ? "Saving your PIN…" : "Avoid easy PINs like 1234. Never share it, even with Farmkeke."}</Text>
+      {error ? (
+        <T size={14} lh={19} color="danger" align="center" accessibilityLiveRegion="polite">
+          {error}
+        </T>
+      ) : null}
+      <Guidance icon={DLock}>Avoid easy PINs like 1234. Never share your PIN, even with Farmkeke.</Guidance>
     </SellShell>
   );
 }
-
-const styles = themed(() => (StyleSheet.create({
-  flex: { flex: 1, minHeight: 24 },
-  head: { alignItems: "center", gap: 18, paddingTop: 22 },
-  lock: { width: 64, height: 64, borderRadius: 20, backgroundColor: colors.lime, alignItems: "center", justifyContent: "center", boxShadow: "0px 14px 34px 0px rgba(169, 214, 84, 0.35)" },
-  error: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18, color: "#FF9C9C", textAlign: "center" },
-  tip: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: colors.onForest, textAlign: "center", marginTop: 22, opacity: 0.85 },
-})));

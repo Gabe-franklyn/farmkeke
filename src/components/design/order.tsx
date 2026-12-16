@@ -156,14 +156,14 @@ export function ItemLine({
 }
 
 /** The soft receipt box: label and amount rows split by rules; the last row can be the bold total. */
-export function Receipt({ rows, style }: { rows: { label: string; value: string; total?: boolean }[]; style?: StyleProp<ViewStyle> }) {
+export function Receipt({ rows, style, dense = false }: { rows: { label: string; value: string; total?: boolean }[]; style?: StyleProp<ViewStyle>; /** 42pt rows in a padded box (035, 042, 053, 064) instead of 50pt. */ dense?: boolean }) {
   const { c } = useTheme();
   return (
-    <View style={[styles.receipt, { backgroundColor: c.soft }, style]}>
+    <View style={[styles.receipt, { backgroundColor: c.soft }, dense && styles.receiptDense, style]}>
       {rows.map((r, i) => (
         <View key={r.label}>
           {i > 0 && <View style={[styles.receiptRule, { backgroundColor: c.rule }]} />}
-          <View style={styles.receiptRow}>
+          <View style={[styles.receiptRow, dense && styles.receiptRowDense]}>
             <T size={14} weight={r.total ? 600 : 400} lh={19} color={r.total ? "text" : "secondary"} style={styles.flex}>
               {r.label}
             </T>
@@ -200,4 +200,6 @@ const styles = StyleSheet.create({
   receipt: { borderRadius: 17, paddingHorizontal: 16 },
   receiptRow: { minHeight: 50, flexDirection: "row", alignItems: "center" },
   receiptRule: { height: 1 },
+  receiptDense: { paddingVertical: 9 },
+  receiptRowDense: { minHeight: 41 },
 });

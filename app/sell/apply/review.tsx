@@ -1,67 +1,40 @@
 // Farmer sign-up: review your profile before sending it to Farmkeke. Each
 // part can be edited, and comes back here. Also where an application Farmkeke
-// asked more about is resubmitted.
+// asked more about is resubmitted. Look: 064.
 import { api } from "@convex/_generated/api";
 import { useMutation } from "convex/react";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
-import { ArrowRight, Bank, Call, Edit, IdCard, Info, Pin, Shop, User, type IconComponent } from "@/components/icons";
-import { Avatar, Button, Checkbox, Skeleton, Text } from "@/components/ui";
+import type { ReactNode } from "react";
+import { Pressable, View } from "react-native";
+import { Receipt } from "@/components/design/order";
+import { Action, SectionHead, Spinner, T } from "@/components/design/primitives";
+import { DArrow, DCheck } from "@/components/icons/design";
 import { useEditableApplication } from "@/features/farmer/useApplication";
 import { SellShell, SellTitle } from "@/features/sell/SellShell";
 import { errorCode, errorMessage } from "@/lib/errors";
 import { displayPhone } from "@/lib/phone";
-import { borders, colors, radii, spacing } from "@/theme/tokens";
-import { fonts } from "@/theme/typography";
-import { themed, useScheme } from "@/theme/theme";
+import { maskedPhone } from "@/features/sell/usePhoneAuth";
+import { useTheme } from "@/theme/theme";
 
-function Line({ icon: Icon, label, value }: { icon: IconComponent; label: string; value: string | null }) {
-  useScheme();
+/** A section heading with Edit, the problems staff flagged, then the section. */
+function Section({ title, onEdit, problems, children }: { title: string; onEdit: () => void; problems: string[]; children: ReactNode }) {
   return (
-    <View style={styles.line}>
-      <Icon size={18} color={colors.inkSoft} />
-      <View style={styles.flex}>
-        <Text variant="small">{label}</Text>
-        <Text variant="body" color={value ? colors.ink : colors.inkMuted} numberOfLines={2}>
-          {value || "Not added yet"}
-        </Text>
-      </View>
-    </View>
-  );
-}
-
-function Section({ title, onEdit, problems, children }: { title: string; onEdit: () => void; problems: string[]; children: React.ReactNode }) {
-  useScheme();
-  return (
-    <View style={[styles.card, problems.length > 0 && styles.flagged]}>
-      <View style={styles.cardHead}>
-        <Text variant="label" style={styles.cardTitle}>
-          {title}
-        </Text>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${title}`} hitSlop={8} onPress={onEdit} style={styles.edit}>
-          <Edit size={14} color={colors.forest} />
-          <Text variant="label" color={colors.forest}>
-            Edit
-          </Text>
-        </Pressable>
-      </View>
-      {children}
+    <View style={{ gap: 14 }}>
+      <SectionHead title={title} link="Edit" onLink={onEdit} />
       {problems.map((p) => (
-        <View key={p} style={styles.problem}>
-          <Info size={14} color={colors.error} />
-          <Text variant="small" color={colors.error}>
-            {p}
-          </Text>
-        </View>
+        <T key={p} size={14} lh={19} color="danger">
+          {p}
+        </T>
       ))}
+      {children}
     </View>
   );
 }
 
 export default function Review() {
-  useScheme();
+  const { c } = useTheme();
   const app = useEditableApplication();
   const submit = useMutation(api.farmerApplications.submit);
   const [terms, setTerms] = useState(false);
@@ -87,92 +60,101 @@ export default function Review() {
 
   const edit = (path: "/sell/apply/profile" | "/sell/apply/photos" | "/sell/apply/bank") => router.push({ pathname: path, params: { from: "review" } });
 
+  const agree = (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: terms }}
+        accessibilityLabel="I agree to the Farmkeke farmer terms"
+        hitSlop={8}
+        onPress={() => {
+          setTerms(!terms);
+          setError(null);
+        }}
+        style={{ width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: terms ? c.action : c.rule, backgroundColor: terms ? c.action : c.card, alignItems: "center", justifyContent: "center" }}
+      >
+        {terms ? <DCheck size={16} color={c.onAction} strokeWidth={2.4} /> : null}
+      </Pressable>
+      <T size={14} lh={19} style={{ flex: 1 }}>
+        I agree to the{" "}
+        <T size={14} weight={600} lh={19} color="accent" accessibilityRole="link" onPress={() => router.push("/farm-settings/terms")}>
+          Farmkeke farmer terms
+        </T>
+      </T>
+    </View>
+  );
+
   return (
     <SellShell
       step={{ current: 5, progress: terms ? 0.9 : 0.5 }}
+      pinFooter={false}
       footer={
         <>
-          <Checkbox label="I agree to the Farmkeke farmer terms" checked={terms} onChange={(v) => { setTerms(v); setError(null); }} />
-          <Pressable accessibilityRole="link" hitSlop={6} onPress={() => router.push("/farm-settings/terms")}>
-            <Text variant="small" color={colors.forest} style={styles.link}>
-              Read the farmer terms
-            </Text>
-          </Pressable>
+          {agree}
           {error ? (
-            <Text variant="small" color={colors.error}>
+            <T size={14} lh={19} color="danger">
               {error}
-            </Text>
+            </T>
           ) : null}
-          <Button label={app?.status === "more_info" ? "Resubmit application" : "Submit application"} iconRight={ArrowRight} size="hero" fullWidth loading={busy} disabled={incomplete} onPress={() => void send()} />
+          <Action label={app?.status === "more_info" ? "Resubmit application" : "Submit application"} icon={DArrow} loading={busy} disabled={incomplete} onPress={() => void send()} />
         </>
       }
     >
-      <SellTitle title="Review your application" note="Check your details. Tap Edit to change anything." />
+      <SellTitle title="Check your application" />
       {app?.status === "more_info" && app.moreInfo ? (
-        <View style={styles.admin}>
-          <Text variant="label">Farmkeke asked for more information</Text>
-          <Text variant="small" color={colors.inkSoft}>
+        <View style={{ borderRadius: 15, padding: 14, gap: 4, backgroundColor: c.warning }}>
+          <T size={14} weight={600} lh={19} color="gold">
+            Farmkeke asked for more information
+          </T>
+          <T size={14} lh={19} color="gold">
             {app.moreInfo.note}
-          </Text>
+          </T>
         </View>
       ) : null}
       {app === undefined ? (
-        <>
-          <Skeleton height={220} radius={radii.lg + 2} />
-          <Skeleton height={140} radius={radii.lg + 2} />
-        </>
+        <Spinner style={{ marginTop: 40 }} />
       ) : (
         <>
           <Section title="You and your farm" onEdit={() => edit("/sell/apply/profile")} problems={app.problems.farm ?? []}>
-            <View style={styles.who}>
-              {app.photoUrl ? <Image source={{ uri: app.photoUrl }} style={styles.photo} contentFit="cover" /> : <Avatar name={app.fullName ?? "?"} size={56} />}
-              <View style={styles.flex}>
-                <Text variant="heading" numberOfLines={1}>
-                  {app.fullName || "Your name"}
-                </Text>
-                <Text variant="small">{app.farmName || "Your farm"}</Text>
-              </View>
-            </View>
-            <Line icon={User} label="Full name" value={app.fullName ?? null} />
-            <Line icon={Shop} label="Farm" value={app.farmName ?? null} />
-            <Line icon={Call} label="Phone" value={app.phone ? displayPhone(app.phone) : null} />
-            <Line icon={IdCard} label="NIN" value={app.nin ? `•••••••${app.nin.slice(-4)}` : null} />
-            <Line icon={Pin} label="Location" value={[app.address, app.lga, app.state].filter(Boolean).join(", ") || null} />
+            <Receipt
+        dense
+              rows={[
+                { label: "Full name", value: app.fullName || "Not added yet" },
+                { label: "Farm", value: app.farmName || "Not added yet" },
+                { label: "Mobile", value: app.phone ? maskedPhone(displayPhone(app.phone)) : "Not added yet" },
+                { label: "NIN", value: app.nin ? `•••••••${app.nin.slice(-4)}` : "Not added yet" },
+                { label: "Location", value: [app.lga, app.state].filter(Boolean).join(", ") || "Not added yet" },
+              ]}
+            />
           </Section>
           <Section title="Farm photos" onEdit={() => edit("/sell/apply/photos")} problems={app.problems.documents ?? []}>
             {farmPhotos.length > 0 ? (
-              <View style={styles.photos}>
-                {farmPhotos.map((d) => (d.url ? <Image key={d._id} source={{ uri: d.url }} style={styles.farmPhoto} contentFit="cover" /> : <View key={d._id} style={styles.farmPhoto} />))}
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 9 }}>
+                {farmPhotos.map((d) =>
+                  d.url ? (
+                    <Image key={d._id} source={{ uri: d.url }} style={{ width: "31.5%", height: 90, borderRadius: 12 }} contentFit="cover" />
+                  ) : (
+                    <View key={d._id} style={{ width: "31.5%", height: 90, borderRadius: 12, backgroundColor: c.soft }} />
+                  ),
+                )}
               </View>
             ) : (
-              <Text variant="body" color={colors.inkMuted}>
+              <T size={15} lh={21} color="secondary">
                 Not added yet
-              </Text>
+              </T>
             )}
           </Section>
           <Section title="Bank details" onEdit={() => edit("/sell/apply/bank")} problems={app.problems.payout ?? []}>
-            <Line icon={Bank} label="Bank" value={app.bankName && app.accountNumber ? `${app.bankName} ••${app.accountNumber.slice(-4)}` : null} />
-            <Line icon={User} label="Account name" value={app.accountName ?? null} />
+            <Receipt
+        dense
+              rows={[
+                { label: "Bank", value: app.bankName && app.accountNumber ? `${app.bankName} ••${app.accountNumber.slice(-4)}` : "Not added yet" },
+                { label: "Account name", value: app.accountName ? app.accountName.toUpperCase() : "Not added yet" },
+              ]}
+            />
           </Section>
         </>
       )}
     </SellShell>
   );
 }
-
-const styles = themed(() => (StyleSheet.create({
-  flex: { flex: 1, gap: 1 },
-  card: { backgroundColor: colors.white, borderRadius: 18, padding: spacing.lg, gap: spacing.md, borderWidth: borders.strong, borderColor: "transparent", boxShadow: "0px 10px 30px 0px rgba(16, 35, 11, 0.08)" },
-  flagged: { borderColor: colors.errorSoft },
-  cardHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  cardTitle: { fontFamily: fonts.semibold, fontSize: 15 },
-  edit: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radii.pill, backgroundColor: colors.tint },
-  who: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingBottom: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.surfaceSoft },
-  photo: { width: 52, height: 52, borderRadius: 16 },
-  line: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  problem: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  admin: { backgroundColor: colors.pendingSoft, borderRadius: radii.lg, padding: spacing.lg, gap: 4 },
-  link: { fontFamily: fonts.semibold, textDecorationLine: "underline" },
-  photos: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
-  farmPhoto: { width: 72, height: 58, borderRadius: 12, backgroundColor: colors.placeholder },
-})));

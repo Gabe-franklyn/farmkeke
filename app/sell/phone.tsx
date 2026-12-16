@@ -1,19 +1,14 @@
 // Farmer sign-up, step 1: the phone number. A 6-digit code is texted to it.
-// ?mode=reset is "Forgot PIN": the same code, then a new PIN.
+// ?mode=reset is "Forgot PIN": the same code, then a new PIN. Look: 058.
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, View } from "react-native";
-import { ArrowRight, ShieldCheck } from "@/components/icons";
-import { Button, Text, TextField } from "@/components/ui";
+import { Action, Field, Guidance } from "@/components/design/primitives";
+import { DArrow, DLock, DPhone } from "@/components/icons/design";
 import { SellShell, SellTitle } from "@/features/sell/SellShell";
 import { phoneAuthMessage, usePhoneAuth } from "@/features/sell/usePhoneAuth";
 import { displayPhone, validPhone } from "@/lib/phone";
-import { colors } from "@/theme/tokens";
-import { fonts } from "@/theme/typography";
-import { themed, useScheme } from "@/theme/theme";
 
 export default function PhoneStep() {
-  useScheme();
   const params = useLocalSearchParams<{ phone?: string; mode?: string }>();
   const reset = params.mode === "reset";
   const { send } = usePhoneAuth();
@@ -39,17 +34,17 @@ export default function PhoneStep() {
   return (
     <SellShell
       step={reset ? undefined : { current: 1, progress: 0.35 }}
-      footer={<Button label="Send code" iconRight={ArrowRight} variant="dark" size="hero" fullWidth loading={busy} onPress={() => void submit()} />}
+      title={reset ? "Forgot PIN" : undefined}
+      footer={<Action label="Send code" icon={DArrow} loading={busy} onPress={() => void submit()} />}
     >
       <SellTitle
-        overline={reset ? "Forgot PIN" : "Verify your phone"}
-        title={reset ? "Reset your PIN" : "What's your mobile number?"}
-        note={reset ? "We'll text a code to your number, then you choose a new PIN." : "We'll text you a 6-digit code. You'll log in with this number."}
+        title={reset ? "Reset your PIN" : "Your mobile number"}
+        note={reset ? "We'll text a code to your number, then you choose a new PIN." : "We'll text you a six-digit verification code. Use this number to sign in."}
       />
-      <TextField
-        tone="premium"
-        prefix="🇳🇬 +234"
+      <Field
         label="Mobile number"
+        icon={DPhone}
+        prefix="NG  +234"
         value={phone}
         onChangeText={(t) => {
           setPhone(t);
@@ -64,15 +59,7 @@ export default function PhoneStep() {
         error={error}
         autoFocus
       />
-      <View style={styles.note}>
-        <ShieldCheck size={20} color={colors.forest} strokeWidth={1.8} />
-        <Text style={styles.noteText}>Your number stays private. Buyers never see it; Farmkeke uses it to send you new orders.</Text>
-      </View>
+      <Guidance icon={DLock}>Your number stays private. Farmkeke uses it to send order updates. Buyers never see it.</Guidance>
     </SellShell>
   );
 }
-
-const styles = themed(() => (StyleSheet.create({
-  note: { flexDirection: "row", gap: 12, padding: 14, borderRadius: 16, backgroundColor: colors.tint },
-  noteText: { flex: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 19, color: colors.forest },
-})));

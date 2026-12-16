@@ -1,6 +1,5 @@
-// F-01 Sell on Farmkeke ("Sell your harvest straight to households"), premium
-// redesign (Nov 2026): a farmer photo fading into deep green, three glass
-// benefit cards and a lime Apply button. Apply goes to the
+// F-01 Sell on Farmkeke (056): "Sell your harvest directly to households",
+// the seller photo card, Apply, and how selling works. Apply goes to the
 // phone step, or back into an application already started, or to farmer mode
 // for an approved farm. Farmers who already sell log in with phone and PIN.
 import { api } from "@convex/_generated/api";
@@ -8,30 +7,25 @@ import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ArrowRight, Close, Leaf, Shop, Truck, Wallet, type IconComponent } from "@/components/icons";
-import { Stagger } from "@/components/motion/reveal";
-import { Glass } from "@/components/premium";
-import { Button, Text } from "@/components/ui";
+import { View } from "react-native";
+import { Stages, type Stage } from "@/components/design/order";
+import { Page } from "@/components/design/Page";
+import { Action, Link, T } from "@/components/design/primitives";
+import { DArrow } from "@/components/icons/design";
 import { nextStepPath } from "@/features/farmer/constants";
 import { useSwitchMode } from "@/features/farmer/useSwitchMode";
 import { errorCode, errorData, errorMessage } from "@/lib/errors";
-import { photoProps } from "@/lib/preloadImages";
-import { colors, spacing } from "@/theme/tokens";
-import { fonts } from "@/theme/typography";
-import { themed, useScheme } from "@/theme/theme";
 
-const BENEFITS: { icon: IconComponent; title: string; body: string }[] = [
-  { icon: Shop, title: "Reach buyers beyond your area", body: "Orders come from the app and farmkeke.com" },
-  { icon: Truck, title: "We collect from your farm", body: "Our riders pick up at your farm gate. You don't deliver." },
-  { icon: Wallet, title: "Paid for every order", body: "Buyers pay once you accept. Farmkeke pays your share to your bank once they confirm." },
+const SELLER = require("../../assets/redesign/photos/Seller.webp");
+
+const STEPS: Stage[] = [
+  { title: "Reach nearby buyers", note: "Get orders in the app and on farmkeke.com", state: "current" },
+  { title: "We collect from your farm", note: "Our riders handle delivery.", state: "todo" },
+  { title: "Get paid into your bank", note: "We pay your share once the buyer confirms.", state: "todo" },
 ];
 
 export default function SellOnFarmkeke() {
-  useScheme();
   const { isAuthenticated } = useConvexAuth();
   const viewer = useQuery(api.users.viewer, isAuthenticated ? {} : "skip");
   const phone = useQuery(api.phoneAuth.mine, isAuthenticated ? {} : "skip");
@@ -41,8 +35,6 @@ export default function SellOnFarmkeke() {
   const switchMode = useSwitchMode();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
 
   const account = viewer && !viewer.isGuest;
   const loading = isAuthenticated && (viewer === undefined || phone === undefined || application === undefined || farm === undefined);
@@ -70,94 +62,44 @@ export default function SellOnFarmkeke() {
     }
   };
 
+  const label = farm ? "Open farmer mode" : inProgress ? "Continue your application" : "Apply as a farmer";
   return (
-    <View style={styles.screen}>
-      <StatusBar style="light" />
-      <View style={[styles.photo, { height: Math.min(500, height * 0.58) }]}>
-        <Image {...photoProps("farmerFieldHd")} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={{ left: "50%", top: "12%" }} accessible={false} />
+    <Page title="Farmkeke for farmers" onBack={() => (router.canGoBack() ? router.back() : router.replace("/home"))}>
+      <T size={32} weight={700} lh={38} ls={-3} accessibilityRole="header" style={{ marginTop: 27, marginHorizontal: 19 }}>
+        {"Sell your harvest\ndirectly to households"}
+      </T>
+      <View style={{ marginTop: 24, marginHorizontal: 20, height: 190, borderRadius: 24, overflow: "hidden", backgroundColor: "#152D1D" }}>
+        <Image source={SELLER} contentFit="cover" style={{ position: "absolute", top: 0, bottom: 0, left: -165, width: 591 }} accessible={false} />
         <LinearGradient
-          colors={["rgba(11,26,7,0.6)", "rgba(11,26,7,0)", "rgba(11,26,7,0.15)", "rgba(11,26,7,0.92)", colors.forestDeep]}
-          locations={[0, 0.22, 0.45, 0.85, 1]}
-          style={StyleSheet.absoluteFill}
+          pointerEvents="none"
+          colors={["rgba(21, 45, 29, 0.95)", "rgba(21, 45, 29, 0.85)", "rgba(21, 45, 29, 0)"]}
+          locations={[0, 0.55, 1]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 227 }}
         />
+        <T size={10} weight={700} lh={13} ls={12} color="#CCED98" style={{ marginTop: 28, marginLeft: 18, textTransform: "uppercase" }}>
+          Get started
+        </T>
+        <T size={23} weight={700} lh={30} ls={-3} color="#FFFFFF" style={{ marginTop: 17, marginLeft: 17 }}>
+          3 minutes
+        </T>
+        <T size={14} weight={500} lh={21} color="#FFFFFF" style={{ marginTop: 13, marginLeft: 18, width: 170 }}>
+          We save your progress as you go.
+        </T>
       </View>
-      <View style={[styles.topRow, { top: insets.top + 8 }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} onPress={() => (router.canGoBack() ? router.back() : router.replace("/home"))}>
-          <Glass style={styles.round}>
-            <Close size={20} color={colors.white} strokeWidth={2} />
-          </Glass>
-        </Pressable>
-        <Glass style={styles.tag}>
-          <Leaf size={14} color={colors.lime} strokeWidth={2} />
-          <Text style={styles.tagText}>Farmkeke for farmers</Text>
-        </Glass>
-      </View>
-      <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: Math.min(500, height * 0.58) - 150 }]} showsVerticalScrollIndicator={false}>
-        <Stagger>
-          <Text style={styles.title} accessibilityRole="header">
-            Sell your harvest straight to <Text style={[styles.title, styles.lime]}>households</Text>
-          </Text>
-          <View style={styles.benefits}>
-            {BENEFITS.map(({ icon: Icon, title, body }) => (
-              <Glass key={title} style={styles.benefit}>
-                <View style={styles.icon}>
-                  <Icon size={19} color={colors.forest} strokeWidth={1.8} />
-                </View>
-                <View style={styles.flex}>
-                  <Text style={styles.benefitTitle}>{title}</Text>
-                  <Text style={styles.benefitBody}>{body}</Text>
-                </View>
-              </Glass>
-            ))}
-          </View>
-          <Text style={styles.small}>It takes about 3 minutes. You can stop and continue later; we save as you go.</Text>
-          {error ? <Text style={styles.error}>{error}</Text> : null}
-        </Stagger>
-      </ScrollView>
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) + 10 }]}>
-        <Button
-          label={farm ? "Open farmer mode" : inProgress ? "Continue your application" : "Apply as a farmer"}
-          iconRight={ArrowRight}
-          size="hero"
-          fullWidth
-          loading={busy || loading}
-          onPress={() => void apply()}
-        />
-        <View style={styles.links}>
-          <Text style={styles.linkText} accessibilityRole="link" onPress={() => router.push("/sell/login")}>
-            Already selling? <Text style={styles.linkBold}>Log in</Text>
-          </Text>
-          <Text style={styles.dot}>·</Text>
-          <Text style={styles.linkText} accessibilityRole="link" onPress={() => router.push("/farm-settings/terms")}>
-            Terms apply
-          </Text>
-        </View>
-      </View>
-    </View>
+      <Action label={label} icon={DArrow} loading={busy || loading} onPress={() => void apply()} style={{ marginTop: 22, marginHorizontal: 20, alignSelf: "auto" }} />
+      {error ? (
+        <T size={14} lh={19} color="danger" style={{ marginTop: 10, marginHorizontal: 20 }}>
+          {error}
+        </T>
+      ) : null}
+      <Link label="Already selling? Sign in" onPress={() => router.push("/sell/login")} style={{ alignSelf: "center", marginTop: 18 }} />
+      <T size={20} weight={700} lh={26} ls={-3} style={{ marginTop: 26, marginHorizontal: 20 }}>
+        How selling works
+      </T>
+      <Stages stages={STEPS} style={{ marginTop: 16, marginHorizontal: 23 }} />
+      <Link label="Terms apply" color="secondary" size={13} onPress={() => router.push("/farm-settings/terms")} style={{ alignSelf: "center", marginTop: 6 }} />
+    </Page>
   );
 }
-
-const styles = themed(() => (StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.forestDeep },
-  flex: { flex: 1 },
-  photo: { position: "absolute", left: 0, right: 0, top: 0 },
-  topRow: { position: "absolute", left: spacing.screen, right: spacing.screen, zIndex: 3, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  round: { width: 42, height: 42, borderRadius: 14, alignItems: "center", justifyContent: "center" },
-  tag: { flexDirection: "row", alignItems: "center", gap: 7, height: 32, paddingHorizontal: 12, borderRadius: 99 },
-  tagText: { fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 16, color: colors.white },
-  scroll: { paddingHorizontal: 24, paddingBottom: spacing.xl, gap: 0 },
-  title: { fontFamily: fonts.displayHeavy, fontSize: 32, lineHeight: 38, letterSpacing: -1, color: colors.white },
-  lime: { color: colors.lime },
-  benefits: { gap: 10, marginTop: 20 },
-  benefit: { flexDirection: "row", alignItems: "center", gap: 12, padding: 13 },
-  icon: { width: 38, height: 38, borderRadius: 12, backgroundColor: colors.lime, alignItems: "center", justifyContent: "center" },
-  benefitTitle: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 19, color: colors.white },
-  benefitBody: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: colors.onForest, marginTop: 1 },
-  small: { fontFamily: fonts.regular, fontSize: 12.5, lineHeight: 18, color: colors.onForest, marginTop: 14 },
-  error: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: "#FF9C9C", marginTop: 8 },
-  footer: { paddingHorizontal: 24, paddingTop: 8, gap: 14 },
-  links: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 8 },
-  linkText: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 20, color: colors.onForest },
-  linkBold: { fontFamily: fonts.bold, color: colors.white },
-  dot: { color: colors.onForest },
-})));

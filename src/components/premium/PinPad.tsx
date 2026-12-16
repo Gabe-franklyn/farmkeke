@@ -24,7 +24,8 @@ import { Text } from "@/components/ui";
 import { errorFeedback, keyFeedback } from "@/lib/haptics";
 import { colors } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
-import { themed, useScheme } from "@/theme/theme";
+import { T } from "@/components/design/primitives";
+import { themed, useScheme, useTheme } from "@/theme/theme";
 
 type Props = {
   value: string;
@@ -36,15 +37,117 @@ type Props = {
   error?: boolean;
   disabled?: boolean;
   label: string;
-  /** "dark" (default) for the forest PIN screens; "light" for white screens and sheets. */
-  tone?: "dark" | "light";
+  /** "dark" for the old forest PIN screens; "light" for sheets; "design" for the Dec 2026 redesign (057, 060). */
+  tone?: "dark" | "light" | "design";
   /** Show the dots above the keys (default true). */
   dots?: boolean;
 };
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del"] as const;
 
-export function PinPad({ value, onChange, onFilled, length = 4, error = false, disabled = false, label, tone = "dark", dots = true }: Props) {
+export function PinPad(props: Props) {
+  if (props.tone === "design") return <DesignPinPad {...props} />;
+  return <ClassicPinPad {...props} />;
+}
+
+/** Key presses, the wrong-PIN shake and the computer keyboard, shared by both looks. */
+function usePinKeys({ value, onChange, onFilled, length = 4, error = false, disabled = false }: Props) {
+  const reduceMotion = useReducedMotion();
+  const shake = useSharedValue(0);
+  const latest = useRef(value);
+  latest.current = value;
+
+  useEffect(() => {
+    if (!error) return;
+    errorFeedback();
+    if (reduceMotion) return;
+    const t = { duration: 55, easing: Easing.linear, reduceMotion: ReduceMotion.System };
+    shake.value = withSequence(withTiming(-12, t), withTiming(12, t), withTiming(-9, t), withTiming(9, t), withTiming(-4, t), withTiming(0, t));
+  }, [error, reduceMotion, shake]);
+
+  const press = (key: (typeof KEYS)[number]) => {
+    if (disabled || key === "") return;
+    const current = latest.current;
+    if (key === "del") {
+      if (current.length === 0) return;
+      keyFeedback();
+      onChange(current.slice(0, -1));
+      return;
+    }
+    if (current.length >= length) return;
+    keyFeedback();
+    const next = current + key;
+    onChange(next);
+    if (next.length === length) onFilled?.(next);
+  };
+
+  const pressRef = useRef(press);
+  pressRef.current = press;
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof document === "undefined") return;
+    const onKey = (e: KeyboardEvent) => {
+      if (/^\d$/.test(e.key)) pressRef.current(e.key as (typeof KEYS)[number]);
+      else if (e.key === "Backspace") pressRef.current("del");
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
+  const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value }] }));
+  return { press, shakeStyle };
+}
+
+/** The redesign's pad: outlined dots that fill in the accent, white keys on a soft panel. */
+function DesignPinPad(props: Props) {
+  const { value, length = 4, error = false, disabled = false, label, dots = true } = props;
+  const { c } = useTheme();
+  const { press, shakeStyle } = usePinKeys(props);
+  return (
+    <View style={{ alignSelf: "stretch", alignItems: "center" }}>
+      {dots ? (
+        <Animated.View
+          style={[{ flexDirection: "row", gap: 35, height: 15, marginBottom: 29 }, shakeStyle]}
+          accessible
+          accessibilityLabel={`${label}: ${value.length} of ${length} digits entered`}
+          accessibilityLiveRegion="polite"
+        >
+          {Array.from({ length }, (_, i) => {
+            const on = i < value.length;
+            return <View key={i} style={{ width: 15, height: 15, borderRadius: 8, borderWidth: 1, borderColor: error ? c.danger : c.accent, backgroundColor: error ? c.danger : on ? c.accent : c.soft }} />;
+          })}
+        </Animated.View>
+      ) : null}
+      <View style={{ alignSelf: "stretch", flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 8, padding: 12, borderRadius: 27, backgroundColor: c.soft }}>
+        {KEYS.map((key, i) =>
+          key === "" ? (
+            <View key={i} style={{ width: "31.8%", height: 68 }} />
+          ) : (
+            <Pressable
+              key={i}
+              accessibilityRole="button"
+              accessibilityLabel={key === "del" ? "Delete" : key}
+              disabled={disabled}
+              onPress={() => press(key)}
+              style={({ pressed }) => ({ width: "31.8%", height: 68, borderRadius: 18, backgroundColor: key === "del" ? (pressed ? c.selection : c.card) : pressed ? c.selection : c.card, alignItems: "center", justifyContent: "center" })}
+            >
+              {key === "del" ? (
+                <Svg width={28} height={28} viewBox="0 0 24 24" fill="none">
+                  <Path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1zM12 9l6 6M18 9l-6 6" stroke={c.text} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+                </Svg>
+              ) : (
+                <T size={25} weight={500} lh={33} ls={-3}>
+                  {key}
+                </T>
+              )}
+            </Pressable>
+          ),
+        )}
+      </View>
+    </View>
+  );
+}
+
+function ClassicPinPad({ value, onChange, onFilled, length = 4, error = false, disabled = false, label, tone = "dark", dots = true }: Props) {
   useScheme();
   const light = tone === "light";
   const reduceMotion = useReducedMotion();

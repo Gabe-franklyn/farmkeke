@@ -43,7 +43,7 @@ export function phoneAuthMessage(error: unknown): string {
 export function maskedPhone(phone: string): string {
   const d = phone.replace(/\D/g, "");
   const local = d.startsWith("234") ? `0${d.slice(3)}` : d;
-  return local.length === 11 ? `${local.slice(0, 4)} *** ${local.slice(7)}` : phone;
+  return local.length === 11 ? `${local.slice(0, 4)} ••• ${local.slice(7)}` : phone;
 }
 
 /** The last 10 digits, so 0803…, +234803… and 234803… compare equal. */

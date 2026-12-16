@@ -32,6 +32,7 @@ export default function About() {
         From the farm, directly to your home.
       </T>
       <Receipt
+        dense
         rows={[
           { label: "App version", value: build ? `${APP_VERSION} (${build})` : APP_VERSION },
           { label: "Made in", value: "Owerri, Nigeria" },
