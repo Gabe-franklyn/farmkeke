@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
   Platform,
   Pressable,
+  ScrollView,
   Text as RNText,
   TextInput,
   View,
@@ -669,6 +670,57 @@ export function SectionHead({ title, link, onLink, style }: { title: string; lin
             {link}
           </T>
         </Pressable>
+      )}
+    </View>
+  );
+}
+
+/**
+ * Underlined tabs (017, 021, 068): labels share the width over a 1pt rule;
+ * the current one is bold in the accent colour with a 3pt bar under it.
+ */
+export function UnderlineTabs<K extends string>({
+  tabs,
+  value,
+  onChange,
+  style,
+  scroll = false,
+}: {
+  tabs: { key: K; label: string }[];
+  value: K;
+  onChange: (key: K) => void;
+  style?: StyleProp<ViewStyle>;
+  /** Scroll sideways instead of sharing the width (many categories). */
+  scroll?: boolean;
+}) {
+  const { c } = useTheme();
+  const items = tabs.map((t) => {
+    const on = t.key === value;
+    return (
+      <Pressable
+        key={t.key}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: on }}
+        accessibilityLabel={t.label}
+        onPress={() => onChange(t.key)}
+        style={[{ height: 42, alignItems: "center", paddingTop: 7 }, scroll ? { paddingHorizontal: 14 } : { flex: 1 }]}
+      >
+        <T size={14} weight={on ? 700 : 500} lh={19} color={on ? "accent" : "secondary"} numberOfLines={1}>
+          {t.label}
+        </T>
+        {on && <View style={{ position: "absolute", left: 6, right: 6, bottom: 1, height: 3, borderRadius: 2, backgroundColor: c.accent }} />}
+      </Pressable>
+    );
+  });
+  return (
+    <View accessibilityRole="tablist" style={style}>
+      <View style={{ position: "absolute", left: 0, right: 0, bottom: 1, height: 1, backgroundColor: c.rule }} />
+      {scroll ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          {items}
+        </ScrollView>
+      ) : (
+        <View style={{ flexDirection: "row" }}>{items}</View>
       )}
     </View>
   );
