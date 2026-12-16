@@ -41,10 +41,12 @@ import { fonts } from "@/theme/typography";
 import { useScreenWidth } from "@/theme/useScreenSize";
 // The photos, with their blurhash placeholders; they're decoded at launch (src/lib/preloadImages.ts)
 import { photoProps } from "@/lib/preloadImages";
+import { themed, useScheme } from "@/theme/theme";
 
 const SLIDES = 3;
 
 export default function Welcome() {
+  useScheme();
   const width = useScreenWidth();
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -265,6 +267,7 @@ export default function Welcome() {
 }
 
 function TopBar({ tone, onSkip }: { tone: "dark" | "light"; onSkip: () => void }) {
+  useScheme();
   const dark = tone === "dark";
   return (
     <View style={styles.topBar}>
@@ -300,6 +303,7 @@ function Parallax({
   style?: object;
   children: ReactNode;
 }) {
+  useScheme();
   const animated = useAnimatedStyle(() => ({
     transform: [{ translateX: (scrollX.value - index * width) * factor }],
   }));
@@ -308,6 +312,7 @@ function Parallax({
 
 /** The headline block: slides a little faster than the page and fades at the edges. */
 function SlideText({ scrollX, index, width, children }: { scrollX: SharedValue<number>; index: number; width: number; children: ReactNode }) {
+  useScheme();
   const animated = useAnimatedStyle(() => {
     const range = [(index - 1) * width, index * width, (index + 1) * width];
     return {
@@ -324,6 +329,7 @@ function SlideText({ scrollX, index, width, children }: { scrollX: SharedValue<n
 
 /** Three dots; the one for the page in view stretches into a bar as you swipe. */
 function PageDots({ scrollX, width, tone }: { scrollX: SharedValue<number>; width: number; tone: "dark" | "light" }) {
+  useScheme();
   return (
     <View style={styles.dots} accessible accessibilityLabel="Page indicator">
       {Array.from({ length: SLIDES }, (_, i) => (
@@ -334,6 +340,7 @@ function PageDots({ scrollX, width, tone }: { scrollX: SharedValue<number>; widt
 }
 
 function Dot({ i, scrollX, width, tone }: { i: number; scrollX: SharedValue<number>; width: number; tone: "dark" | "light" }) {
+  useScheme();
   const on = tone === "dark" ? colors.lime : colors.forest;
   const off = tone === "dark" ? "rgba(255,255,255,0.3)" : "rgba(30,59,22,0.18)";
   const animated = useAnimatedStyle(() => {
@@ -344,6 +351,7 @@ function Dot({ i, scrollX, width, tone }: { i: number; scrollX: SharedValue<numb
 }
 
 function DotFill({ i, scrollX, width, color }: { i: number; scrollX: SharedValue<number>; width: number; color: string }) {
+  useScheme();
   const animated = useAnimatedStyle(() => ({
     opacity: interpolate(scrollX.value, [(i - 0.6) * width, i * width, (i + 0.6) * width], [0, 1, 0], Extrapolation.CLAMP),
   }));
@@ -352,6 +360,7 @@ function DotFill({ i, scrollX, width, color }: { i: number; scrollX: SharedValue
 
 /** A gentle, endless float for the cards that sit on the photos. */
 function Bob({ children, delay = 0 }: { children: ReactNode; delay?: number }) {
+  useScheme();
   const y = useSharedValue(0);
   useEffect(() => {
     const t = { duration: 2200, easing: Easing.inOut(Easing.sin), reduceMotion: ReduceMotion.System };
@@ -362,6 +371,7 @@ function Bob({ children, delay = 0 }: { children: ReactNode; delay?: number }) {
 }
 
 function OrderStep({ done = false, label, note }: { done?: boolean; label: string; note?: string }) {
+  useScheme();
   return (
     <View style={[styles.inline, styles.orderStep]}>
       {done ? (
@@ -379,7 +389,7 @@ function OrderStep({ done = false, label, note }: { done?: boolean; label: strin
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.forestDeep },
   flex: { flex: 1 },
   slide: { overflow: "hidden", backgroundColor: colors.white },
@@ -456,4 +466,4 @@ const styles = StyleSheet.create({
   badgeSlot: { alignItems: "center", marginTop: 18 },
   badge: { flexDirection: "row", alignItems: "center", gap: 7, height: 32, paddingHorizontal: 12, borderRadius: 99, backgroundColor: colors.lime, boxShadow: "0px 10px 24px 0px rgba(169, 214, 84, 0.35)" },
   badgeText: { fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 16, color: colors.forest },
-});
+})));

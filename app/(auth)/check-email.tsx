@@ -7,10 +7,12 @@ import { Linking, Platform, StyleSheet, View } from "react-native";
 import { Button, Notice, ScreenHeader, StatusScreen, Text } from "@/components/ui";
 import { errorMessage } from "@/lib/errors";
 import { colors, spacing } from "@/theme/tokens";
+import { useScheme } from "@/theme/theme";
 
 const RESEND_AFTER_S = 60;
 
 export default function CheckEmail() {
+  useScheme();
   const { email = "" } = useLocalSearchParams<{ email?: string }>();
   const { signIn } = useAuthActions();
   const [secondsLeft, setSecondsLeft] = useState(RESEND_AFTER_S);

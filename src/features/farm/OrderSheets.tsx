@@ -12,8 +12,10 @@ import { borders, colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
 import { PickupScanner } from "./PickupScanner";
 import { DECLINE_REASONS, type DeclineReason } from "./status";
+import { themed, useScheme } from "@/theme/theme";
 
 function SheetHead({ icon: Icon, title, note, tone = "brand" }: { icon: typeof Key; title: string; note: string; tone?: "brand" | "danger" }) {
+  useScheme();
   return (
     <View style={styles.head}>
       <View style={[styles.headIcon, tone === "danger" && styles.headIconDanger]}>
@@ -31,6 +33,7 @@ function SheetHead({ icon: Icon, title, note, tone = "brand" }: { icon: typeof K
 
 /** F-42 Decline: why, with a note required for "something else". */
 export function DeclineSheet({ visible, onClose, paid, onDecline }: { visible: boolean; onClose: () => void; paid: boolean; onDecline: (reason: DeclineReason, note?: string) => Promise<unknown> }) {
+  useScheme();
   const [reason, setReason] = useState<DeclineReason | null>(null);
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -95,6 +98,7 @@ export function DeclineSheet({ visible, onClose, paid, onDecline }: { visible: b
 const CAN_SCAN = Platform.OS !== "web";
 
 export function CodeSheet({ visible, onClose, onConfirm }: { visible: boolean; onClose: () => void; onConfirm: (code: string) => Promise<unknown> }) {
+  useScheme();
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -184,7 +188,7 @@ export function CodeSheet({ visible, onClose, onConfirm }: { visible: boolean; o
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   flex: { flex: 1 },
   head: { alignItems: "center", gap: spacing.xs, paddingTop: spacing.xs },
   headIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.tint, alignItems: "center", justifyContent: "center", marginBottom: spacing.xs },
@@ -200,4 +204,4 @@ const styles = StyleSheet.create({
   digitActive: { borderColor: colors.lime, backgroundColor: colors.white },
   digitError: { borderColor: colors.error },
   digitText: { fontFamily: fonts.displayBold, fontSize: 26, lineHeight: 31, color: colors.forest },
-});
+})));

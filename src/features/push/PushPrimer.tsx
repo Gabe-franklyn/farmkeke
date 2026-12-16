@@ -11,6 +11,7 @@ import { usePush } from "@/store/push";
 import { colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
 import { askForPush, openPushSettings, type PushStatus } from "./push";
+import { themed, useScheme } from "@/theme/theme";
 
 type Side = "shop" | "farm";
 
@@ -34,6 +35,7 @@ const COPY: Record<Side, { title: string; note: string; samples: { icon: IconCom
 };
 
 function Sample({ s, index }: { s: (typeof COPY)["shop"]["samples"][number]; index: number }) {
+  useScheme();
   return (
     <Animated.View entering={FadeInDown.delay(120 + index * 110).springify().damping(18)} style={[styles.sample, index === 1 && styles.sampleBack]}>
       <View style={styles.sampleIcon}>
@@ -55,6 +57,7 @@ function Sample({ s, index }: { s: (typeof COPY)["shop"]["samples"][number]; ind
 }
 
 export function PushPrimer({ side, visible, onClose, status }: { side: Side; visible: boolean; onClose: () => void; status: PushStatus | null }) {
+  useScheme();
   const copy = COPY[side];
   const setStatus = usePush((s) => s.setStatus);
   const markPrimerSeen = usePush((s) => s.markPrimerSeen);
@@ -106,7 +109,7 @@ export function PushPrimer({ side, visible, onClose, status }: { side: Side; vis
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   flex: { flex: 1 },
   stage: { backgroundColor: colors.forest, borderRadius: radii.lg + 8, paddingVertical: spacing.xl, paddingHorizontal: spacing.lg, alignItems: "center", gap: spacing.lg, overflow: "hidden", marginTop: spacing.xs },
   glow: { position: "absolute", right: -60, top: -80, width: 200, height: 200, borderRadius: 100, backgroundColor: "rgba(169,214,84,0.16)" },
@@ -118,7 +121,7 @@ const styles = StyleSheet.create({
   sampleTop: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   copy: { gap: spacing.xs, paddingHorizontal: spacing.sm, alignItems: "center" },
   title: { fontFamily: fonts.displayBold, fontSize: 19, lineHeight: 24, color: colors.ink, textAlign: "center" },
-});
+})));
 
 /**
  * Opens the primer once per side, a moment after `armed` turns true: the

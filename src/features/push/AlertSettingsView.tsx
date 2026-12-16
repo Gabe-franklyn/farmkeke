@@ -11,6 +11,7 @@ import { Button, ScreenHeader, Skeleton, Text } from "@/components/ui";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
 import type { PushStatus } from "./push";
+import { themed, useScheme } from "@/theme/theme";
 
 export type AlertPrefs = NonNullable<FunctionReturnType<typeof api.notifications.preferences>>;
 export type Channel = "push" | "sms" | "email";
@@ -41,6 +42,7 @@ const SMS_NOTE = {
 };
 
 function PushCard({ status, onEnable }: { status: PushStatus | null; onEnable: () => void }) {
+  useScheme();
   if (status === "granted") {
     return (
       <View style={[styles.push, styles.pushOn]}>
@@ -84,6 +86,7 @@ function PushCard({ status, onEnable }: { status: PushStatus | null; onEnable: (
 }
 
 function Cell({ state, label, onPress }: { state: "on" | "off" | "locked" | "none"; label: string; onPress?: () => void }) {
+  useScheme();
   if (state === "none") {
     return (
       <View style={styles.cell} accessible accessibilityLabel={`${label}: not offered`}>
@@ -122,6 +125,7 @@ export function AlertSettingsView({
   onToggle: (alert: string, channel: Channel, on: boolean) => void;
   onEnablePush: () => void;
 }) {
+  useScheme();
   return (
     <SafeAreaView style={styles.screen}>
       <ScreenHeader title="Notifications" />
@@ -178,7 +182,7 @@ export function AlertSettingsView({
 
 const CELL = 46;
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   flex: { flex: 1, gap: 2 },
   content: { paddingHorizontal: spacing.screen, paddingBottom: spacing.xxxl, gap: spacing.md },
@@ -199,4 +203,4 @@ const styles = StyleSheet.create({
   dotLocked: { backgroundColor: colors.tint, borderColor: colors.tint },
   dash: { width: 10, height: 2, borderRadius: 1, backgroundColor: colors.line },
   foot: { paddingHorizontal: spacing.md },
-});
+})));

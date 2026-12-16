@@ -12,8 +12,10 @@ import { isEmail, passwordRules } from "@/lib/session";
 import { usePrefs } from "@/store/prefs";
 import { colors, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 export default function CreateAccount() {
+  useScheme();
   const { signIn } = useAuthActions();
   const claimGuestOrders = useGuestClaim();
   const setAccountSignedIn = usePrefs((s) => s.setAccountSignedIn);
@@ -163,7 +165,7 @@ export default function CreateAccount() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   fields: { gap: spacing.lg },
   passwordGroup: { gap: spacing.md },
   taken: {
@@ -176,4 +178,4 @@ const styles = StyleSheet.create({
   },
   takenText: { flex: 1 },
   legal: { fontFamily: fonts.semibold },
-});
+})));

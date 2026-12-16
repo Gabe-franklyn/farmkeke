@@ -3,6 +3,7 @@ import { ActivityIndicator, StyleSheet, View, type StyleProp, type ViewStyle } f
 import { borders, colors, radii, sizes, spacing } from "@/theme/tokens";
 import { PressableScale } from "./PressableScale";
 import { Text } from "./Text";
+import { themed, useScheme } from "@/theme/theme";
 
 type Variant = "primary" | "dark" | "black" | "secondary" | "outline" | "ghost" | "danger" | "glass";
 
@@ -24,7 +25,7 @@ type Props = {
   accessibilityHint?: string;
 };
 
-const palette: Record<Variant, { bg: string; fg: string; border?: string }> = {
+const palette: Record<Variant, { bg: string; fg: string; border?: string }> = themed(() => ({
   // Lime fill with dark text: the main call to action in every Figma frame
   primary: { bg: colors.lime, fg: colors.forest },
   dark: { bg: colors.forest, fg: colors.white },
@@ -36,7 +37,7 @@ const palette: Record<Variant, { bg: string; fg: string; border?: string }> = {
   danger: { bg: colors.errorSoft, fg: colors.error },
   // White on a frosted fill, for the dark green screens
   glass: { bg: "rgba(255,255,255,0.08)", fg: colors.white, border: "rgba(255,255,255,0.22)" },
-};
+}));
 
 export function Button({
   label,
@@ -52,6 +53,7 @@ export function Button({
   style,
   accessibilityHint,
 }: Props) {
+  useScheme();
   const { bg, fg, border } = palette[variant];
   const hero = size === "hero";
   const height = hero ? 54 : size === "large" ? sizes.buttonHeightLarge : size === "small" ? sizes.chipHeight : sizes.buttonHeight;

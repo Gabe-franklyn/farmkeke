@@ -23,6 +23,7 @@ import { SellShell, SellTitle } from "@/features/sell/SellShell";
 import { successFeedback } from "@/lib/haptics";
 import { colors } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const TICK_LENGTH = 40;
@@ -34,7 +35,7 @@ const NEXT = [
 ];
 
 // Where each confetti piece flies to, from the centre of the tick
-const CONFETTI = [
+const CONFETTI = themed(() => ([
   { x: -86, y: -52, size: 8, round: false, color: colors.lime, turn: 30 },
   { x: 74, y: -78, size: 6, round: false, color: colors.white, turn: -20 },
   { x: 92, y: 22, size: 9, round: true, color: colors.lime, turn: 0 },
@@ -42,9 +43,10 @@ const CONFETTI = [
   { x: 10, y: -96, size: 7, round: true, color: colors.lime, turn: 0 },
   { x: -100, y: 8, size: 6, round: false, color: colors.onForest, turn: 45 },
   { x: 58, y: 80, size: 7, round: false, color: colors.lime, turn: -35 },
-];
+]));
 
 export default function ApplicationSubmitted() {
+  useScheme();
   const { reference } = useLocalSearchParams<{ reference?: string }>();
   const home = () => {
     if (router.canDismiss()) router.dismissAll();
@@ -111,6 +113,7 @@ export default function ApplicationSubmitted() {
 
 /** The tick, drawn stroke by stroke once the circle has popped in. */
 function DrawnTick() {
+  useScheme();
   const offset = useSharedValue(TICK_LENGTH);
   useEffect(() => {
     offset.value = withDelay(260, withTiming(0, { duration: 420, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System }));
@@ -132,6 +135,7 @@ function DrawnTick() {
 }
 
 function Confetti({ x, y, size, round, color, turn, delay }: { x: number; y: number; size: number; round: boolean; color: string; turn: number; delay: number }) {
+  useScheme();
   const p = useSharedValue(0);
   useEffect(() => {
     p.value = withDelay(delay, withTiming(1, { duration: 700, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System }));
@@ -148,7 +152,7 @@ function Confetti({ x, y, size, round, color, turn, delay }: { x: number; y: num
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   hero: { height: 210, alignItems: "center", justifyContent: "center", marginTop: 6 },
   ring: { position: "absolute", borderRadius: 999, borderWidth: 1 },
   ringOuter: { width: 200, height: 200, borderColor: "rgba(169,214,84,0.18)" },
@@ -177,4 +181,4 @@ const styles = StyleSheet.create({
   stepText: { flex: 1, paddingBottom: 14 },
   stepTitle: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 19, color: colors.white },
   stepBody: { fontFamily: fonts.regular, fontSize: 12.5, lineHeight: 17, color: colors.onForest, marginTop: 2 },
-});
+})));

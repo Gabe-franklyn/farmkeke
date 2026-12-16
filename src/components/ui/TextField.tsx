@@ -4,6 +4,7 @@ import { Platform, Pressable, StyleSheet, TextInput, View, type TextInputProps }
 import { fonts } from "@/theme/typography";
 import { borders, colors, radii, sizes, spacing } from "@/theme/tokens";
 import { Text } from "./Text";
+import { themed, useScheme } from "@/theme/theme";
 
 type Props = Omit<TextInputProps, "style"> & {
   label?: string;
@@ -30,6 +31,7 @@ export const TextField = forwardRef<TextInput, Props>(function TextField(
   { label, helper, error, prefix, password = false, tone = "default", icon: Icon, valid = false, onFocus, onBlur, ...inputProps },
   ref,
 ) {
+  useScheme();
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(true);
   const lime = tone === "lime";
@@ -129,7 +131,7 @@ export const TextField = forwardRef<TextInput, Props>(function TextField(
   );
 });
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   wrap: { gap: spacing.sm },
   label: { color: colors.inkSoft },
   labelLime: { color: colors.ink },
@@ -167,4 +169,4 @@ const styles = StyleSheet.create({
   toggle: { width: 28, height: 44, alignItems: "center", justifyContent: "center" },
   message: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   messageText: { flexShrink: 1 },
-});
+})));

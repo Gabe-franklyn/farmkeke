@@ -40,8 +40,10 @@ import { useSignOut } from "@/lib/session";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
 import { useLightStatusBar } from "@/theme/useLightStatusBar";
+import { themed, useScheme } from "@/theme/theme";
 
 export default function Account() {
+  useScheme();
   useLightStatusBar();
   const viewer = useQuery(api.users.viewer);
   const addresses = useQuery(api.addresses.list);
@@ -76,6 +78,7 @@ export default function Account() {
 
 /** The deep green top of both versions. */
 function Header({ children }: { children: ReactNode }) {
+  useScheme();
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
@@ -87,6 +90,7 @@ function Header({ children }: { children: ReactNode }) {
 
 /** A frosted shortcut in the header: an icon, a label and an optional figure. */
 function QuickTile({ icon: Icon, label, value, onPress }: { icon: IconComponent; label: string; value?: string; onPress: () => void }) {
+  useScheme();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={value ? `${label}, ${value}` : label} onPress={onPress} style={({ pressed }) => [styles.tile, pressed && styles.tilePressed]}>
       <View style={styles.tileIcon}>
@@ -102,6 +106,7 @@ function QuickTile({ icon: Icon, label, value, onPress }: { icon: IconComponent;
 
 /** M-80. Also drawn by /dev/account. */
 export function SignedInAccount({ viewer, addresses, onSignOut }: { viewer: { name: string | null; email: string | null; phone: string | null; photoUrl?: string | null }; addresses: number | undefined; onSignOut: () => void }) {
+  useScheme();
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
       <Header>
@@ -170,6 +175,7 @@ export function SignedInAccount({ viewer, addresses, onSignOut }: { viewer: { na
 }
 
 function SignOutSheet({ visible, onClose, onConfirm }: { visible: boolean; onClose: () => void; onConfirm: () => void }) {
+  useScheme();
   return (
     <BottomSheet visible={visible} onClose={onClose}>
       <Text variant="heading">Sign out of Farmkeke?</Text>
@@ -191,6 +197,7 @@ function SignOutSheet({ visible, onClose, onConfirm }: { visible: boolean; onClo
 
 /** M-81: sign in from the header, help rows, and Sell on Farmkeke. */
 function GuestAccount() {
+  useScheme();
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
       <Header>
@@ -251,7 +258,7 @@ function GuestAccount() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   scroll: { paddingBottom: spacing.xxxl },
   flex: { flex: 1, minWidth: 0 },
@@ -313,4 +320,4 @@ const styles = StyleSheet.create({
   sellLinks: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   sellLink: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16, color: colors.onForest },
   sellLinkStrong: { fontFamily: fonts.bold, color: colors.lime },
-});
+})));

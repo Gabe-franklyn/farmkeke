@@ -8,6 +8,7 @@ import { OrderView } from "@/features/orders/OrderView";
 import { ProblemForm } from "@/features/orders/ProblemForm";
 import type { OrderDetail } from "@/features/orders/useOrder";
 import { colors, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 const H = 3_600_000;
 const now = Date.now();
@@ -88,6 +89,7 @@ const SAMPLES: Record<string, { label: string; order: object }> = {
 };
 
 export default function OrderSamples() {
+  useScheme();
   const { state = "out" } = useLocalSearchParams<{ state?: string }>();
   const sample = SAMPLES[state] ?? SAMPLES.out!;
   return (
@@ -104,8 +106,8 @@ export default function OrderSamples() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   picker: { position: "absolute", left: 0, right: 0, bottom: 0, paddingVertical: spacing.sm, backgroundColor: "rgba(255,255,255,0.95)" },
   chips: { gap: spacing.sm, paddingHorizontal: spacing.md },
-});
+})));

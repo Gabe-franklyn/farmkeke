@@ -5,8 +5,10 @@ import { StyleSheet, View } from "react-native";
 import { Button, StatusScreen, Text } from "@/components/ui";
 import { closeAuth } from "@/features/auth/navigation";
 import { colors, radii, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 export default function AccountCreated() {
+  useScheme();
   const { name } = useLocalSearchParams<{ name?: string }>();
   const first = name?.trim().split(/\s+/)[0];
   return (
@@ -27,7 +29,7 @@ export default function AccountCreated() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   pill: {
     flexDirection: "row",
     alignItems: "center",
@@ -37,4 +39,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
   },
-});
+})));

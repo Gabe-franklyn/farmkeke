@@ -22,6 +22,7 @@ import { borders, colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
 import { useLightStatusBar } from "@/theme/useLightStatusBar";
 import { EmptyCard, FarmOrderRow, Section } from "./ui";
+import { themed, useScheme } from "@/theme/theme";
 
 type Dash = NonNullable<FunctionReturnType<typeof api.orders.farmer.dashboard>>;
 type Checklist = { profile: boolean; collection: boolean; firstListing: boolean };
@@ -42,6 +43,7 @@ export type DashboardProps = {
 const openOrder = (id: string) => router.push({ pathname: "/farm-order/[id]", params: { id } });
 
 export function DashboardView(p: DashboardProps) {
+  useScheme();
   useLightStatusBar();
   const insets = useSafeAreaInsets();
   const d = p.dash;
@@ -174,6 +176,7 @@ export function DashboardView(p: DashboardProps) {
 
 /** A quick action: an icon in a soft square and a short label, with an optional count. */
 function Action({ icon: Icon, label, count = 0, tone = "plain", onPress }: { icon: IconComponent; label: string; count?: number; tone?: "plain" | "lime" | "alert"; onPress: () => void }) {
+  useScheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -199,7 +202,7 @@ function Action({ icon: Icon, label, count = 0, tone = "plain", onPress }: { ico
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   scroll: { paddingBottom: spacing.xxxl },
   flex: { flex: 1 },
@@ -285,4 +288,4 @@ const styles = StyleSheet.create({
   lowPressed: { backgroundColor: colors.surfaceSoft },
   lowDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.pending },
   lowNote: { maxWidth: "45%", fontFamily: fonts.medium, fontSize: 11.5, lineHeight: 15, color: colors.pendingInk },
-});
+})));

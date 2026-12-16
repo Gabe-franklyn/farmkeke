@@ -7,6 +7,7 @@ import { useId } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Defs, Path, Pattern, RadialGradient, Rect, Stop } from "react-native-svg";
 import { colors } from "@/theme/tokens";
+import { useScheme } from "@/theme/theme";
 
 type Props = {
   style?: StyleProp<ViewStyle>;
@@ -17,6 +18,7 @@ type Props = {
 };
 
 export function ForestBackdrop({ style, grid = true, glow = "right" }: Props) {
+  useScheme();
   // SVG ids are global on the web, so each backdrop gets its own
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
   return (

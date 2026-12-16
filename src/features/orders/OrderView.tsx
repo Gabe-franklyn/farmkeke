@@ -22,10 +22,12 @@ import { PickupQr } from "./PickupQr";
 import { badge, ENDED, RANK } from "./status";
 import { orderSteps } from "./steps";
 import type { OrderDetail } from "./useOrder";
+import { themed, useScheme } from "@/theme/theme";
 
 const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
 
 export function OrderView({ order: o }: { order: OrderDetail }) {
+  useScheme();
   return o.viewOnly ? <ViewOnly o={o} /> : ENDED.includes(o.status) ? <Ended o={o} /> : <Tracking o={o} />;
 }
 
@@ -33,6 +35,7 @@ export function OrderView({ order: o }: { order: OrderDetail }) {
 // M-63
 
 function Tracking({ o }: { o: OrderDetail }) {
+  useScheme();
   const pickup = o.fulfilment === "pickup";
   const b = badge(o.status, o.fulfilment, o.paid);
   const payToken = o.bill?.state === "ready_to_pay" ? o.bill.payToken : null;
@@ -114,6 +117,7 @@ function Tracking({ o }: { o: OrderDetail }) {
 }
 
 function CodeCard({ o }: { o: OrderDetail }) {
+  useScheme();
   const code = o.pickupCode!;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel="Open your pickup code full screen" onPress={() => router.push({ pathname: "/order/[id]/code", params: { id: o._id } })} style={styles.code}>
@@ -140,6 +144,7 @@ function CodeCard({ o }: { o: OrderDetail }) {
 }
 
 function NextStep({ o, payToken }: { o: OrderDetail; payToken: string | null }) {
+  useScheme();
   const pickup = o.fulfilment === "pickup";
   const r = RANK[o.status] ?? 0;
   const rider = o.rider ? shortName(o.rider.name).split(" ")[0] : null;
@@ -259,6 +264,7 @@ function NextStep({ o, payToken }: { o: OrderDetail; payToken: string | null }) 
 }
 
 function CollectFrom({ o }: { o: OrderDetail }) {
+  useScheme();
   const f = o.collectFrom!;
   const place = [f.address, f.lga, f.state].filter(Boolean).join(", ");
   // Ready as soon as the farm accepts; the days to collect start once it's paid
@@ -287,6 +293,7 @@ function CollectFrom({ o }: { o: OrderDetail }) {
 }
 
 function Items({ o }: { o: OrderDetail }) {
+  useScheme();
   return (
     <View style={styles.card}>
       <Text variant="heading">{plural(o.items.length, "item")}</Text>
@@ -320,6 +327,7 @@ function Items({ o }: { o: OrderDetail }) {
 }
 
 function Line({ label, value, bold = false }: { label: string; value: string; bold?: boolean }) {
+  useScheme();
   return (
     <View style={styles.line}>
       <Text variant={bold ? "bodyMedium" : "caption"} style={bold && styles.semibold}>
@@ -333,6 +341,7 @@ function Line({ label, value, bold = false }: { label: string; value: string; bo
 }
 
 function Payment({ o }: { o: OrderDetail }) {
+  useScheme();
   // Farmkeke holds the farm's share until the order is confirmed (before 12
   // Dec 2026, Paystack split it at once). Refunds come from Farmkeke.
   const [title, sub] =
@@ -361,6 +370,7 @@ function Payment({ o }: { o: OrderDetail }) {
 }
 
 function Row({ icon: Icon, label, title, detail, onPress, link }: { icon: IconComponent; label: string; title: string; detail?: string; onPress?: () => void; link?: string }) {
+  useScheme();
   return (
     <Pressable disabled={!onPress} onPress={onPress} accessibilityRole={onPress ? "button" : undefined} style={[styles.card, styles.row]}>
       <View style={styles.rowIcon}>
@@ -381,6 +391,7 @@ function Row({ icon: Icon, label, title, detail, onPress, link }: { icon: IconCo
 }
 
 function HelpRow({ icon: Icon, label, onPress }: { icon: IconComponent; label: string; onPress: () => void }) {
+  useScheme();
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.help, pressed && styles.helpPressed]}>
       <Icon size={20} color={colors.forest} />
@@ -402,6 +413,7 @@ const DECLINED_BECAUSE: Record<string, string> = {
 };
 
 function Ended({ o }: { o: OrderDetail }) {
+  useScheme();
   const title = o.status === "declined" ? `${o.farmName} couldn't take this order` : o.status === "expired" ? `${o.farmName} didn't accept in time` : o.cancelReason === "bill_not_paid" ? "The bill wasn't paid in time" : "This order was cancelled";
   const reason =
     o.status === "declined" && o.declineReason && DECLINED_BECAUSE[o.declineReason]
@@ -435,6 +447,7 @@ function Ended({ o }: { o: OrderDetail }) {
 // View only (Find my order on another phone)
 
 function ViewOnly({ o }: { o: OrderDetail }) {
+  useScheme();
   const b = badge(o.status, o.fulfilment, o.paid);
   return (
     <SafeAreaView style={styles.screen}>
@@ -470,7 +483,7 @@ function ViewOnly({ o }: { o: OrderDetail }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   flex: { flex: 1 },
   medium: { fontFamily: fonts.medium },
@@ -503,4 +516,4 @@ const styles = StyleSheet.create({
   help: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 48, borderRadius: radii.md },
   helpPressed: { backgroundColor: colors.surfaceSoft },
   viewOnly: { flexDirection: "row", gap: spacing.md, padding: spacing.lg, borderRadius: radii.lg + 4, backgroundColor: colors.pendingSoft },
-});
+})));

@@ -12,6 +12,7 @@ import Animated, {
 import { useReduceMotion as useReducedMotion } from "@/lib/useReduceMotion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, motion, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 type Props = {
   visible: boolean;
@@ -28,6 +29,7 @@ type Props = {
  * spring (a touch of settle, no bounce) and drops away quickly on close.
  */
 export function BottomSheet({ visible, onClose, children, dismissible = true, handle = true }: Props) {
+  useScheme();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
   const [mounted, setMounted] = useState(visible);
@@ -91,7 +93,7 @@ export function BottomSheet({ visible, onClose, children, dismissible = true, ha
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   scrim: { backgroundColor: colors.scrim },
   sheet: {
     position: "absolute",
@@ -113,4 +115,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.line,
     marginBottom: spacing.sm,
   },
-});
+})));

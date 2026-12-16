@@ -10,10 +10,12 @@ import { Button, Notice, Screen, ScreenHeader, Text, TextField } from "@/compone
 import { useLookup } from "@/features/orders/useOrder";
 import { validPhone } from "@/lib/phone";
 import { colors, radii, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 type Errors = Partial<Record<"number" | "phone" | "form", string>>;
 
 export default function FindOrder() {
+  useScheme();
   const convex = useConvex();
   const remember = useLookup((s) => s.remember);
   const [number, setNumber] = useState("");
@@ -90,8 +92,8 @@ export default function FindOrder() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   content: { gap: spacing.lg },
   intro: { gap: spacing.md },
   icon: { width: 56, height: 56, borderRadius: radii.lg, backgroundColor: colors.lime, alignItems: "center", justifyContent: "center" },
-});
+})));

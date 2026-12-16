@@ -22,10 +22,12 @@ import { photoProps } from "@/lib/preloadImages";
 import { usePrefs } from "@/store/prefs";
 import { borders, colors } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 type Role = "shop" | "farm";
 
 export default function GetStarted() {
+  useScheme();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const setOnboardingSeen = usePrefs((s) => s.setOnboardingSeen);
@@ -113,6 +115,7 @@ export default function GetStarted() {
 
 /** A choice card: the chosen one gets a forest outline, a soft tint and a tick. */
 function RoleCard({ icon: Icon, title, body, selected, onPress }: { icon: IconComponent; title: string; body: string; selected: boolean; onPress: () => void }) {
+  useScheme();
   const on = useSharedValue(selected ? 1 : 0);
   useEffect(() => {
     on.value = withTiming(selected ? 1 : 0, { duration: 220, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System });
@@ -145,7 +148,7 @@ function RoleCard({ icon: Icon, title, body, selected, onPress }: { icon: IconCo
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.forestDeep },
   scroll: { flexGrow: 1 },
   flex: { flex: 1 },
@@ -166,4 +169,4 @@ const styles = StyleSheet.create({
   actions: { gap: 10, marginTop: 22 },
   outline: { borderColor: colors.line },
   link: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 20, color: colors.forest, textAlign: "center", paddingVertical: 8, marginTop: 4 },
-});
+})));

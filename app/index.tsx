@@ -6,8 +6,10 @@ import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { Text, Wordmark } from "@/components/ui";
 import { usePrefs, usePrefsHydrated } from "@/store/prefs";
 import { colors, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 export default function Splash() {
+  useScheme();
   const hydrated = usePrefsHydrated();
   const { isLoading } = useConvexAuth();
   const onboardingSeen = usePrefs((s) => s.onboardingSeen);
@@ -32,8 +34,8 @@ export default function Splash() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white, alignItems: "center", justifyContent: "center" },
   tagline: { marginTop: spacing.xs },
   spinner: { position: "absolute", bottom: 80 },
-});
+})));

@@ -11,8 +11,10 @@ import { useOrder } from "@/features/orders/useOrder";
 import { formatHours } from "@/lib/hours";
 import { colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 export default function PickupCode() {
+  useScheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const access = useOrder(id);
   const o = access.state === "ok" ? access.order : null;
@@ -82,7 +84,7 @@ export default function PickupCode() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.forest },
   flex: { flex: 1 },
   top: { flexDirection: "row", justifyContent: "flex-end", paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
@@ -94,4 +96,4 @@ const styles = StyleSheet.create({
   qr: { alignSelf: "center", padding: spacing.lg, borderRadius: radii.lg + 8, backgroundColor: colors.white },
   note: { flexDirection: "row", gap: spacing.md, padding: spacing.md, borderRadius: radii.md, backgroundColor: "rgba(255,255,255,0.08)" },
   where: { gap: 2, padding: spacing.md, borderRadius: radii.md, backgroundColor: "rgba(255,255,255,0.08)" },
-});
+})));

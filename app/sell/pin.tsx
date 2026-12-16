@@ -16,8 +16,10 @@ import { errorCode } from "@/lib/errors";
 import { showToast } from "@/store/toast";
 import { colors } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 export default function PinStep() {
+  useScheme();
   const { mode } = useLocalSearchParams<{ mode?: string }>();
   const { verify } = usePhoneAuth();
   const after = useAfterFarmerSignIn();
@@ -112,10 +114,10 @@ export default function PinStep() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   flex: { flex: 1, minHeight: 24 },
   head: { alignItems: "center", gap: 18, paddingTop: 22 },
   lock: { width: 64, height: 64, borderRadius: 20, backgroundColor: colors.lime, alignItems: "center", justifyContent: "center", boxShadow: "0px 14px 34px 0px rgba(169, 214, 84, 0.35)" },
   error: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18, color: "#FF9C9C", textAlign: "center" },
   tip: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: colors.onForest, textAlign: "center", marginTop: 22, opacity: 0.85 },
-});
+})));

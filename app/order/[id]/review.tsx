@@ -15,11 +15,13 @@ import { errorCode } from "@/lib/errors";
 import { showToast } from "@/store/toast";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 const TAGS = ["Fresh", "Well packed", "On time", "Good value", "Friendly farmer", "As described"];
 const WORDS = ["", "Poor", "Not great", "Okay", "Good", "Excellent"];
 
 export default function Review() {
+  useScheme();
   const params = useLocalSearchParams<{ id: string; rating?: string }>();
   const { isLoading } = useConvexAuth();
   // Load through the order first: a bad link (not an order id) shows "can't rate" instead of failing
@@ -151,6 +153,7 @@ export default function Review() {
 }
 
 function Stars({ value, onChange, size }: { value: number; onChange: (n: number) => void; size: number }) {
+  useScheme();
   return (
     <View style={styles.stars} accessibilityRole="adjustable" accessibilityValue={{ min: 0, max: 5, now: value }}>
       {[1, 2, 3, 4, 5].map((n) => (
@@ -162,7 +165,7 @@ function Stars({ value, onChange, size }: { value: number; onChange: (n: number)
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   content: { gap: spacing.md },
   flex: { flex: 1 },
   semibold: { fontFamily: fonts.semibold },
@@ -189,4 +192,4 @@ const styles = StyleSheet.create({
     // The box is the outline; no second browser focus ring on web
     ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : {}),
   },
-});
+})));

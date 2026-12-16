@@ -24,6 +24,7 @@ import { Text } from "@/components/ui";
 import { errorFeedback, keyFeedback } from "@/lib/haptics";
 import { colors } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 type Props = {
   value: string;
@@ -44,6 +45,7 @@ type Props = {
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del"] as const;
 
 export function PinPad({ value, onChange, onFilled, length = 4, error = false, disabled = false, label, tone = "dark", dots = true }: Props) {
+  useScheme();
   const light = tone === "light";
   const reduceMotion = useReducedMotion();
   const shake = useSharedValue(0);
@@ -117,6 +119,7 @@ export function PinPad({ value, onChange, onFilled, length = 4, error = false, d
 }
 
 function Dot({ on, error, light }: { on: boolean; error: boolean; light: boolean }) {
+  useScheme();
   const scale = useSharedValue(1);
   useEffect(() => {
     if (on) scale.value = withSequence(withTiming(1.35, { duration: 90, reduceMotion: ReduceMotion.System }), withSpring(1, { damping: 12, reduceMotion: ReduceMotion.System }));
@@ -126,6 +129,7 @@ function Dot({ on, error, light }: { on: boolean; error: boolean; light: boolean
 }
 
 function Key({ label, onPress, disabled, light }: { label: string; onPress: () => void; disabled: boolean; light: boolean }) {
+  useScheme();
   const del = label === "del";
   return (
     <Pressable
@@ -151,7 +155,7 @@ function Key({ label, onPress, disabled, light }: { label: string; onPress: () =
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   wrap: { alignItems: "center", gap: 36 },
   dots: { flexDirection: "row", gap: 18, height: 22, alignItems: "center" },
   dot: { width: 18, height: 18, borderRadius: 9 },
@@ -173,4 +177,4 @@ const styles = StyleSheet.create({
   keyFaceLight: { backgroundColor: colors.surfaceSoft, borderWidth: 1, borderColor: colors.line },
   keyPressedLight: { backgroundColor: colors.tint, borderColor: colors.lime, transform: [{ scale: 0.95 }] },
   digitLight: { color: colors.forest },
-});
+})));

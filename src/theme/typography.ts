@@ -7,6 +7,7 @@ import { Montserrat_600SemiBold } from "@expo-google-fonts/montserrat/600SemiBol
 import { Montserrat_700Bold } from "@expo-google-fonts/montserrat/700Bold";
 import { Montserrat_800ExtraBold } from "@expo-google-fonts/montserrat/800ExtraBold";
 import type { TextStyle } from "react-native";
+import { themed } from "./theme";
 import { colors } from "./tokens";
 
 // Loaded once in the root layout; the keys are the fontFamily names below.
@@ -37,7 +38,7 @@ export const fonts = {
 // A compact scale (26 Oct 2026): small, quiet section labels and modest
 // headings, like the cleanest banking apps, so screens read as calm and
 // uncluttered. Body text stays at 14 for comfortable reading.
-export const type = {
+export const type = themed(() => ({
   display: { fontFamily: fonts.displaySemibold, fontSize: 28, lineHeight: 34, color: colors.ink },
   displaySmall: { fontFamily: fonts.displaySemibold, fontSize: 21, lineHeight: 27, color: colors.ink },
   // Tab titles ("Settings & Support", "Orders")
@@ -64,6 +65,6 @@ export const type = {
   price: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.forest },
   priceLarge: { fontFamily: fonts.bold, fontSize: 26, lineHeight: 32, color: colors.ink },
   button: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 18 },
-} satisfies Record<string, TextStyle>;
+}) satisfies Record<string, TextStyle>);
 
 export type TypeVariant = keyof typeof type;

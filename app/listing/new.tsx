@@ -8,8 +8,10 @@ import { ActivityIndicator, View } from "react-native";
 import { Button, StatusScreen } from "@/components/ui";
 import { errorCode, errorMessage } from "@/lib/errors";
 import { colors } from "@/theme/tokens";
+import { useScheme } from "@/theme/theme";
 
 export default function NewListing() {
+  useScheme();
   const createDraft = useMutation(api.listings.createDraft);
   const [error, setError] = useState<string | null>(null);
   const started = useRef(false);

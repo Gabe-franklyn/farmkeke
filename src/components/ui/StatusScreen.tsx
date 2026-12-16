@@ -5,15 +5,16 @@ import { Stagger } from "@/components/motion/reveal";
 import { colors, spacing } from "@/theme/tokens";
 import { Screen } from "./Screen";
 import { Text } from "./Text";
+import { themed, useScheme } from "@/theme/theme";
 
 type Tone = "brand" | "success" | "error" | "pending";
 
-const tones: Record<Tone, { bg: string; fg: string }> = {
+const tones: Record<Tone, { bg: string; fg: string }> = themed(() => ({
   brand: { bg: colors.lime, fg: colors.forest },
   success: { bg: colors.successSoft, fg: colors.success },
   error: { bg: colors.errorSoft, fg: colors.error },
   pending: { bg: colors.pendingSoft, fg: colors.pendingInk },
-};
+}));
 
 type Props = {
   icon: IconComponent;
@@ -29,6 +30,7 @@ type Props = {
 
 /** Full-screen outcome: success, error, waiting (account created, link expired, maintenance…). */
 export function StatusScreen({ icon: Icon, tone = "brand", title, message, children, actions, header }: Props) {
+  useScheme();
   const t = tones[tone];
   return (
     <Screen header={header} footer={actions} revealContent={false}>

@@ -15,12 +15,14 @@ import { Card } from "@/features/farm/ui";
 import { errorCode, errorData, errorMessage } from "@/lib/errors";
 import { showToast } from "@/store/toast";
 import { colors, radii, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 const BANK_OPTIONS = BANKS.map((b) => ({ value: b.code, label: b.name }));
 
 type Check = { state: "idle" } | { state: "checking" } | { state: "found"; name: string } | { state: "manual" } | { state: "error"; message: string };
 
 export default function PayoutAccount() {
+  useScheme();
   const insets = useSafeAreaInsets();
   const farm = useQuery(api.farms.mine);
   const resolve = useAction(api.payments.bank.resolveAccount);
@@ -192,7 +194,7 @@ export default function PayoutAccount() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   flex: { flex: 1 },
   content: { paddingHorizontal: spacing.screen, paddingBottom: spacing.xl, gap: spacing.md },
@@ -204,4 +206,4 @@ const styles = StyleSheet.create({
   sheetHead: { alignItems: "center", gap: spacing.xs, paddingTop: spacing.xs },
   lockIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.tint, alignItems: "center", justifyContent: "center", marginBottom: spacing.xs },
   dock: { paddingHorizontal: spacing.screen, paddingTop: spacing.md, backgroundColor: colors.canvas },
-});
+})));

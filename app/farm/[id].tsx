@@ -11,8 +11,10 @@ import { Avatar, Button, Chip, Notice, ScreenHeader, Skeleton, StatusScreen, Tex
 import { ProductGrid } from "@/features/shop/ProductGrid";
 import { useShopContext } from "@/features/shop/useShopContext";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 export default function FarmPage() {
+  useScheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { today } = useShopContext();
   const farm = useQuery(api.storefront.farm, { id, today });
@@ -140,6 +142,7 @@ export default function FarmPage() {
 }
 
 function Stat({ label, value, icon: Icon }: { label: string; value: string; icon?: typeof Star }) {
+  useScheme();
   return (
     <View style={styles.stat}>
       <View style={styles.statValue}>
@@ -153,7 +156,7 @@ function Stat({ label, value, icon: Icon }: { label: string; value: string; icon
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white },
   head: { gap: spacing.lg, paddingBottom: spacing.lg },
   // Loading lines, at the loaded text's line heights
@@ -179,4 +182,4 @@ const styles = StyleSheet.create({
   ways: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   cats: { gap: spacing.sm },
   empty: { paddingVertical: spacing.xxxl },
-});
+})));

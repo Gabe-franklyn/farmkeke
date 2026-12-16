@@ -4,12 +4,14 @@ import { ChevronRight } from "@/components/icons";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/components/ui";
 import { colors, radii, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 type Checklist = { profile: boolean; collection: boolean; firstListing: boolean };
 
 export const setupDone = (c: Checklist) => [c.profile, c.collection, c.firstListing].filter(Boolean).length;
 
 export function SetupCard({ checklist }: { checklist: Checklist }) {
+  useScheme();
   const done = setupDone(checklist);
   return (
     <Pressable
@@ -30,7 +32,7 @@ export function SetupCard({ checklist }: { checklist: Checklist }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   card: {
     flexDirection: "row",
     alignItems: "center",
@@ -44,4 +46,4 @@ const styles = StyleSheet.create({
   flex: { flex: 1, gap: 4 },
   track: { height: 6, borderRadius: 3, backgroundColor: colors.tint, marginTop: spacing.xs },
   fill: { height: 6, borderRadius: 3, backgroundColor: colors.lime },
-});
+})));

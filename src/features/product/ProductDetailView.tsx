@@ -12,6 +12,7 @@ import { formatNaira } from "@/lib/money";
 import { borders, colors, radii, shadow, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
 import { useScreenWidth } from "@/theme/useScreenSize";
+import { themed, useScheme } from "@/theme/theme";
 
 type Unit = { unitId: string; priceKobo: number; stock: number; minOrder: number; singular: string; plural: string };
 
@@ -51,6 +52,7 @@ function harvestLabel(day: string): string {
 }
 
 export function ProductDetailView(props: Props) {
+  useScheme();
   const width = useScreenWidth();
   const [photoIndex, setPhotoIndex] = useState(0);
   const unit = props.units.find((u) => u.unitId === props.selectedUnitId) ?? props.units[0];
@@ -236,6 +238,7 @@ export function ProductDetailView(props: Props) {
 }
 
 function FulfilmentRow({ icon: Icon, label, available, note }: { icon: typeof Truck; label: string; available: boolean; note?: string }) {
+  useScheme();
   return (
     <View style={styles.fulfilmentRow}>
       <Icon size={18} color={available ? colors.forest : colors.inkMuted} />
@@ -254,7 +257,7 @@ function FulfilmentRow({ icon: Icon, label, available, note }: { icon: typeof Tr
 
 const FARM_PHOTO = 56;
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   placeholder: { backgroundColor: colors.placeholder, alignItems: "center", justifyContent: "center" },
   photoBar: {
     position: "absolute",
@@ -349,4 +352,4 @@ const styles = StyleSheet.create({
   fulfilment: { backgroundColor: colors.white, borderRadius: radii.lg + 4, borderWidth: borders.hairline, borderColor: colors.line },
   fulfilmentRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md },
   about: { gap: spacing.xs },
-});
+})));

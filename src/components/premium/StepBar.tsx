@@ -6,6 +6,7 @@ import { StyleSheet, View } from "react-native";
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import { APPLE_EASE_UI } from "@/theme/navigation";
 import { colors } from "@/theme/tokens";
+import { useScheme } from "@/theme/theme";
 
 type Props = {
   total: number;
@@ -17,6 +18,7 @@ type Props = {
 };
 
 export function StepBar({ total, current, progress = 0.5, tone = "light" }: Props) {
+  useScheme();
   const dark = tone === "dark";
   return (
     <View style={styles.row} accessible accessibilityRole="progressbar" accessibilityLabel={`Step ${current} of ${total}`}>
@@ -30,6 +32,7 @@ export function StepBar({ total, current, progress = 0.5, tone = "light" }: Prop
 }
 
 function Segment({ fill, animate, dark }: { fill: number; animate: boolean; dark: boolean }) {
+  useScheme();
   const width = useSharedValue(animate ? 0 : fill);
   useEffect(() => {
     // Quick and on the app's curve, so the bar keeps pace with the screen sliding in (Dec 2026)

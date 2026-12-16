@@ -19,10 +19,12 @@ import { useShopContext } from "@/features/shop/useShopContext";
 import { useSearches } from "@/store/searches";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
 import { useScreenWidth } from "@/theme/useScreenSize";
+import { themed, useScheme } from "@/theme/theme";
 
 const PAGE = 24;
 
 export default function Search() {
+  useScheme();
   const params = useLocalSearchParams<{ q?: string }>();
   const { today } = useShopContext();
   const [text, setText] = useState(params.q ?? "");
@@ -234,7 +236,7 @@ export default function Search() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white },
   flex: { flex: 1 },
   shrink: { flexShrink: 1 },
@@ -268,4 +270,4 @@ const styles = StyleSheet.create({
   farmCopy: { flexShrink: 1 },
   farmName: { flexDirection: "row", alignItems: "center", gap: 4 },
   none: { paddingTop: spacing.xxl, gap: spacing.xxl },
-});
+})));

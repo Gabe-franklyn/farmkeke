@@ -12,11 +12,13 @@ import { colors, radii, spacing } from "@/theme/tokens";
 import { locate, mapAvailable, pinSubtitle, startingPoint, type Coords } from "./pin";
 import { PinPicker as LocationOnly } from "./PinPicker.web";
 import { PinRow } from "./PinRow";
+import { themed, useScheme } from "@/theme/theme";
 
 // About 300m across: close enough to see the street and the gate
 const ZOOM = { latitudeDelta: 0.003, longitudeDelta: 0.003 };
 
 export function PinPicker({ value, onChange }: { value: Coords | undefined; onChange: (c: Coords) => void }) {
+  useScheme();
   const [open, setOpen] = useState(false);
   const [start, setStart] = useState<Coords | null>(null);
   const [opening, setOpening] = useState(false);
@@ -47,6 +49,7 @@ export function PinPicker({ value, onChange }: { value: Coords | undefined; onCh
 }
 
 function PinMap({ start, onClose, onDone }: { start: Coords; onClose: () => void; onDone: (c: Coords) => void }) {
+  useScheme();
   const map = useRef<MapView>(null);
   const centre = useRef<Coords>(start);
   const [note, setNote] = useState<string | null>(null);
@@ -105,7 +108,7 @@ function PinMap({ start, onClose, onDone }: { start: Coords; onClose: () => void
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.surfaceSoft },
   pinWrap: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center" },
   // Lift the icon so its point, not its middle, is on the map's centre
@@ -123,4 +126,4 @@ const styles = StyleSheet.create({
   bottom: { position: "absolute", left: 0, right: 0, bottom: 0 },
   bottomCard: { margin: spacing.md, padding: spacing.md, borderRadius: radii.lg, backgroundColor: colors.white, gap: spacing.sm },
   flex: { flex: 1 },
-});
+})));

@@ -6,6 +6,7 @@ import { fonts } from "@/theme/typography";
 import { PressableScale } from "./PressableScale";
 import { Skeleton } from "./Skeleton";
 import { Text } from "./Text";
+import { themed, useScheme } from "@/theme/theme";
 
 // The label's line height (Text "small")
 const LABEL_LINE = 15;
@@ -34,6 +35,7 @@ type Props = {
 
 /** Illustrated category tile (Home row, Categories, Search). */
 export function CategoryTile({ name, illustration, selected = false, onPress, icon: Icon }: Props) {
+  useScheme();
   const art = ART[illustration];
   return (
     <PressableScale
@@ -64,6 +66,7 @@ export function CategoryTile({ name, illustration, selected = false, onPress, ic
  * a tile with a two-line label (a row's tallest), so the row doesn't move.
  */
 export function CategoryTileSkeleton({ index = 0 }: { index?: number }) {
+  useScheme();
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.wrap, styles.loading]}>
       <Skeleton width={sizes.categoryTile} height={sizes.categoryTile} radius={radii.lg} style={styles.tileLoading} />
@@ -79,7 +82,7 @@ export function categoryTileSlots(rowWidth: number, inset: number, gap: number) 
   return Math.max(1, Math.ceil((rowWidth - inset) / (sizes.categoryTile + 8 + gap)));
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   loading: { height: sizes.categoryTile + spacing.xs + 1 + 2 * LABEL_LINE },
   tileLoading: { backgroundColor: colors.tint },
   labelLoading: { height: LABEL_LINE, justifyContent: "center" },
@@ -95,4 +98,4 @@ const styles = StyleSheet.create({
   tileSelected: { backgroundColor: colors.lime },
   art: { width: 36, height: 36 },
   label: { alignSelf: "stretch", fontFamily: fonts.medium },
-});
+})));

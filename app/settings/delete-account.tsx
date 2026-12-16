@@ -10,6 +10,7 @@ import { errorCode, errorMessage } from "@/lib/errors";
 import { useSignOut } from "@/lib/session";
 import { usePrefs } from "@/store/prefs";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 const CONSEQUENCES: { icon: IconComponent; text: string }[] = [
   { icon: CloseCircle, text: "Your name, addresses and saved items are deleted." },
@@ -26,6 +27,7 @@ const FARM_CONSEQUENCE = {
 // No useAccount() guard here: it would redirect away mid-deletion. The
 // server action checks the session and password (or a farmer's PIN) itself.
 export default function DeleteAccount() {
+  useScheme();
   const deleteAccount = useAction(api.account.deleteAccount);
   const viewer = useQuery(api.users.viewer);
   const { farm } = useLocalSearchParams<{ farm?: string }>();
@@ -115,7 +117,7 @@ export default function DeleteAccount() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   body: { gap: spacing.lg, paddingBottom: spacing.xxl },
   icon: {
     width: 56,
@@ -129,4 +131,4 @@ const styles = StyleSheet.create({
   item: { flexDirection: "row", gap: spacing.md, padding: spacing.md, alignItems: "flex-start" },
   itemDivider: { borderTopWidth: borders.hairline, borderTopColor: colors.line },
   flex: { flex: 1 },
-});
+})));

@@ -11,6 +11,7 @@ import Bank from "../sell/apply/bank";
 import Photos from "../sell/apply/photos";
 import Profile from "../sell/apply/profile";
 import Review from "../sell/apply/review";
+import { themed, useScheme } from "@/theme/theme";
 
 const base = {
   _id: "app" as Id<"farmerApplications">,
@@ -51,6 +52,7 @@ const SAMPLES: Record<string, { label: string; app: object; Screen: () => React.
 };
 
 export default function SellSamples() {
+  useScheme();
   const { s = "profile" } = useLocalSearchParams<{ s?: string }>();
   const sample = SAMPLES[s] ?? SAMPLES.profile!;
   return (
@@ -71,9 +73,9 @@ export default function SellSamples() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   flex: { flex: 1 },
   picker: { paddingVertical: spacing.xs, backgroundColor: colors.white, borderBottomWidth: 1, borderBottomColor: colors.line },
   chips: { gap: spacing.sm, paddingHorizontal: spacing.md },
-});
+})));

@@ -12,10 +12,12 @@ import { nextStepPath, STEPS } from "@/features/farmer/constants";
 import { useSwitchMode } from "@/features/farmer/useSwitchMode";
 import { errorMessage } from "@/lib/errors";
 import { colors, radii, spacing } from "@/theme/tokens";
+import { useScheme } from "@/theme/theme";
 
 const day = (ms: number) => new Date(ms).toLocaleDateString("en-NG", { weekday: "short", day: "numeric", month: "short" });
 
 export default function ApplicationStatus() {
+  useScheme();
   const app = useQuery(api.farmerApplications.mine);
   const start = useMutation(api.farmerApplications.start);
   const switchMode = useSwitchMode();

@@ -15,11 +15,13 @@ import { SellShell, SellTitle } from "@/features/sell/SellShell";
 import { errorCode, errorMessage } from "@/lib/errors";
 import { colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 const BANK_OPTIONS = BANKS.map((b) => ({ value: b.code, label: b.name }));
 type Check = { state: "idle" } | { state: "checking" } | { state: "found"; name: string } | { state: "manual" } | { state: "error"; message: string };
 
 export default function BankDetails() {
+  useScheme();
   const { from } = useLocalSearchParams<{ from?: string }>();
   const app = useEditableApplication();
   const resolve = useAction(api.payments.bank.resolveAccount);
@@ -169,6 +171,7 @@ export default function BankDetails() {
 }
 
 function Row({ icon: Icon, text }: { icon: typeof Cash; text: string }) {
+  useScheme();
   return (
     <View style={styles.row}>
       <Icon size={16} color={colors.forest} />
@@ -179,7 +182,7 @@ function Row({ icon: Icon, text }: { icon: typeof Cash; text: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   flex: { flex: 1 },
   status: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44, paddingHorizontal: spacing.md },
   found: { backgroundColor: colors.tint, borderRadius: radii.md },
@@ -194,4 +197,4 @@ const styles = StyleSheet.create({
   previewName: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 19, color: colors.white },
   verified: { flexDirection: "row", alignItems: "center", gap: 4, height: 26, paddingHorizontal: 10, borderRadius: 99, backgroundColor: colors.lime },
   verifiedText: { fontFamily: fonts.semibold, fontSize: 11.5, lineHeight: 15, color: colors.forest },
-});
+})));

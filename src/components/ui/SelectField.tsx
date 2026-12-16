@@ -7,6 +7,7 @@ import { BottomSheet } from "./BottomSheet";
 import { RadioRow } from "./Choice";
 import { ListGroup } from "./ListRow";
 import { Text } from "./Text";
+import { themed, useScheme } from "@/theme/theme";
 
 type Option = { value: string; label: string; detail?: string };
 
@@ -23,6 +24,7 @@ type Props = {
 
 /** A field that opens a bottom sheet of options. */
 export function SelectField({ label, placeholder, options, value, onChange, error, searchable = false }: Props) {
+  useScheme();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const selected = options.find((o) => o.value === value);
@@ -91,7 +93,7 @@ export function SelectField({ label, placeholder, options, value, onChange, erro
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   wrap: { gap: spacing.sm },
   field: {
     minHeight: 56,
@@ -117,4 +119,4 @@ const styles = StyleSheet.create({
   },
   searchInput: { flex: 1, fontFamily: fonts.regular, fontSize: 15, color: colors.ink },
   list: { maxHeight: 380 },
-});
+})));

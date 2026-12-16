@@ -10,6 +10,7 @@ import { Notice } from "./Notice";
 import { ScreenHeader } from "./ScreenHeader";
 import { Skeleton } from "./Skeleton";
 import { Text } from "./Text";
+import { themed, useScheme } from "@/theme/theme";
 
 type Props = {
   headerTitle: string;
@@ -27,6 +28,7 @@ type Props = {
 };
 
 export function StepScreen({ headerTitle, title, step, totalSteps, intro, loading, banner, staffNote, children, footer }: Props) {
+  useScheme();
   return (
     <SafeAreaView style={styles.screen}>
       <ScreenHeader title={headerTitle} />
@@ -70,7 +72,7 @@ export function StepScreen({ headerTitle, title, step, totalSteps, intro, loadin
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white },
   flex: { flex: 1 },
   progressWrap: { paddingHorizontal: spacing.screen, gap: spacing.xs },
@@ -80,4 +82,4 @@ const styles = StyleSheet.create({
   heading: { gap: spacing.xs },
   skeletons: { gap: spacing.md },
   footer: { paddingHorizontal: spacing.screen, paddingVertical: spacing.md },
-});
+})));

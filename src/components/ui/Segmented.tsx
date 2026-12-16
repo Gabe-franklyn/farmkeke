@@ -5,6 +5,7 @@ import { borders, colors, radii } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
 import { PressableScale } from "./PressableScale";
 import { Text } from "./Text";
+import { themed, useScheme } from "@/theme/theme";
 
 type Option<T extends string> = { value: T; label: string };
 
@@ -20,6 +21,7 @@ export function Segmented<T extends string>({
   value: T;
   onChange: (value: T) => void;
 }) {
+  useScheme();
   const [width, setWidth] = useState(0);
   const index = Math.max(0, options.findIndex((o) => o.value === value));
   // onLayout measures inside the border; the tabs sit inside the padding with a gap between them.
@@ -60,7 +62,7 @@ export function Segmented<T extends string>({
 
 const HEIGHT = 50;
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   frame: {
     height: HEIGHT + PAD * 2,
     borderRadius: radii.md + 2,
@@ -78,4 +80,4 @@ const styles = StyleSheet.create({
   option: { flex: 1, alignItems: "center", justifyContent: "center" },
   on: { fontFamily: fonts.semibold },
   off: { fontFamily: fonts.medium },
-});
+})));

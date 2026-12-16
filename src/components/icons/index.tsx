@@ -36,7 +36,7 @@ function glyph(name: GlyphName): IconComponent {
   const Icon = memo(function Icon({ size = 24, color = colors.ink, strokeWidth = 1.5, fill, variant, accessibilityLabel }: IconProps) {
     const solid = variant === "solid" || (fill !== undefined && fill !== "none" && fill !== "transparent");
     return (
-      <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" accessible={accessibilityLabel !== undefined} accessibilityLabel={accessibilityLabel}>
+      <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" accessible={accessibilityLabel !== undefined ? true : undefined} accessibilityLabel={accessibilityLabel}>
         {draw(solid ? glyphs[name].b : glyphs[name].l, color, strokeWidth)}
       </Svg>
     );
@@ -49,7 +49,7 @@ function drawn(shapes: readonly Shape[], solidShapes: readonly Shape[] = shapes)
   const Icon = memo(function Icon({ size = 24, color = colors.ink, strokeWidth = 1.5, fill, variant, accessibilityLabel }: IconProps) {
     const solid = variant === "solid" || (fill !== undefined && fill !== "none" && fill !== "transparent");
     return (
-      <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" accessible={accessibilityLabel !== undefined} accessibilityLabel={accessibilityLabel}>
+      <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" accessible={accessibilityLabel !== undefined ? true : undefined} accessibilityLabel={accessibilityLabel}>
         {draw(solid ? solidShapes : shapes, color, strokeWidth)}
       </Svg>
     );

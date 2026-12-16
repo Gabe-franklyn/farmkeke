@@ -9,6 +9,7 @@ import { AlertSettingsView, type AlertPrefs } from "@/features/push/AlertSetting
 import type { PushStatus } from "@/features/push/push";
 import { PushPrimer } from "@/features/push/PushPrimer";
 import { colors, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 const SHOP = {
   side: "shop",
@@ -49,6 +50,7 @@ const SCREENS: Record<string, { label: string; side: "shop" | "farm"; status: Pu
 };
 
 function Sample({ id }: { id: string }) {
+  useScheme();
   const s = SCREENS[id] ?? SCREENS.shop!;
   const [prefs, setPrefs] = useState(() => (s.side === "farm" ? FARM : SHOP) as unknown as AlertPrefs);
   const [primer, setPrimer] = useState(s.primer === true);
@@ -67,6 +69,7 @@ function Sample({ id }: { id: string }) {
 }
 
 export default function AlertSamples() {
+  useScheme();
   const { s = "shop" } = useLocalSearchParams<{ s?: string }>();
   return (
     <View style={styles.screen}>
@@ -84,9 +87,9 @@ export default function AlertSamples() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   flex: { flex: 1 },
   picker: { paddingVertical: spacing.xs, backgroundColor: colors.white, borderBottomWidth: 1, borderBottomColor: colors.line },
   chips: { gap: spacing.sm, paddingHorizontal: spacing.md },
-});
+})));

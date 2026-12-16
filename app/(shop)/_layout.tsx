@@ -5,8 +5,10 @@ import { TabBar } from "@/features/shell/TabBar";
 import { useCartSummary } from "@/store/cart";
 import { tabTransition } from "@/theme/navigation";
 import { colors } from "@/theme/tokens";
+import { useScheme } from "@/theme/theme";
 
 export default function ShopTabs() {
+  useScheme();
   const { count } = useCartSummary();
   return (
     <View style={{ flex: 1, backgroundColor: colors.white }}>

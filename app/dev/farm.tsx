@@ -17,6 +17,7 @@ import { ReviewsView, type ReviewFilter } from "@/features/farm/ReviewsView";
 import { SlipView, type Slip } from "@/features/farm/SlipView";
 import type { FarmTab } from "@/features/farm/status";
 import { colors, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 const H = 3_600_000;
 const now = Date.now();
@@ -200,6 +201,7 @@ const SCREENS: Record<string, string> = {
 
 // Moves the sample order along, as the backend would
 function SampleOrder({ start }: { start: string }) {
+  useScheme();
   const [o, setO] = useState<Record<string, unknown>>(() => ORDERS[start] as Record<string, unknown>);
   const step = (patch: Record<string, unknown>) => async () => {
     await wait();
@@ -227,6 +229,7 @@ function SampleOrder({ start }: { start: string }) {
 }
 
 export default function FarmSamples() {
+  useScheme();
   const { s = "dashboard" } = useLocalSearchParams<{ s?: string }>();
   const [tab, setTab] = useState<FarmTab>("new");
   const [filter, setFilter] = useState<ReviewFilter>("all");
@@ -275,9 +278,9 @@ export default function FarmSamples() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   flex: { flex: 1 },
   picker: { paddingVertical: spacing.xs, backgroundColor: colors.white, borderBottomWidth: 1, borderBottomColor: colors.line },
   chips: { gap: spacing.sm, paddingHorizontal: spacing.md },
-});
+})));

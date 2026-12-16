@@ -15,8 +15,10 @@ import { errorCode, errorMessage } from "@/lib/errors";
 import { displayPhone } from "@/lib/phone";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 function Line({ icon: Icon, label, value }: { icon: IconComponent; label: string; value: string | null }) {
+  useScheme();
   return (
     <View style={styles.line}>
       <Icon size={18} color={colors.inkSoft} />
@@ -31,6 +33,7 @@ function Line({ icon: Icon, label, value }: { icon: IconComponent; label: string
 }
 
 function Section({ title, onEdit, problems, children }: { title: string; onEdit: () => void; problems: string[]; children: React.ReactNode }) {
+  useScheme();
   return (
     <View style={[styles.card, problems.length > 0 && styles.flagged]}>
       <View style={styles.cardHead}>
@@ -58,6 +61,7 @@ function Section({ title, onEdit, problems, children }: { title: string; onEdit:
 }
 
 export default function Review() {
+  useScheme();
   const app = useEditableApplication();
   const submit = useMutation(api.farmerApplications.submit);
   const [terms, setTerms] = useState(false);
@@ -156,7 +160,7 @@ export default function Review() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   flex: { flex: 1, gap: 1 },
   card: { backgroundColor: colors.white, borderRadius: 18, padding: spacing.lg, gap: spacing.md, borderWidth: borders.strong, borderColor: "transparent", boxShadow: "0px 10px 30px 0px rgba(16, 35, 11, 0.08)" },
   flagged: { borderColor: colors.errorSoft },
@@ -171,4 +175,4 @@ const styles = StyleSheet.create({
   link: { fontFamily: fonts.semibold, textDecorationLine: "underline" },
   photos: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
   farmPhoto: { width: 72, height: 58, borderRadius: 12, backgroundColor: colors.placeholder },
-});
+})));

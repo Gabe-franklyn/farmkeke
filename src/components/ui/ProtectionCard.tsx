@@ -4,6 +4,7 @@ import LockIcon from "../../../assets/icons/lock.svg";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
 import { Text } from "./Text";
 import { Wordmark } from "./Wordmark";
+import { themed, useScheme } from "@/theme/theme";
 
 type Props = {
   title?: string;
@@ -15,6 +16,7 @@ export function ProtectionCard({
   title = "Buyer protection",
   message = "Pay only once the farm accepts. Something wrong? We step in",
 }: Props) {
+  useScheme();
   return (
     <LinearGradient
       colors={[colors.tint, colors.white]}
@@ -39,7 +41,7 @@ export function ProtectionCard({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   card: {
     borderRadius: radii.md,
     borderWidth: borders.hairline,
@@ -51,4 +53,4 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm + 2,
   },
   copy: { flex: 1, gap: 1 },
-});
+})));

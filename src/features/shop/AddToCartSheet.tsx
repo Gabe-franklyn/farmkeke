@@ -14,8 +14,10 @@ import { useCart } from "@/store/cart";
 import { useShopUi } from "@/store/shopUi";
 import { showToast } from "@/store/toast";
 import { colors, radii, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 export function AddToCartSheet() {
+  useScheme();
   const listingId = useShopUi((s) => s.addingId);
   const close = useShopUi((s) => s.closeAdd);
   return (
@@ -26,6 +28,7 @@ export function AddToCartSheet() {
 }
 
 function SheetBody({ listingId, onClose }: { listingId: string; onClose: () => void }) {
+  useScheme();
   const listing = useQuery(api.checkout.listingForCart, { listingId });
   const add = useCart((s) => s.add);
   const inCart = useCart((s) => s.lines);
@@ -146,7 +149,7 @@ function SheetBody({ listingId, onClose }: { listingId: string; onClose: () => v
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   body: { gap: spacing.lg, paddingTop: spacing.md },
   head: { flexDirection: "row", gap: spacing.md, alignItems: "center" },
   photo: { width: 64, height: 64, borderRadius: radii.md, backgroundColor: colors.placeholder },
@@ -154,4 +157,4 @@ const styles = StyleSheet.create({
   headCopy: { flex: 1, gap: 2 },
   units: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   qtyRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md },
-});
+})));

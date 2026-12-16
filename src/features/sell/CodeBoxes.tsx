@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { Text } from "@/components/ui";
 import { borders, colors } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 type Props = {
   length: number;
@@ -22,6 +23,7 @@ type Props = {
 export type CodeBoxesHandle = { focus: () => void };
 
 export const CodeBoxes = forwardRef<CodeBoxesHandle, Props>(function CodeBoxes({ length, value, onChange, onFilled, secure, error, autoFocus, label }, ref) {
+  useScheme();
   const input = useRef<TextInput>(null);
   useImperativeHandle(ref, () => ({ focus: () => input.current?.focus() }));
   const size = length > 4 ? 50 : 60;
@@ -58,7 +60,7 @@ export const CodeBoxes = forwardRef<CodeBoxesHandle, Props>(function CodeBoxes({
   );
 });
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   row: { flexDirection: "row", justifyContent: "flex-start", gap: 9 },
   box: { borderRadius: 15, borderWidth: 1, borderColor: colors.line, backgroundColor: "#F7F9F4", alignItems: "center", justifyContent: "center" },
   filled: { borderColor: "#CFE3B0", backgroundColor: colors.white },
@@ -67,4 +69,4 @@ const styles = StyleSheet.create({
   digit: { fontFamily: fonts.displayBold, fontSize: 24, lineHeight: 30, color: colors.forest },
   dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.forest },
   hidden: { position: "absolute", opacity: 0, width: 1, height: 1 },
-});
+})));

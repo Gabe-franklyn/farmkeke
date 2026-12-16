@@ -25,6 +25,7 @@ import { preparePhoto, uploadFile } from "@/lib/upload";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
 import { useLightStatusBar } from "@/theme/useLightStatusBar";
+import { themed, useScheme } from "@/theme/theme";
 
 const AVATAR = 104;
 // A profile photo is shown small, so 640px square is plenty
@@ -72,6 +73,7 @@ async function shrink(uri: string): Promise<string> {
 }
 
 export default function EditProfile() {
+  useScheme();
   useLightStatusBar();
   const insets = useSafeAreaInsets();
   const viewer = useAccount();
@@ -300,6 +302,7 @@ export default function EditProfile() {
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
+  useScheme();
   return (
     <View style={styles.section}>
       <Text variant="small" color={colors.inkMuted} style={styles.sectionTitle}>
@@ -312,6 +315,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 /** A read-only line in a card: tint icon square, label and value, and optionally "Change in Login details". */
 function InfoRow({ icon: Icon, label, value, empty, link = false }: { icon: IconComponent; label: string; value: string | null; empty?: string; link?: boolean }) {
+  useScheme();
   const body = (
     <>
       <View style={styles.icon}>
@@ -340,7 +344,7 @@ function InfoRow({ icon: Icon, label, value, empty, link = false }: { icon: Icon
 }
 
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   scroll: { paddingBottom: spacing.xxl },
   flex: { flex: 1, minWidth: 0, gap: 2 },
@@ -407,4 +411,4 @@ const styles = StyleSheet.create({
   icon: { width: 34, height: 34, borderRadius: 11, backgroundColor: colors.tint, alignItems: "center", justifyContent: "center" },
   link: { marginTop: 2, fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16, color: colors.limeInk },
   footer: { paddingHorizontal: spacing.screen, paddingTop: spacing.md, backgroundColor: colors.canvas },
-});
+})));

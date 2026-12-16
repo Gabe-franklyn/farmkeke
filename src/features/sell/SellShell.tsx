@@ -14,6 +14,7 @@ import { ForestBackdrop, Glass, StepBar } from "@/components/premium";
 import { Text } from "@/components/ui";
 import { colors, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 /** Sign-up has five steps: phone, about you, photos, bank, review. */
 export const SELL_STEPS = 5;
@@ -36,6 +37,7 @@ export function SellTitle({
   tone?: Tone;
   center?: boolean;
 }) {
+  useScheme();
   const dark = tone === "dark";
   return (
     <View style={[styles.titleWrap, center && styles.center]}>
@@ -67,6 +69,7 @@ type Props = {
 };
 
 export function SellShell({ children, footer, back = "back", onBack, tone = "light", step, pinFooter = true, bare = false, right }: Props) {
+  useScheme();
   const insets = useSafeAreaInsets();
   const dark = tone === "dark";
   const leave = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace("/home")));
@@ -116,7 +119,7 @@ export function SellShell({ children, footer, back = "back", onBack, tone = "lig
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: "#F7F9F4" },
   screenDark: { backgroundColor: colors.forestDeep },
   flex: { flex: 1 },
@@ -141,4 +144,4 @@ const styles = StyleSheet.create({
   accentDark: { color: colors.lime },
   note: { fontFamily: fonts.regular, fontSize: 14.5, lineHeight: 21, color: colors.inkSoft },
   noteDark: { color: colors.onForest },
-});
+})));

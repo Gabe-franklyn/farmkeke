@@ -2,6 +2,7 @@ import { Minus, Plus } from "@/components/icons";
 import { Pressable, StyleSheet, View } from "react-native";
 import { colors, radii, spacing } from "@/theme/tokens";
 import { Text } from "./Text";
+import { themed, useScheme } from "@/theme/theme";
 
 type Props = {
   value: number;
@@ -12,6 +13,7 @@ type Props = {
 
 /** Pill stepper from the Product detail frame: light minus, dark plus. */
 export function QuantityStepper({ value, min = 1, max = 999, onChange }: Props) {
+  useScheme();
   const canDecrease = value > min;
   const canIncrease = value < max;
   return (
@@ -50,7 +52,7 @@ export function QuantityStepper({ value, min = 1, max = 999, onChange }: Props) 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   wrap: {
     alignSelf: "flex-start",
     flexDirection: "row",
@@ -66,4 +68,4 @@ const styles = StyleSheet.create({
   plus: { backgroundColor: colors.ink },
   disabled: { opacity: 0.35 },
   value: { minWidth: 22, textAlign: "center" },
-});
+})));

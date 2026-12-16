@@ -9,6 +9,7 @@ import { errorMessage } from "@/lib/errors";
 import { isEmail } from "@/lib/session";
 import { colors, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { useScheme } from "@/theme/theme";
 
 type Props = {
   visible: boolean;
@@ -18,6 +19,7 @@ type Props = {
 };
 
 export function ForgotPasswordSheet({ visible, onClose, initialEmail }: Props) {
+  useScheme();
   const { signIn } = useAuthActions();
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);

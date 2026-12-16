@@ -27,6 +27,7 @@ import { useToast, type Toast } from "@/store/toast";
 import { colors, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
 import { useScreenWidth } from "@/theme/useScreenSize";
+import { themed, useScheme } from "@/theme/theme";
 
 const SHOW_MS = 3200;
 const HEIGHT = 56;
@@ -34,6 +35,7 @@ const DOT = 40;
 const EASE_OUT = Easing.out(Easing.cubic);
 
 export function ToastHost() {
+  useScheme();
   const current = useToast((s) => s.current);
   const hide = useToast((s) => s.hide);
   const width = useScreenWidth();
@@ -149,7 +151,7 @@ export function ToastHost() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   layer: { position: "absolute", left: 0, right: 0, alignItems: "center", zIndex: 100 },
   pill: {
     overflow: "hidden",
@@ -165,4 +167,4 @@ const styles = StyleSheet.create({
   content: { height: HEIGHT, flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg },
   message: { flex: 1 },
   action: { fontFamily: fonts.semibold },
-});
+})));

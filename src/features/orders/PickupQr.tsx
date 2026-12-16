@@ -5,8 +5,10 @@ import { useMemo } from "react";
 import { View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { colors } from "@/theme/tokens";
+import { useScheme } from "@/theme/theme";
 
 export function PickupQr({ code, size = 160 }: { code: string; size?: number }) {
+  useScheme();
   const path = useMemo(() => {
     const { modules } = QRCode.create(code, { errorCorrectionLevel: "M" });
     const n = modules.size;

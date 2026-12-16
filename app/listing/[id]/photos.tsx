@@ -15,10 +15,12 @@ import { useListing } from "@/features/listings/useListing";
 import { errorMessage } from "@/lib/errors";
 import { pickPhotos, shouldExplainCamera } from "@/lib/upload";
 import { colors, radii, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 type Photo = { storageId: Id<"_storage">; url: string | null };
 
 export default function ListingPhotos() {
+  useScheme();
   const { listingId, listing, editing } = useListing();
   const save = useMutation(api.listings.savePhotos);
   const [photos, setPhotos] = useState<Photo[]>([]);
@@ -160,7 +162,7 @@ export default function ListingPhotos() {
 
 const SIZE = 104;
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   tile: { width: SIZE, height: SIZE, borderRadius: radii.md, overflow: "hidden", backgroundColor: colors.placeholder },
   image: { width: "100%", height: "100%" },
@@ -190,4 +192,4 @@ const styles = StyleSheet.create({
   moveRow: { position: "absolute", bottom: 4, left: 4, right: 4, flexDirection: "row", justifyContent: "space-between" },
   move: { width: 28, height: 28, borderRadius: 14, backgroundColor: "rgba(255,255,255,0.9)", alignItems: "center", justifyContent: "center" },
   hidden: { opacity: 0 },
-});
+})));

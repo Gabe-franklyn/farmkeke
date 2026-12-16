@@ -3,8 +3,10 @@ import { Sliders } from "@/components/icons";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/components/ui";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 export function ResultsBar({ summary, active, onFilter }: { summary: string; active: number; onFilter: () => void }) {
+  useScheme();
   return (
     <View style={styles.row}>
       <Text variant="caption" style={styles.flex} numberOfLines={1}>
@@ -25,7 +27,7 @@ export function ResultsBar({ summary, active, onFilter }: { summary: string; act
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   flex: { flex: 1 },
   button: {
@@ -39,4 +41,4 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
   },
   on: { backgroundColor: colors.tint, borderColor: colors.lime },
-});
+})));

@@ -14,6 +14,7 @@ import { errorMessage } from "@/lib/errors";
 import { colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
 import { ReportSheet, type ReportReason } from "./ReportSheet";
+import { themed, useScheme } from "@/theme/theme";
 
 type Blocked = { byMe: boolean; byThem: boolean };
 
@@ -105,6 +106,7 @@ export function useChatSafety({ orderId, name, blocked }: { orderId: Id<"orders"
 }
 
 function MenuRow({ icon, title, subtitle, danger = false, onPress }: { icon: React.ReactNode; title: string; subtitle: string; danger?: boolean; onPress: () => void }) {
+  useScheme();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${subtitle}`} onPress={onPress} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       {icon}
@@ -116,7 +118,7 @@ function MenuRow({ icon, title, subtitle, danger = false, onPress }: { icon: Rea
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   close: { flexDirection: "row", alignItems: "center", alignSelf: "center", gap: spacing.xxs, minHeight: 44, marginTop: spacing.sm },
   rows: { borderRadius: radii.lg, borderWidth: 1, borderColor: colors.line, overflow: "hidden", marginTop: spacing.sm },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.md, paddingVertical: spacing.md, minHeight: 60 },
@@ -125,4 +127,4 @@ const styles = StyleSheet.create({
   title: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20, color: colors.ink },
   danger: { color: colors.error },
   hint: { marginTop: spacing.md, marginBottom: spacing.lg },
-});
+})));

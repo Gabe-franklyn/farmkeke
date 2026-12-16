@@ -13,8 +13,10 @@ import { errorCode, errorData, errorMessage } from "@/lib/errors";
 import { usePrefs } from "@/store/prefs";
 import { colors, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 export default function SignIn() {
+  useScheme();
   // /forgot-password lands here with the reset sheet open.
   const params = useLocalSearchParams<{ reset?: string; email?: string }>();
   const { signIn } = useAuthActions();
@@ -150,7 +152,7 @@ export default function SignIn() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   fields: { gap: spacing.lg },
   forgot: { paddingVertical: spacing.xxs, marginTop: -spacing.xs, color: colors.forest, fontFamily: fonts.semibold },
-});
+})));

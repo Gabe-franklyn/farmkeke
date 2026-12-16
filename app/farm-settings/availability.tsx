@@ -10,6 +10,7 @@ import { useFarm } from "@/features/farmer/useFarm";
 import { errorMessage } from "@/lib/errors";
 import { androidUi } from "@/theme/platform";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 const DAYS = [
   { value: 1, label: "Mon" },
@@ -22,6 +23,7 @@ const DAYS = [
 ];
 
 export default function Availability() {
+  useScheme();
   const farm = useFarm();
   const update = useMutation(api.farms.updateAvailability);
   const [days, setDays] = useState<number[]>([]);
@@ -99,7 +101,7 @@ export default function Availability() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   body: { gap: spacing.xl, paddingBottom: spacing.xxl },
   holiday: {
     flexDirection: "row",
@@ -112,4 +114,4 @@ const styles = StyleSheet.create({
   },
   icon: { width: 40, height: 40, borderRadius: radii.md, backgroundColor: colors.tint, alignItems: "center", justifyContent: "center" },
   flex: { flex: 1, gap: 2 },
-});
+})));

@@ -11,8 +11,10 @@ import { Button, ScreenHeader, Skeleton, StatusScreen } from "@/components/ui";
 import { OrderView } from "@/features/orders/OrderView";
 import { useOrder } from "@/features/orders/useOrder";
 import { colors, radii, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 export default function OrderScreen() {
+  useScheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const access = useOrder(id);
 
@@ -55,7 +57,7 @@ export default function OrderScreen() {
 }
 
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   body: { paddingHorizontal: spacing.screen, paddingBottom: spacing.xxxl, gap: spacing.md },
-});
+})));

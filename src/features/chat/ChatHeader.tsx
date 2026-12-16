@@ -15,6 +15,7 @@ import { Avatar, BackIcon, Text } from "@/components/ui";
 import { borders, colors, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
 import { chatPalette } from "./palette";
+import { themed, useScheme } from "@/theme/theme";
 
 type Right =
   | { kind: "farm"; name: string; photoUrl: string | null; onPress: () => void }
@@ -34,6 +35,7 @@ export function ChatHeader({
   /** ⋯: report and block (features/moderation) */
   onMore?: () => void;
 }) {
+  useScheme();
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
@@ -88,6 +90,7 @@ export function ChatHeader({
 }
 
 function Face({ name, photoUrl, size }: { name: string; photoUrl: string | null; size: number }) {
+  useScheme();
   if (photoUrl) {
     return <Image source={{ uri: photoUrl }} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.placeholder }} contentFit="cover" accessible={false} />;
   }
@@ -107,6 +110,7 @@ export function ChatOrderCard({
   status: string;
   onPress: () => void;
 }) {
+  useScheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -139,7 +143,7 @@ export function ChatOrderCard({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -189,4 +193,4 @@ const styles = StyleSheet.create({
   cardLine: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16, color: colors.inkSoft },
   chip: { backgroundColor: chatPalette.chipFill, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
   chipText: { fontFamily: fonts.semibold, fontSize: 10.5, lineHeight: 14, color: chatPalette.chipText },
-});
+})));

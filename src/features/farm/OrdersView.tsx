@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui";
 import { colors, radii, spacing } from "@/theme/tokens";
 import { FARM_TABS, farmBadge, type FarmTab } from "./status";
 import { EmptyCard, FarmHeader, FarmOrderRow, RoundButton, TabStrip } from "./ui";
+import { themed, useScheme } from "@/theme/theme";
 
 type Row = FunctionReturnType<typeof api.orders.farmer.list>[number];
 
@@ -32,6 +33,7 @@ export type OrdersProps = {
 };
 
 export function OrdersView({ tab, onTab, counts, orders, unreadChats, now }: OrdersProps) {
+  useScheme();
   const empty = EMPTY[tab];
   return (
     <SafeAreaView edges={["top"]} style={styles.screen}>
@@ -67,7 +69,7 @@ export function OrdersView({ tab, onTab, counts, orders, unreadChats, now }: Ord
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   list: { paddingHorizontal: spacing.screen, paddingTop: spacing.md, paddingBottom: spacing.xxxl, gap: spacing.sm },
-});
+})));

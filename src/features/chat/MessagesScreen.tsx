@@ -16,10 +16,12 @@ import { androidUi, ripple } from "@/theme/platform";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
 import { useLightStatusBar } from "@/theme/useLightStatusBar";
+import { themed, useScheme } from "@/theme/theme";
 
 const PHOTO = 46;
 
 export function MessagesScreen({ side }: { side: "shop" | "farm" }) {
+  useScheme();
   useLightStatusBar();
   const insets = useSafeAreaInsets();
   const shop = usePaginatedQuery(api.chat.listMine, side === "shop" ? {} : "skip", { initialNumItems: 30 });
@@ -136,7 +138,7 @@ export function MessagesScreen({ side }: { side: "shop" | "farm" }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   flex: { flex: 1, minWidth: 0 },
   // Header
@@ -172,4 +174,4 @@ const styles = StyleSheet.create({
   previewUnread: { fontFamily: fonts.medium, color: colors.ink },
   badge: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, backgroundColor: colors.forest, alignItems: "center", justifyContent: "center" },
   badgeText: { fontFamily: fonts.bold, fontSize: 10.5, lineHeight: 13, color: colors.lime },
-});
+})));

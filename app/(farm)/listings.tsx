@@ -14,6 +14,7 @@ import { ConfirmActionSheet, type ListingAction } from "@/features/listings/Conf
 import { priceSummary, STATUS_BADGE, TABS, tabOf, type ListingTab } from "@/features/listings/status";
 import { fonts } from "@/theme/typography";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 const EMPTY: Record<ListingTab, string> = {
   live: "Nothing is live yet. Approved listings show here.",
@@ -25,6 +26,7 @@ const EMPTY: Record<ListingTab, string> = {
 };
 
 export default function Listings() {
+  useScheme();
   const listings = useQuery(api.listings.mine);
   const [tab, setTab] = useState<ListingTab>("live");
   const [search, setSearch] = useState("");
@@ -181,7 +183,7 @@ export default function Listings() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   header: {
     flexDirection: "row",
@@ -241,4 +243,4 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   bulkActions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-});
+})));

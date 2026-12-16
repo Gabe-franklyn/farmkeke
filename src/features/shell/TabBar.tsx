@@ -15,6 +15,7 @@ import { APPLE_EASE_UI } from "@/theme/navigation";
 import { androidUi } from "@/theme/platform";
 import { colors, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 type TabMeta = { label: string; icon: IconComponent };
 
@@ -45,6 +46,7 @@ type Props = {
 type TabProps = { meta: TabMeta; focused: boolean; badge: number | undefined; onPress: () => void };
 
 export function TabBar({ state, navigation, badges = {} }: Props) {
+  useScheme();
   const routes = state.routes.filter((r) => ICONS[r.name] !== undefined);
   const active = routes.findIndex((r) => r.key === state.routes[state.index]?.key);
   const press = (route: Route, focused: boolean) => {
@@ -66,6 +68,7 @@ type Tabs = (TabProps & { key: string })[];
 const LINE = 26;
 
 function Dock({ tabs, active }: { tabs: Tabs; active: number }) {
+  useScheme();
   const insets = useSafeAreaInsets();
   const [width, setWidth] = useState(0);
   const tabWidth = tabs.length > 0 ? width / tabs.length : 0;
@@ -95,6 +98,7 @@ function Dock({ tabs, active }: { tabs: Tabs; active: number }) {
 }
 
 function DockTab({ meta, focused, badge, onPress }: TabProps) {
+  useScheme();
   const scale = useSharedValue(1);
   const lift = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   const tint = focused ? colors.success : "rgba(26, 26, 26, 0.45)";
@@ -124,6 +128,7 @@ function DockTab({ meta, focused, badge, onPress }: TabProps) {
 /* ---------- Android: Material 3 navigation bar ---------- */
 
 function MaterialBar({ tabs }: { tabs: Tabs }) {
+  useScheme();
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, spacing.sm) + 4 }]} accessibilityRole="tablist">
@@ -135,6 +140,7 @@ function MaterialBar({ tabs }: { tabs: Tabs }) {
 }
 
 function MaterialTab({ meta, focused, badge, onPress }: TabProps) {
+  useScheme();
   const on = useSharedValue(focused ? 1 : 0);
   const press = useSharedValue(1);
   useEffect(() => {
@@ -169,6 +175,7 @@ function MaterialTab({ meta, focused, badge, onPress }: TabProps) {
 }
 
 function Badge({ count, ring }: { count: number | undefined; ring: "dock" | "bar" }) {
+  useScheme();
   if (count === undefined || count <= 0) return null;
   return (
     <View pointerEvents="none" style={[styles.badge, ring === "bar" && styles.badgeOnBar]}>
@@ -179,7 +186,7 @@ function Badge({ count, ring }: { count: number | undefined; ring: "dock" | "bar
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   // iPhone bar
   dock: { flexDirection: "row", backgroundColor: colors.white, paddingTop: spacing.sm + 2, borderTopWidth: 1, borderTopColor: "#EEEEEE" },
   line: { position: "absolute", top: -1, left: 0, width: LINE, height: 3, borderBottomLeftRadius: 2, borderBottomRightRadius: 2, backgroundColor: colors.success },
@@ -218,4 +225,4 @@ const styles = StyleSheet.create({
   },
   badgeOnBar: { borderColor: "#F7FAF2" },
   badgeText: { fontFamily: fonts.bold, fontSize: 9.5, lineHeight: 11, color: colors.forestDeep },
-});
+})));

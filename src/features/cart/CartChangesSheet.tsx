@@ -8,6 +8,7 @@ import { BottomSheet, Button, Text } from "@/components/ui";
 import { formatNaira } from "@/lib/money";
 import { colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 export type CartChange = {
   kind: "unavailable" | "sold_out" | "price" | "quantity";
@@ -37,6 +38,7 @@ export function CartChangesSheet({
   onUpdate: () => void;
   onClose: () => void;
 }) {
+  useScheme();
   const n = changes.length;
   const title = `${WORDS[n] ?? n} ${n === 1 ? "thing" : "things"} changed in your cart`;
   return (
@@ -98,6 +100,7 @@ function reason(c: CartChange, line: Line | undefined) {
 }
 
 function Outcome({ change: c }: { change: CartChange }) {
+  useScheme();
   if (c.kind === "price") {
     return (
       <View style={styles.price}>
@@ -121,7 +124,7 @@ function Outcome({ change: c }: { change: CartChange }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, marginTop: spacing.lg },
   icon: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.pendingSoft, alignItems: "center", justifyContent: "center" },
   title: { flexShrink: 1 },
@@ -135,4 +138,4 @@ const styles = StyleSheet.create({
   bold: { fontFamily: fonts.bold },
   tag: { borderRadius: radii.sm, paddingHorizontal: spacing.sm, paddingVertical: 4 },
   button: { marginTop: spacing.sm, marginBottom: spacing.sm },
-});
+})));

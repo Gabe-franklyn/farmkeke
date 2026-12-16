@@ -11,6 +11,7 @@ import { BackIcon, Text } from "@/components/ui";
 import { useCart } from "@/store/cart";
 import { colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 export const STEPS = ["Contact", "Delivery or pickup", "Details", "Review"] as const;
 
@@ -23,6 +24,7 @@ type Props = {
 };
 
 export function CheckoutShell({ step, title, subtitle, children, footer }: Props) {
+  useScheme();
   const empty = useCart((s) => s.lines.length === 0);
   useEffect(() => {
     if (empty) router.replace("/cart");
@@ -74,10 +76,11 @@ export function CheckoutShell({ step, title, subtitle, children, footer }: Props
 
 /** White rounded card on the canvas, used for blocks within a step. */
 export function Card({ children, style }: { children: ReactNode; style?: object }) {
+  useScheme();
   return <View style={[styles.card, style]}>{children}</View>;
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   fill: { flex: 1 },
   top: {
@@ -97,4 +100,4 @@ const styles = StyleSheet.create({
   title: { fontFamily: fonts.bold, letterSpacing: -0.3 },
   footer: { paddingHorizontal: spacing.screen, paddingTop: spacing.md, paddingBottom: spacing.md, gap: spacing.sm, backgroundColor: colors.canvas },
   card: { backgroundColor: colors.white, borderRadius: radii.lg + 4, padding: spacing.lg, gap: spacing.md },
-});
+})));

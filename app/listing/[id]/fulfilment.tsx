@@ -9,8 +9,10 @@ import { ListingStep } from "@/features/listings/ListingStep";
 import { useListing } from "@/features/listings/useListing";
 import { errorMessage } from "@/lib/errors";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 export default function ListingFulfilment() {
+  useScheme();
   const { listingId, listing, editing } = useListing();
   const save = useMutation(api.listings.saveFulfilment);
   const [delivery, setDelivery] = useState(true);
@@ -73,6 +75,7 @@ export default function ListingFulfilment() {
 }
 
 function Option({ icon: Icon, title, body, selected, onPress }: { icon: IconComponent; title: string; body: string; selected: boolean; onPress: () => void }) {
+  useScheme();
   return (
     <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: selected }} onPress={onPress} style={[styles.card, selected && styles.cardOn]}>
       <View style={styles.icon}>
@@ -87,7 +90,7 @@ function Option({ icon: Icon, title, body, selected, onPress }: { icon: IconComp
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   card: {
     flexDirection: "row",
     alignItems: "center",
@@ -102,4 +105,4 @@ const styles = StyleSheet.create({
   flex: { flex: 1, gap: 2 },
   box: { width: 22, height: 22, borderRadius: 6, borderWidth: borders.strong, borderColor: colors.inkMuted, alignItems: "center", justifyContent: "center" },
   boxOn: { backgroundColor: colors.forest, borderColor: colors.forest },
-});
+})));

@@ -8,6 +8,7 @@ import { WEBSITE } from "@/content/help";
 import { LEGAL, isLegalDoc, type LegalBlock } from "@/content/legal";
 import { colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 // Text uses two marks only: **bold** and [label](href), as on the website
 const MARK = /(\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/g;
@@ -19,6 +20,7 @@ function openLink(href: string) {
 }
 
 function Inline({ text }: { text: string }) {
+  useScheme();
   return text.split(MARK).map((part, i) => {
     if (part.startsWith("**") && part.endsWith("**"))
       return (
@@ -38,6 +40,7 @@ function Inline({ text }: { text: string }) {
 }
 
 function Block({ block }: { block: LegalBlock }) {
+  useScheme();
   if ("p" in block)
     return (
       <Text variant="body" color={colors.inkSoft} style={styles.para}>
@@ -61,6 +64,7 @@ function Block({ block }: { block: LegalBlock }) {
 }
 
 export default function LegalDocument() {
+  useScheme();
   const { doc } = useLocalSearchParams<{ doc: string }>();
   if (!isLegalDoc(doc)) return <Redirect href="/legal" />;
   const entry = LEGAL[doc];
@@ -90,7 +94,7 @@ export default function LegalDocument() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   body: { gap: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xxl },
   short: { backgroundColor: colors.tint, borderRadius: radii.md, padding: spacing.md },
   section: { gap: spacing.sm },
@@ -100,4 +104,4 @@ const styles = StyleSheet.create({
   list: { gap: spacing.xs },
   item: { flexDirection: "row", gap: spacing.sm },
   itemText: { flex: 1 },
-});
+})));

@@ -24,6 +24,7 @@ import { borders, colors, motion, radii, sizes, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
 import { useScreenWidth } from "@/theme/useScreenSize";
 import { AlmostGoneRow } from "./AlmostGoneRow";
+import { themed, useScheme } from "@/theme/theme";
 
 export type HomeCategory = { id: string; name: string; illustration: string };
 export type HomeProduct = {
@@ -83,6 +84,7 @@ const MAX_TEXT = 1.3;
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
 export function HomeView(props: Props) {
+  useScheme();
   const insets = useSafeAreaInsets();
   const width = useScreenWidth();
   // A banner that arrives after a load opens out; one already there when Home opens (cached) just shows.
@@ -386,6 +388,7 @@ export function HomeView(props: Props) {
 
 /** An outlined square button in the header, with a count bubble. */
 function IconButton({ icon: Icon, label, count = 0, tone, onPress }: { icon: IconComponent; label: string; count?: number; tone: "lime" | "red"; onPress: () => void }) {
+  useScheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -412,6 +415,7 @@ function IconButton({ icon: Icon, label, count = 0, tone, onPress }: { icon: Ico
  * instead of jumping. Shows at once when `animate` is off or motion is reduced.
  */
 function GrowIn({ height, gap, animate, children }: { height: number; gap: number; animate: boolean; children: ReactNode }) {
+  useScheme();
   const reduceMotion = useReducedMotion();
   const progress = useSharedValue(animate && !reduceMotion ? 0 : 1);
   useEffect(() => {
@@ -430,7 +434,7 @@ const BANNER_RADIUS = 20;
 const BANNER_HEIGHT = 150;
 const FARM_WIDTH = 66;
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white },
   scroll: { paddingBottom: spacing.xxl },
   shrink: { flexShrink: 1 },
@@ -548,4 +552,4 @@ const styles = StyleSheet.create({
   farmInitialsText: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 20, color: colors.lime },
   farmName: { alignSelf: "stretch", textAlign: "center", fontFamily: fonts.semibold, fontSize: 11, lineHeight: 14, color: colors.white },
   farmArea: { alignSelf: "stretch", textAlign: "center", fontFamily: fonts.medium, fontSize: 10, lineHeight: 13, color: colors.lime },
-});
+})));

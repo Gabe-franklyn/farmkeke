@@ -1,19 +1,19 @@
-// M-05 Location permission primer (Figma: location).
+// M-05 Location (design 003): the folded map over Orbits, a manual area
+// choice and the current-location action. Permission is asked only after a
+// tap on that action; a refusal opens the manual choice.
 // Back (top left, and Android's back button) returns to wherever the shopper
 // came from: the area picker, Home's area chip, and so on. On a first launch
 // this screen replaced Get started, so there's nothing behind it; back then
 // goes to Get started rather than closing the app.
-import { api } from "@convex/_generated/api";
-import { useConvex } from "convex/react";
-import * as Location from "expo-location";
 import { router, useFocusEffect } from "expo-router";
-import { ChevronDown } from "@/components/icons";
-import { useCallback, useState } from "react";
-import { ActivityIndicator, BackHandler, Platform, Pressable, StyleSheet, View } from "react-native";
+import { useCallback } from "react";
+import { BackHandler, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { BackIcon, Button, Notice, Text, Wordmark } from "@/components/ui";
-import { usePrefs } from "@/store/prefs";
-import { borders, colors, spacing } from "@/theme/tokens";
+import { Artwork } from "@/components/design/Artwork";
+import { Action, Card, Eyebrow, IconWell, Rule, T, Title, TopBar } from "@/components/design/primitives";
+import { DLocate, DLock, DPin, DRight } from "@/components/icons/design";
+import { useDetectArea } from "@/features/onboarding/useDetectArea";
+import { useTheme } from "@/theme/theme";
 
 const goBack = () => {
   if (router.canGoBack()) router.back();
@@ -21,10 +21,7 @@ const goBack = () => {
 };
 
 export default function LocationPrimer() {
-  const convex = useConvex();
-  const setArea = usePrefs((s) => s.setArea);
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
+  const { c } = useTheme();
 
   // Android's back button: with history the stack pops as usual; without it
   // (first launch) go to Get started instead of leaving the app.
@@ -41,107 +38,85 @@ export default function LocationPrimer() {
   );
 
   const chooseManually = () => router.push("/choose-area");
-
-  const detect = async () => {
-    setProblem(null);
-    setBusy(true);
-    try {
-      const { granted } = await Location.requestForegroundPermissionsAsync();
-      if (!granted) {
-        chooseManually();
-        return;
-      }
-      const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      const { latitude, longitude } = position.coords;
-      let match = await convex.query(api.areas.matchLocation, { latitude, longitude });
-      const [place] = match.kind === "served" ? [] : await Location.reverseGeocodeAsync({ latitude, longitude }).catch(() => []);
-      // Between area circles but inside a state we serve: the nearest area there
-      if (match.kind !== "served" && place?.region) {
-        match = await convex.query(api.areas.matchLocation, { latitude, longitude, state: place.region });
-      }
-      if (match.kind === "served") {
-        setArea({
-          serviceAreaId: match.area._id,
-          name: match.area.name,
-          state: match.area.state,
-          lga: match.area.lga,
-        });
-        router.replace("/home");
-        return;
-      }
-      router.push({
-        pathname: "/outside-area",
-        params: {
-          place: place?.city ?? place?.subregion ?? place?.region ?? "",
-          state: place?.region ?? "",
-          latitude: String(latitude),
-          longitude: String(longitude),
-        },
-      });
-    } catch {
-      setProblem("We couldn't find your location. Choose your area instead.");
-    } finally {
-      setBusy(false);
-    }
-  };
+  const { detect, busy, problem } = useDetectArea({ onDenied: chooseManually });
 
   return (
-    <SafeAreaView style={styles.screen}>
-      {/* Same place and size as the back mark in ScreenHeader on the other light screens */}
-      <View style={styles.top}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" hitSlop={8} onPress={goBack} style={styles.back}>
-          <BackIcon />
-        </Pressable>
-      </View>
-      <View style={styles.content}>
-        {/* The column stretches its children; the wordmark sits centred like the copy under it. */}
-        <Wordmark width={227} style={styles.wordmark} />
-        <Text variant="body" align="center" style={styles.copy}>
-          We use your location to show produce that can reach you, and the farms closest to you.
-        </Text>
+    <SafeAreaView edges={["top", "bottom"]} style={[styles.screen, { backgroundColor: c.canvas }]}>
+      <TopBar brand onBack={goBack} />
+      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false} bounces={false}>
+        <Artwork id="003" style={styles.art} />
+        <Eyebrow style={styles.eyebrow}>Your location</Eyebrow>
+        <Title style={styles.title}>Where should we deliver?</Title>
+        <T size={15} lh={22} color="secondary" style={styles.copy}>
+          Find farms near you and see which fresh produce can be delivered to your area.
+        </T>
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Select location yourself"
+        <Card
+          radius={18}
           onPress={chooseManually}
-          style={styles.select}
+          accessibilityLabel="Choose an area. Select your state and area or LGA"
+          style={styles.choose}
         >
-          <Text variant="body" color={colors.inkMuted}>
-            Select location
-          </Text>
-          <ChevronDown size={18} color={colors.inkMuted} />
-        </Pressable>
+          <IconWell icon={DPin} />
+          <View style={styles.chooseText}>
+            <T size={16} weight={700} lh={22}>
+              Choose an area
+            </T>
+            <T size={13} lh={18} color="secondary" style={styles.chooseSub}>
+              Select your state and area or LGA
+            </T>
+          </View>
+          <DRight size={20} color={c.accent} />
+        </Card>
 
-        <Button label="Search location automatically" fullWidth onPress={() => void detect()} disabled={busy} />
-        <Text variant="small" align="center">
-          We never share your location with farmers
-        </Text>
+        <View style={styles.or} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Rule style={styles.orRule} />
+          <T size={13} weight={500} lh={18} color="secondary" style={styles.orText}>
+            or
+          </T>
+          <Rule style={styles.orRule} />
+        </View>
 
-        {problem !== null && <Notice tone="error">{problem}</Notice>}
-        {busy && <ActivityIndicator size="large" color={colors.forest} style={styles.spinner} />}
-      </View>
+        <Action
+          label="Use my current location"
+          weight={700}
+          icon={DLocate}
+          loading={busy}
+          onPress={() => void detect()}
+          style={styles.action}
+        />
+        {problem !== null && (
+          <T size={13} lh={18} color="danger" align="center" style={styles.problem} accessibilityLiveRegion="polite">
+            {problem}
+          </T>
+        )}
+        <View style={styles.privacy}>
+          <DLock size={15} color={c.secondary} />
+          <T size={13} lh={19} color="secondary">
+            Your location is never shared with farmers.
+          </T>
+        </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.tint },
-  top: { flexDirection: "row", paddingHorizontal: spacing.screen, paddingTop: spacing.md, paddingBottom: spacing.md, minHeight: 56, alignItems: "center" },
-  back: { minWidth: 32, minHeight: 32, justifyContent: "center", marginLeft: -4 },
-  content: { flex: 1, justifyContent: "center", alignItems: "stretch", paddingHorizontal: 42, gap: spacing.lg },
-  wordmark: { alignSelf: "center" },
-  copy: { marginTop: spacing.xs, marginBottom: spacing.lg, paddingHorizontal: spacing.sm, alignSelf: "center" },
-  select: {
-    height: 58,
-    borderRadius: 18,
-    backgroundColor: colors.white,
-    borderWidth: borders.hairline,
-    borderColor: colors.lime,
-    paddingHorizontal: spacing.md,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  spinner: { marginTop: spacing.xxl },
+  screen: { flex: 1 },
+  // Region at y 112 on the frame: 7pt under the 44pt navigation row
+  body: { flexGrow: 1, paddingHorizontal: 20, paddingBottom: 14 },
+  art: { marginTop: 7, marginHorizontal: -20 },
+  eyebrow: { marginTop: -7, marginLeft: 1 },
+  title: { marginTop: 13, lineHeight: 40 },
+  // Wraps after "produce" as on the reference
+  copy: { marginTop: 21, marginLeft: 1, maxWidth: 372 },
+  choose: { marginTop: 46, minHeight: 74, flexDirection: "row", alignItems: "center", paddingLeft: 14, paddingRight: 17, paddingVertical: 14, gap: 14 },
+  chooseText: { flex: 1 },
+  chooseSub: { marginTop: 3 },
+  or: { marginTop: 19, height: 18, flexDirection: "row", alignItems: "center" },
+  orRule: { flex: 1 },
+  orText: { width: 58, textAlign: "center" },
+  action: { marginTop: 21 },
+  problem: { marginTop: 10 },
+  privacy: { marginTop: 14, minHeight: 28, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9 },
 });
-

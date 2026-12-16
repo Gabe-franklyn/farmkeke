@@ -8,8 +8,10 @@ import { Document } from "@/components/icons";
 import { Button, ScreenHeader, Skeleton, StatusScreen } from "@/components/ui";
 import { SlipView } from "@/features/farm/SlipView";
 import { colors, radii, spacing } from "@/theme/tokens";
+import { useScheme } from "@/theme/theme";
 
 export default function PackingSlip() {
+  useScheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const slip = useQuery(api.orders.farmer.packingSlip, { orderId: id ?? "" });
   if (slip === undefined) {

@@ -2,6 +2,7 @@ import { StyleSheet, View } from "react-native";
 import { Pin, PinCheck } from "@/components/icons";
 import { Button, Text } from "@/components/ui";
 import { colors, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 /** The "Drop-off pin" row: icon, label and status line, and one button. */
 export function PinRow({
@@ -17,6 +18,7 @@ export function PinRow({
   loading?: boolean;
   onPress: () => void;
 }) {
+  useScheme();
   return (
     <View style={styles.row}>
       <View style={[styles.icon, set && styles.iconOn]}>
@@ -31,9 +33,9 @@ export function PinRow({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   icon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surfaceSoft, alignItems: "center", justifyContent: "center" },
   iconOn: { backgroundColor: colors.lime },
   flex: { flex: 1 },
-});
+})));

@@ -12,6 +12,7 @@ import { deviceId } from "@/lib/deviceId";
 import { errorCode, errorData, errorMessage } from "@/lib/errors";
 import { successFeedback } from "@/lib/haptics";
 import { colors, radii, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 export type ConfirmStatus = { needed: boolean; phone: string; email: string | null; textAvailable: boolean };
 
@@ -34,6 +35,7 @@ function message(e: unknown) {
 }
 
 export function ConfirmContact({ checkoutId, status }: { checkoutId: Id<"checkouts">; status: ConfirmStatus }) {
+  useScheme();
   const sendCode = useAction(api.guestVerify.sendCode);
   const confirm = useMutation(api.guestVerify.confirm);
   const [sentBy, setSentBy] = useState<"sms" | "email" | null>(null);
@@ -131,7 +133,7 @@ export function ConfirmContact({ checkoutId, status }: { checkoutId: Id<"checkou
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   card: {
     gap: spacing.md,
     padding: spacing.lg,
@@ -143,4 +145,4 @@ const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   flex: { flex: 1 },
   choices: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-});
+})));

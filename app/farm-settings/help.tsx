@@ -5,8 +5,10 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Screen, ScreenHeader, Text } from "@/components/ui";
 import { FARMER_GUIDES } from "@/content/farmerHelp";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 export default function FarmerHelp() {
+  useScheme();
   const [open, setOpen] = useState<string | null>(FARMER_GUIDES[0].title);
   return (
     <Screen header={<ScreenHeader title="Help and guides" />}>
@@ -42,11 +44,11 @@ export default function FarmerHelp() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   body: { gap: spacing.md, paddingBottom: spacing.xxl },
   list: { borderRadius: radii.lg, borderWidth: borders.hairline, borderColor: colors.lime },
   divider: { borderTopWidth: borders.hairline, borderTopColor: colors.line },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, minHeight: 52 },
   answer: { paddingHorizontal: spacing.md, paddingBottom: spacing.md },
   flex: { flex: 1 },
-});
+})));

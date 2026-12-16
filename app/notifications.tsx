@@ -12,10 +12,12 @@ import { Bell, Megaphone, Sliders } from "@/components/icons";
 import { EmptyState, ScreenHeader, Skeleton, Text } from "@/components/ui";
 import { colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 const PAGE = 20;
 
 export default function Notifications() {
+  useScheme();
   const params = useLocalSearchParams<{ side?: string }>();
   const side = params.side === "farm" ? "farm" : "shop";
   const { results, status, loadMore } = usePaginatedQuery(api.notifications.list, { side }, { initialNumItems: PAGE });
@@ -117,7 +119,7 @@ function timeAgo(at: number) {
   return new Date(at).toLocaleDateString("en-NG", { day: "numeric", month: "short" });
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   actions: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   gear: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.tint, alignItems: "center", justifyContent: "center" },
   screen: { flex: 1, backgroundColor: colors.white },
@@ -133,4 +135,4 @@ const styles = StyleSheet.create({
   title: { flex: 1 },
   bold: { fontFamily: fonts.semibold },
   tag: { alignSelf: "flex-start", paddingHorizontal: 6, paddingVertical: 1, borderRadius: radii.sm, backgroundColor: colors.white, marginBottom: 2 },
-});
+})));

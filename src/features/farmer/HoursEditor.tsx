@@ -4,6 +4,7 @@ import { StyleSheet, View } from "react-native";
 import { ChipGroup, SelectField, Text } from "@/components/ui";
 import { formatHours, formatTime } from "@/lib/hours";
 import { colors, spacing } from "@/theme/tokens";
+import { useScheme } from "@/theme/theme";
 
 export type Hours = { day: number; opens: string; closes: string }[];
 
@@ -25,6 +26,7 @@ const TIMES = Array.from({ length: 17 }, (_, i) => {
 type Props = { value: Hours; onChange: (hours: Hours) => void; error?: string | null };
 
 export function HoursEditor({ value, onChange, error }: Props) {
+  useScheme();
   const days = value.map((h) => h.day);
   const opens = value[0]?.opens ?? "08:00";
   const closes = value[0]?.closes ?? "17:00";

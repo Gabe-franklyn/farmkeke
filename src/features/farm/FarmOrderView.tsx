@@ -25,6 +25,7 @@ import { fonts } from "@/theme/typography";
 import { CodeSheet, DeclineSheet } from "./OrderSheets";
 import { DECLINE_REASONS, farmBadge, type DeclineReason } from "./status";
 import { Card, Countdown, Fact, LinkRow, MoneyLine, RoundButton } from "./ui";
+import { themed, useScheme } from "@/theme/theme";
 
 export type FarmOrder = NonNullable<FunctionReturnType<typeof api.orders.farmer.get>>;
 
@@ -132,6 +133,7 @@ function history(o: FarmOrder): TimelineStep[] {
 }
 
 export function FarmOrderView({ order: o, actions, now }: { order: FarmOrder; actions: FarmOrderActions; now: number }) {
+  useScheme();
   const insets = useSafeAreaInsets();
   const [sheet, setSheet] = useState<"decline" | "code" | null>(null);
   const [busy, setBusy] = useState(false);
@@ -406,7 +408,7 @@ export function FarmOrderView({ order: o, actions, now }: { order: FarmOrder; ac
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   flex: { flex: 1 },
   row: { flexDirection: "row", gap: spacing.sm },
@@ -442,4 +444,4 @@ const styles = StyleSheet.create({
   decline: { minWidth: 120 },
   dock: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: spacing.screen, paddingTop: spacing.md, backgroundColor: colors.white, boxShadow: "0px -4px 20px 0px rgba(0, 0, 0, 0.07)" },
   waiting: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, height: 52, borderRadius: 26, backgroundColor: colors.pendingSoft },
-});
+})));

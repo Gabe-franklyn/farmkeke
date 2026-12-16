@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { BottomSheet, Button, Text } from "@/components/ui";
 import { colors, radii, spacing } from "@/theme/tokens";
 import type { PendingUpload } from "./usePhotoUploads";
+import { themed, useScheme } from "@/theme/theme";
 
 const SIZE = 96;
 
@@ -19,6 +20,7 @@ export function UploadedTile({
   onRemove?: () => void;
   flagged?: boolean;
 }) {
+  useScheme();
   return (
     <View style={[styles.tile, flagged && styles.flagged]}>
       {url ? <Image source={{ uri: url }} style={styles.image} contentFit="cover" accessibilityLabel={label} /> : null}
@@ -32,6 +34,7 @@ export function UploadedTile({
 }
 
 export function PendingTile({ item, onRetry, onDiscard }: { item: PendingUpload; onRetry: () => void; onDiscard: () => void }) {
+  useScheme();
   return (
     <View style={styles.tile} accessibilityLabel={item.failed ? "Upload failed" : `Uploading, ${Math.round(item.progress * 100)} percent`}>
       <Image source={{ uri: item.uri }} style={[styles.image, styles.dim]} contentFit="cover" />
@@ -58,6 +61,7 @@ export function PendingTile({ item, onRetry, onDiscard }: { item: PendingUpload;
 
 /** Take photo / Choose from gallery buttons. */
 export function AddPhotoButtons({ onCamera, onLibrary, compact }: { onCamera: () => void; onLibrary: () => void; compact?: boolean }) {
+  useScheme();
   return (
     <View style={styles.buttons}>
       <Button label="Take photo" icon={Camera} variant="secondary" size={compact ? "small" : "default"} onPress={onCamera} />
@@ -78,6 +82,7 @@ export function CameraPrimer({
   onGallery: () => void;
   onClose: () => void;
 }) {
+  useScheme();
   return (
     <BottomSheet visible={visible} onClose={onClose}>
       <View style={styles.primer}>
@@ -97,7 +102,7 @@ export function CameraPrimer({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   tile: { width: SIZE, height: SIZE, borderRadius: radii.md, backgroundColor: colors.placeholder, overflow: "hidden" },
   flagged: { borderWidth: 2, borderColor: colors.error },
   image: { width: "100%", height: "100%" },
@@ -135,4 +140,4 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-});
+})));

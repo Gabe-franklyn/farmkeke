@@ -10,11 +10,13 @@ import { formatNaira } from "@/lib/money";
 import { androidUi, ripple } from "@/theme/platform";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
-export const farmColors = { canvas: colors.canvas, card: colors.white, hero: colors.forest };
+export const farmColors = themed(() => ({ canvas: colors.canvas, card: colors.white, hero: colors.forest }));
 
 /** Screen title with a small caps line above it ("FARMER MODE"). */
 export function FarmHeader({ eyebrow, title, right }: { eyebrow?: string; title: string; right?: ReactNode }) {
+  useScheme();
   return (
     <View style={styles.header}>
       <View style={styles.flex}>
@@ -34,6 +36,7 @@ export function FarmHeader({ eyebrow, title, right }: { eyebrow?: string; title:
 
 /** A section heading with an optional link ("See all"). */
 export function Section({ title, action, onAction, children }: { title: string; action?: string; onAction?: () => void; children: ReactNode }) {
+  useScheme();
   return (
     <View style={styles.section}>
       <View style={styles.sectionHead}>
@@ -54,6 +57,7 @@ export function Section({ title, action, onAction, children }: { title: string; 
 }
 
 export function Card({ children, style, onPress }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void }) {
+  useScheme();
   if (onPress) {
     return (
       <Pressable onPress={onPress} accessibilityRole="button" android_ripple={ripple} style={({ pressed }) => [styles.card, style, pressed && !androidUi && styles.pressed]}>
@@ -66,6 +70,7 @@ export function Card({ children, style, onPress }: { children: ReactNode; style?
 
 /** Dark hero with a big figure and up to three supporting figures. */
 export function Hero({ label, value, sub, stats, children }: { label: string; value: string; sub?: string; stats?: { label: string; value: string }[]; children?: ReactNode }) {
+  useScheme();
   return (
     <View style={styles.hero}>
       <View style={styles.heroGlow} />
@@ -101,6 +106,7 @@ export function Hero({ label, value, sub, stats, children }: { label: string; va
 
 /** Small tile: an icon, a figure and a label. */
 export function Tile({ icon: Icon, value, label, tone = "plain", onPress }: { icon: IconComponent; value: string; label: string; tone?: "plain" | "alert"; onPress?: () => void }) {
+  useScheme();
   return (
     <Pressable disabled={!onPress} onPress={onPress} accessibilityRole={onPress ? "button" : undefined} accessibilityLabel={`${label}: ${value}`} android_ripple={onPress ? ripple : undefined} style={({ pressed }) => [styles.tile, pressed && !androidUi && styles.pressed]}>
       <View style={[styles.tileIcon, tone === "alert" && styles.tileIconAlert]}>
@@ -116,6 +122,7 @@ export function Tile({ icon: Icon, value, label, tone = "plain", onPress }: { ic
 
 /** "21h 14m left", turning amber under 6 hours and red under 2. */
 export function Countdown({ until, now }: { until: number; now: number }) {
+  useScheme();
   const ms = until - now;
   const h = Math.floor(ms / 3_600_000);
   const m = Math.max(0, Math.floor((ms % 3_600_000) / 60_000));
@@ -140,6 +147,7 @@ type OrderRowLike = {
 
 /** One order in a farmer list: photo, number, buyer, items, what you earn, and a status or countdown. */
 export function FarmOrderRow({ o, now, badge, onPress, showCountdown = false }: { o: OrderRowLike; now: number; badge?: { label: string; tone: BadgeTone }; onPress: () => void; showCountdown?: boolean }) {
+  useScheme();
   const Way = o.fulfilment === "pickup" ? Pin : Truck;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`Order ${o.number}`} onPress={onPress} android_ripple={ripple} style={({ pressed }) => [styles.order, pressed && !androidUi && styles.pressed]}>
@@ -177,6 +185,7 @@ export function FarmOrderRow({ o, now, badge, onPress, showCountdown = false }: 
 
 /** A settings-style row: icon, label, value, chevron. */
 export function LinkRow({ icon: Icon, label, value, onPress, last = false }: { icon: IconComponent; label: string; value?: string; onPress: () => void; last?: boolean }) {
+  useScheme();
   return (
     <Pressable accessibilityRole="button" onPress={onPress} android_ripple={ripple} style={({ pressed }) => [styles.link, !last && styles.linkDivider, pressed && !androidUi && styles.pressedRow]}>
       <View style={styles.linkIcon}>
@@ -197,6 +206,7 @@ export function LinkRow({ icon: Icon, label, value, onPress, last = false }: { i
 
 /** A label and an amount on one line ("Farmkeke fee  −₦450"). */
 export function MoneyLine({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
+  useScheme();
   return (
     <View style={styles.moneyLine}>
       <Text variant={strong ? "bodyMedium" : "caption"} style={strong && styles.semibold}>
@@ -210,6 +220,7 @@ export function MoneyLine({ label, value, strong = false }: { label: string; val
 }
 
 export function EmptyCard({ icon: Icon, title, note }: { icon: IconComponent; title: string; note?: string }) {
+  useScheme();
   return (
     <View style={[styles.card, styles.empty]}>
       <View style={styles.emptyIcon}>
@@ -227,6 +238,7 @@ export function EmptyCard({ icon: Icon, title, note }: { icon: IconComponent; ti
 
 /** Scrolling tab pills with counts ("New 3"). The chosen one is forest. */
 export function TabStrip<T extends string>({ tabs, value, onChange, counts }: { tabs: readonly { key: T; label: string }[]; value: T; onChange: (key: T) => void; counts?: Partial<Record<T, number>> }) {
+  useScheme();
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip} accessibilityRole="tablist">
       {tabs.map((t) => {
@@ -260,6 +272,7 @@ export function TabStrip<T extends string>({ tabs, value, onChange, counts }: { 
 
 /** A white circle with an icon (call, message) for headers and cards. */
 export function RoundButton({ icon: Icon, label, onPress, tone = "white", dot = false }: { icon: IconComponent; label: string; onPress: () => void; tone?: "white" | "tint"; dot?: boolean }) {
+  useScheme();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={6} onPress={onPress} style={({ pressed }) => [styles.round, tone === "tint" && styles.roundTint, pressed && styles.pressed]}>
       <Icon size={20} color={colors.forest} />
@@ -270,6 +283,7 @@ export function RoundButton({ icon: Icon, label, onPress, tone = "white", dot = 
 
 /** A small caps label over a value, for fact grids ("BUYER  Ada"). */
 export function Fact({ label, value, style }: { label: string; value: string; style?: StyleProp<ViewStyle> }) {
+  useScheme();
   return (
     <View style={[styles.fact, style]}>
       <Text variant="small">{label}</Text>
@@ -282,7 +296,7 @@ export function Fact({ label, value, style }: { label: string; value: string; st
 
 export { Clock };
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   flex: { flex: 1 },
   shrink: { flexShrink: 1 },
   medium: { fontFamily: fonts.medium },
@@ -326,4 +340,4 @@ const styles = StyleSheet.create({
   roundDot: { position: "absolute", top: 9, right: 10, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.badge, borderWidth: borders.strong, borderColor: colors.white },
   fact: { flex: 1, gap: 2, minWidth: "40%" },
   emptyIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.tint, alignItems: "center", justifyContent: "center", marginBottom: spacing.xs },
-});
+})));

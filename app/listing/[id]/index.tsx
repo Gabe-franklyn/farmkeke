@@ -12,8 +12,10 @@ import { STATUS_BADGE, stockLabel, tabOf } from "@/features/listings/status";
 import { useListing } from "@/features/listings/useListing";
 import { formatNaira } from "@/lib/money";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 export default function ListingPage() {
+  useScheme();
   const { listingId, listing } = useListing();
   const [quick, setQuick] = useState(false);
   const [action, setAction] = useState<ListingAction | null>(null);
@@ -107,7 +109,7 @@ export default function ListingPage() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   body: { gap: spacing.lg, paddingBottom: spacing.xxxl },
   top: { gap: spacing.xs },
   changes: { gap: spacing.sm },
@@ -115,4 +117,4 @@ const styles = StyleSheet.create({
   unitRow: { flexDirection: "row", alignItems: "center", padding: spacing.md, gap: spacing.md },
   divider: { borderTopWidth: borders.hairline, borderTopColor: colors.line },
   flex: { flex: 1 },
-});
+})));

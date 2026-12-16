@@ -31,6 +31,7 @@ import { AttachmentStrip } from "./AttachmentStrip";
 import { chatPalette } from "./palette";
 import { Paperclip } from "./Paperclip";
 import { useAttachments } from "./useAttachments";
+import { themed, useScheme } from "@/theme/theme";
 
 export type ChatMessage = {
   _id: string;
@@ -96,6 +97,7 @@ function dayDivider(at: number) {
 }
 
 export function ChatThread(props: Props) {
+  useScheme();
   const insets = useSafeAreaInsets();
   const keyboardOpen = useKeyboardOpen();
   const [text, setText] = useState("");
@@ -257,7 +259,7 @@ export function ChatThread(props: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   fill: { flex: 1 },
   list: { paddingHorizontal: spacing.screen, paddingVertical: spacing.md, gap: spacing.xs },
   headerWrap: { gap: spacing.md, paddingBottom: spacing.md },
@@ -304,4 +306,4 @@ const styles = StyleSheet.create({
   send: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.forest, alignItems: "center", justifyContent: "center" },
   disabled: { opacity: 0.45 },
   closed: { paddingHorizontal: spacing.screen, paddingTop: spacing.md, backgroundColor: colors.white, borderTopWidth: borders.hairline, borderTopColor: chatPalette.line },
-});
+})));

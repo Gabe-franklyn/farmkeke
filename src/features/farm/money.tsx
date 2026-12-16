@@ -8,17 +8,19 @@ import { dayMonth } from "@/features/orders/format";
 import { formatNaira } from "@/lib/money";
 import { colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 export type Tx = { _id: string; at: number; kind?: string; direction: "in" | "fee" | "owed" | "recovered"; amountKobo: number; status: string; orderNumber: string; simulated?: boolean };
 
-const TX = {
+const TX = themed(() => ({
   in: { icon: CashIn, title: "Paid to your bank", tint: colors.tint, color: colors.forest },
   fee: { icon: Receipt, title: "Farmkeke fee", tint: colors.surfaceSoft, color: colors.inkSoft },
   owed: { icon: Warning, title: "Refund you owe", tint: colors.pendingSoft, color: colors.pendingInk },
   recovered: { icon: Undo, title: "Refund paid back", tint: colors.surfaceSoft, color: colors.inkSoft },
-} as const;
+} as const));
 
 export function TxRow({ t, last = false }: { t: Tx; last?: boolean }) {
+  useScheme();
   const m = TX[t.direction];
   // A negative "paid back" is a credit Farmkeke added to the farm's share
   const credit = t.direction === "recovered" && t.amountKobo < 0;
@@ -48,7 +50,7 @@ export function TxRow({ t, last = false }: { t: Tx; last?: boolean }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   flex: { flex: 1, gap: 2 },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md, paddingHorizontal: spacing.lg },
   divider: { borderBottomWidth: 1, borderBottomColor: colors.surfaceSoft },
@@ -56,4 +58,4 @@ const styles = StyleSheet.create({
   amount: { fontFamily: fonts.semibold, fontSize: 15, color: colors.ink },
   in: { color: colors.success },
   fee: { color: colors.inkSoft },
-});
+})));

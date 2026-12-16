@@ -11,6 +11,7 @@ import { AddPhotoButtons, CameraPrimer, PendingTile, UploadedTile } from "@/feat
 import { usePhotoUploads } from "@/features/farmer/usePhotoUploads";
 import { pickPhotos, shouldExplainCamera } from "@/lib/upload";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 const STATUS: Record<string, { label: string; tone: BadgeTone }> = {
   approved: { label: "Approved", tone: "success" },
@@ -20,6 +21,7 @@ const STATUS: Record<string, { label: string; tone: BadgeTone }> = {
 };
 
 export default function VerificationDocuments() {
+  useScheme();
   const docs = useQuery(api.farms.myDocuments);
   const replace = useMutation(api.farms.replaceDocument);
   const commit = useCallback(
@@ -102,9 +104,9 @@ export default function VerificationDocuments() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   body: { gap: spacing.lg, paddingBottom: spacing.xxl },
   card: { borderRadius: radii.lg, borderWidth: borders.hairline, borderColor: colors.lime, padding: spacing.md, gap: spacing.md },
   doc: { flexDirection: "row", gap: spacing.md, alignItems: "flex-start" },
   flex: { flex: 1, gap: spacing.sm, alignItems: "flex-start" },
-});
+})));

@@ -17,6 +17,7 @@ import { borders, colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
 import { dayLabel } from "./format";
 import type { OrderDetail } from "./useOrder";
+import { themed, useScheme } from "@/theme/theme";
 
 const REASONS = [
   { reason: "missing", label: "Items missing" },
@@ -31,6 +32,7 @@ const MAX_PHOTOS = 5;
 type Errors = Partial<Record<"reason" | "items" | "note" | "form", string>>;
 
 export function ProblemForm({ o }: { o: OrderDetail }) {
+  useScheme();
   const open = useMutation(api.disputes.open);
   const generateUploadUrl = useMutation(api.disputes.generateUploadUrl);
   const photos = useAttachments(() => generateUploadUrl({}), MAX_PHOTOS);
@@ -200,7 +202,7 @@ export function ProblemForm({ o }: { o: OrderDetail }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   content: { gap: spacing.md },
   flex: { flex: 1 },
   semibold: { fontFamily: fonts.semibold },
@@ -231,4 +233,4 @@ const styles = StyleSheet.create({
   },
   noteError: { borderColor: colors.error },
   held: { flexDirection: "row", gap: spacing.md, padding: spacing.md, borderRadius: radii.md, backgroundColor: colors.tint },
-});
+})));

@@ -17,8 +17,10 @@ import { errorCode } from "@/lib/errors";
 import { useEnsureIdentity } from "@/lib/session";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 export default function Support() {
+  useScheme();
   const params = useLocalSearchParams<{ side?: string; orderId?: string }>();
   const side = params.side === "farm" ? "farm" : "shop";
   const tickets = useQuery(api.support.mine, { side });
@@ -131,6 +133,7 @@ export default function Support() {
 }
 
 function Choice({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+  useScheme();
   return (
     <Pressable accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={onPress} style={[styles.chip, on && styles.chipOn]}>
       <Text variant="small" color={colors.ink} style={on && styles.bold}>
@@ -140,7 +143,7 @@ function Choice({ label, on, onPress }: { label: string; on: boolean; onPress: (
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   content: { gap: spacing.md },
   flex: { flex: 1 },
   bold: { fontFamily: fonts.semibold },
@@ -167,4 +170,4 @@ const styles = StyleSheet.create({
     ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : {}),
   },
   email: { flexDirection: "row", alignItems: "center" },
-});
+})));

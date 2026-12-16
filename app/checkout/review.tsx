@@ -21,6 +21,7 @@ import { useEnsureIdentity } from "@/lib/session";
 import { quoteItems } from "@/store/cart";
 import { colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 const PROTECTION = [
   { title: "The farm accepts", body: "You don't pay anything before that" },
@@ -68,6 +69,7 @@ function problemFor(e: unknown, delivery: boolean): Problem {
 }
 
 export default function Review() {
+  useScheme();
   const d = useCheckoutDraft();
   const fulfilment = d.fulfilment ?? "delivery";
   const delivery = fulfilment === "delivery";
@@ -291,6 +293,7 @@ export default function Review() {
 }
 
 function Block({ icon: Icon, label, title, detail, onEdit }: { icon: IconComponent; label: string; title: string; detail: string; onEdit: () => void }) {
+  useScheme();
   return (
     <View style={styles.block}>
       <View style={styles.blockIcon}>
@@ -308,7 +311,7 @@ function Block({ icon: Icon, label, title, detail, onEdit }: { icon: IconCompone
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   flex: { flex: 1 },
   bold: { fontFamily: fonts.bold },
   underline: { textDecorationLine: "underline" },
@@ -338,5 +341,5 @@ const styles = StyleSheet.create({
   protectionStep: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderRadius: radii.md, backgroundColor: colors.surfaceSoft },
   protectionNum: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.lime, alignItems: "center", justifyContent: "center" },
   gotIt: { marginTop: spacing.sm, marginBottom: spacing.sm },
-});
+})));
 

@@ -16,12 +16,14 @@ import { justArrived, badge, timingText } from "@/features/orders/status";
 import { formatNaira } from "@/lib/money";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 type Row = FunctionReturnType<typeof api.orders.consumer.list>[number];
 
 const open = (id: string) => router.push({ pathname: "/order/[id]", params: { id } });
 
 export default function Orders() {
+  useScheme();
   const orders = useQuery(api.orders.consumer.list, {});
   const [tab, setTab] = useState<"active" | "past">("active");
   const [now] = useState(() => Date.now());
@@ -111,6 +113,7 @@ export default function Orders() {
 }
 
 function ActiveCard({ o, now }: { o: Row; now: number }) {
+  useScheme();
   const b = badge(o.status, o.fulfilment, o.paid);
   const arrived = justArrived(o.status);
   const billReady = "billReady" in o && o.billReady === true;
@@ -146,6 +149,7 @@ function ActiveCard({ o, now }: { o: Row; now: number }) {
 
 /** ActiveCard while loading: the photo, number, details and status lines, and the "what's next" box. */
 function ActiveCardSkeleton() {
+  useScheme();
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.card}>
       <View style={styles.cardHead}>
@@ -174,6 +178,7 @@ function ActiveCardSkeleton() {
 
 /** Every item's photo (the first four), then "+N" for the rest. */
 function ItemPhotos({ o }: { o: Row }) {
+  useScheme();
   const urls = o.imageUrls ?? [o.imageUrl];
   const more = o.itemCount - urls.length;
   return (
@@ -193,6 +198,7 @@ function ItemPhotos({ o }: { o: Row }) {
 }
 
 function PastRow({ o }: { o: Row }) {
+  useScheme();
   const b = badge(o.status, o.fulfilment, o.paid);
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`Order ${o.number} from ${o.farmName}, ${b.label}`} onPress={() => open(o._id)} style={[styles.card, styles.pastRow]}>
@@ -212,6 +218,7 @@ function PastRow({ o }: { o: Row }) {
 }
 
 function FindLink({ inset = false }: { inset?: boolean }) {
+  useScheme();
   return (
     <Pressable accessibilityRole="link" onPress={() => router.push("/find-order")} style={[styles.find, inset && styles.findInset]}>
       <Search size={20} color={colors.forest} />
@@ -226,7 +233,7 @@ function FindLink({ inset = false }: { inset?: boolean }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   flex: { flex: 1 },
   semibold: { fontFamily: fonts.semibold },
@@ -260,4 +267,4 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
     backgroundColor: colors.white,
   },
-});
+})));

@@ -9,8 +9,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, EmptyState, ScreenHeader, StatusScreen } from "@/components/ui";
 import { ProductGrid } from "@/features/shop/ProductGrid";
 import { colors, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 export default function Saved() {
+  useScheme();
   const viewer = useQuery(api.users.viewer);
   const items = useQuery(api.favorites.list);
   const markSeen = useMutation(api.favorites.markSeen);
@@ -62,7 +64,7 @@ export default function Saved() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white },
   empty: { paddingTop: spacing.xxxl },
-});
+})));

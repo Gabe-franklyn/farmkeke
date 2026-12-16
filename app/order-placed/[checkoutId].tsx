@@ -27,8 +27,10 @@ import { claimPendingGuestOrders, useClaim } from "@/store/claim";
 import { usePrefs } from "@/store/prefs";
 import { colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 export default function OrderPlaced() {
+  useScheme();
   const { checkoutId } = useLocalSearchParams<{ checkoutId: string }>();
   const { isLoading: authLoading } = useConvexAuth();
   const live = useQuery(api.orders.consumer.placedSummary, authLoading ? "skip" : { checkoutId });
@@ -210,6 +212,7 @@ export default function OrderPlaced() {
 
 // M-49
 function SaveDetails({ name, email: initialEmail, count }: { name: string; email: string; count: number }) {
+  useScheme();
   const { signIn } = useAuthActions();
   const startClaim = useMutation(api.orders.consumer.startGuestClaim);
   const claim = useMutation(api.orders.consumer.claimGuestOrders);
@@ -305,7 +308,7 @@ function SaveDetails({ name, email: initialEmail, count }: { name: string; email
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   flex: { flex: 1 },
   bold: { fontFamily: fonts.bold },
@@ -329,4 +332,4 @@ const styles = StyleSheet.create({
   saved: { alignItems: "flex-start" },
   recommended: { alignSelf: "flex-start", backgroundColor: colors.tint, borderRadius: radii.pill, paddingHorizontal: spacing.sm, paddingVertical: 3 },
   footer: { paddingHorizontal: spacing.screen, paddingTop: spacing.md, paddingBottom: spacing.sm, gap: spacing.xs, backgroundColor: colors.canvas },
-});
+})));

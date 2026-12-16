@@ -20,6 +20,7 @@ import { Animated, Platform } from "react-native";
 import { CardStyleInterpolators, TransitionSpecs, type StackCardStyleInterpolator, type StackNavigationOptions } from "expo-router/js-stack";
 import { APPLE_EASE, transition } from "@/theme/navigation";
 import { colors } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 export type ScreenMotion = "push" | "scale" | "lift";
 
@@ -80,7 +81,7 @@ const forSheet: StackCardStyleInterpolator = CardStyleInterpolators.forVerticalI
 // (data still arrives; they catch up when shown again), so a screen sliding in
 // never competes with work on the screens behind it, the usual cause of a
 // stutter on the first frames of a transition.
-const base: StackNavigationOptions = { headerShown: false, cardStyle: { backgroundColor: colors.white }, freezeOnBlur: true };
+const base: StackNavigationOptions = themed(() => ({ headerShown: false, cardStyle: { backgroundColor: colors.white }, freezeOnBlur: true }));
 
 const TRANSITIONS: Record<ScreenMotion, StackNavigationOptions> = {
   push: {
@@ -153,6 +154,7 @@ export function arrivalOf(routeKey: string): number {
 
 /** Wraps each root-stack screen (app/_layout.tsx screenLayout) and notes when it arrived. */
 export function ScreenMotionLayout({ routeKey, children }: { routeKey: string; children: ReactNode }) {
+  useScheme();
   useState(() => arrivalOf(routeKey));
   return <>{children}</>;
 }

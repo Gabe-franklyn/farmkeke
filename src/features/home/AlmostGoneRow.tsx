@@ -10,6 +10,7 @@ import { formatNaira } from "@/lib/money";
 import { ripple } from "@/theme/platform";
 import { colors, radii, sizes, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 export type AlmostGoneProduct = { id: string; name: string; priceKobo: number; unit: string; imageUrl: string | null; left: number };
 
@@ -29,6 +30,7 @@ export function AlmostGoneRow({
   onProduct?: (p: AlmostGoneProduct) => void;
   onAdd?: (p: AlmostGoneProduct) => void;
 }) {
+  useScheme();
   return (
     <View style={styles.panel}>
       <View style={styles.head}>
@@ -101,7 +103,7 @@ export function AlmostGoneRow({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   flex: { flex: 1, gap: 1 },
   medium: { fontFamily: fonts.medium },
   panel: { backgroundColor: PANEL, borderRadius: radii.lg + 4, borderWidth: 1, borderColor: PANEL_LINE, paddingVertical: spacing.md + 2, gap: spacing.md, overflow: "hidden" },
@@ -128,4 +130,4 @@ const styles = StyleSheet.create({
   track: { height: 4, borderRadius: 2, backgroundColor: "#F6DDD3", overflow: "hidden" },
   fill: { height: 4, borderRadius: 2, backgroundColor: URGENT },
   add: { alignSelf: "flex-end" },
-});
+})));

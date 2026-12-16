@@ -5,6 +5,7 @@ import { Offline } from "@/components/icons";
 import { StyleSheet, View } from "react-native";
 import { colors, spacing } from "@/theme/tokens";
 import { Text } from "./Text";
+import { themed, useScheme } from "@/theme/theme";
 
 // How long a first connection may take before we say the backend can't be reached
 const FIRST_CONNECT_MS = 10_000;
@@ -49,6 +50,7 @@ export function useIsOffline(): boolean {
 
 /** M-S1: banner over screens that still show saved content. */
 export function OfflineBanner() {
+  useScheme();
   const phone = usePhoneOffline();
   const backend = useBackendUnreachable();
   if (!phone && !backend) return null;
@@ -62,7 +64,7 @@ export function OfflineBanner() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   banner: {
     flexDirection: "row",
     alignItems: "center",
@@ -72,4 +74,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.ink,
   },
   text: { flex: 1 },
-});
+})));

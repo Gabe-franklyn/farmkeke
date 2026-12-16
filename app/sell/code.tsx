@@ -12,10 +12,12 @@ import { maskedPhone, phoneAuthMessage, usePhoneAuth } from "@/features/sell/use
 import { showToast } from "@/store/toast";
 import { colors, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 const RESEND_AFTER = 30;
 
 export default function CodeStep() {
+  useScheme();
   const { phone = "", mode } = useLocalSearchParams<{ phone?: string; mode?: string }>();
   const { send, check } = usePhoneAuth();
   const [code, setCode] = useState("");
@@ -115,7 +117,7 @@ export default function CodeStep() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   resend: { alignItems: "flex-start", gap: spacing.sm },
   row: { flexDirection: "row", alignItems: "center", gap: 6 },
   badge: { width: 64, height: 64, borderRadius: 20, backgroundColor: colors.forest, alignItems: "center", justifyContent: "center", boxShadow: "0px 14px 30px 0px rgba(30, 59, 22, 0.25)" },
@@ -126,4 +128,4 @@ const styles = StyleSheet.create({
   callCard: { flexDirection: "row", gap: 12, padding: 14, borderRadius: 16, backgroundColor: colors.tint, marginTop: spacing.sm },
   callIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.white, alignItems: "center", justifyContent: "center" },
   callTitle: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 19, color: colors.forest },
-});
+})));

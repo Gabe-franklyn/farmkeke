@@ -6,8 +6,10 @@ import { Screen, ScreenHeader, Skeleton, Text } from "@/components/ui";
 import { setupDone } from "@/features/farmer/SetupCard";
 import { useFarm } from "@/features/farmer/useFarm";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 export default function SetupChecklist() {
+  useScheme();
   const farm = useFarm();
   const steps: { icon: IconComponent; title: string; body: string; done: boolean; path?: string }[] = farm
     ? [
@@ -53,7 +55,7 @@ export default function SetupChecklist() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   body: { gap: spacing.md, paddingTop: spacing.sm },
   step: {
     flexDirection: "row",
@@ -67,4 +69,4 @@ const styles = StyleSheet.create({
   stepDone: { backgroundColor: colors.tint },
   icon: { width: 40, height: 40, borderRadius: radii.md, backgroundColor: colors.tint, alignItems: "center", justifyContent: "center" },
   flex: { flex: 1, gap: 2 },
-});
+})));

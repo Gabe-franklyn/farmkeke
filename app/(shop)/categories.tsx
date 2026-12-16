@@ -17,11 +17,13 @@ import { useShopContext } from "@/features/shop/useShopContext";
 import { colors, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
 import { useScreenWidth } from "@/theme/useScreenSize";
+import { themed, useScheme } from "@/theme/theme";
 
 const PAGE = 24;
 const ALL = "all";
 
 export default function Categories() {
+  useScheme();
   const { today } = useShopContext();
   const params = useLocalSearchParams<{ c?: string; at?: string }>();
   const categories = useQuery(api.catalog.listCategoriesWithCounts);
@@ -137,7 +139,7 @@ export default function Categories() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white },
   head: { gap: spacing.lg, paddingBottom: spacing.sm },
   tilesRow: { marginHorizontal: -spacing.screen },
@@ -145,4 +147,4 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md },
   title: { fontFamily: fonts.semibold, flexShrink: 1 },
   empty: { paddingTop: spacing.xxxl },
-});
+})));

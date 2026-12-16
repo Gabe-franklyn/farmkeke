@@ -11,12 +11,14 @@ import { useCheckoutDraft } from "@/features/checkout/draft";
 import { groupByFarm, useQuote } from "@/features/checkout/useQuote";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 type Mode = "delivery" | "pickup";
 type Blocker = { name: string; farmName: string };
 const blockerText = (b: Blocker[]) => b.map((x) => `${x.name} (${x.farmName})`).join(", ");
 
 export default function Method() {
+  useScheme();
   const saved = useCheckoutDraft((s) => s.fulfilment);
   const patch = useCheckoutDraft((s) => s.patch);
   const [mode, setMode] = useState<Mode>(saved ?? "delivery");
@@ -109,6 +111,7 @@ function Option({
   metaTone: "muted" | "error";
   link?: { label: string; onPress: () => void };
 }) {
+  useScheme();
   return (
     <Pressable
       accessibilityRole="radio"
@@ -144,7 +147,7 @@ function Option({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   flex: { flex: 1 },
   options: { gap: spacing.md },
   option: {
@@ -164,4 +167,4 @@ const styles = StyleSheet.create({
   radioOn: { borderColor: colors.forest },
   dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.forest },
   link: { paddingVertical: spacing.xxs },
-});
+})));

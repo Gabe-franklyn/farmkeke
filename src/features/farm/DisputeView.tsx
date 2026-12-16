@@ -18,6 +18,7 @@ import { formatNaira } from "@/lib/money";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
 import { Countdown } from "./ui";
+import { themed, useScheme } from "@/theme/theme";
 
 export type FarmDispute = NonNullable<FunctionReturnType<typeof api.disputes.get>>;
 export type Stance = "agrees" | "partly" | "disagrees";
@@ -37,6 +38,7 @@ type Props = {
 };
 
 function ReplyForm({ d, now, generateUploadUrl, onRespond }: Omit<Props, "onSend">) {
+  useScheme();
   const [stance, setStance] = useState<Stance | null>(null);
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -94,6 +96,7 @@ function ReplyForm({ d, now, generateUploadUrl, onRespond }: Omit<Props, "onSend
 }
 
 export function DisputeView({ d, now, generateUploadUrl, onRespond, onSend }: Props) {
+  useScheme();
   const [label, tone]: [string, BadgeTone] =
     d.status === "resolved" ? ["Decided", "success"] : d.status === "farmer_responded" ? ["Under review", "pending"] : ["Reply needed", "error"];
   const steps: TimelineStep[] = [
@@ -222,7 +225,7 @@ export function DisputeView({ d, now, generateUploadUrl, onRespond, onSend }: Pr
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   flex: { flex: 1 },
   stack: { gap: spacing.md },
@@ -239,4 +242,4 @@ const styles = StyleSheet.create({
   noOutline: { outlineStyle: "none" } as object,
   photos: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   photo: { width: 72, height: 72, borderRadius: radii.md, backgroundColor: colors.placeholder },
-});
+})));

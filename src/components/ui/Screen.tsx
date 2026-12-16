@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from "re
 import { SafeAreaView, type Edge } from "react-native-safe-area-context";
 import { Reveal, Stagger } from "@/components/motion/reveal";
 import { colors, spacing } from "@/theme/tokens";
+import { useScheme } from "@/theme/theme";
 
 type Props = {
   children: ReactNode;
@@ -28,6 +29,7 @@ export function Screen({
   contentStyle,
   revealContent = true,
 }: Props) {
+  useScheme();
   const content = scroll ? (
     <ScrollView
       contentContainerStyle={[styles.content, contentStyle]}

@@ -12,8 +12,10 @@ import { phoneAuthMessage, usePhoneAuth } from "@/features/sell/usePhoneAuth";
 import { validPhone } from "@/lib/phone";
 import { borders, colors } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 export default function FarmerLogin() {
+  useScheme();
   const { login } = usePhoneAuth();
   const after = useAfterFarmerSignIn();
   const [phone, setPhone] = useState("");
@@ -109,7 +111,7 @@ export default function FarmerLogin() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   head: { gap: 18, paddingTop: 8, marginBottom: 18 },
   label: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 17, color: colors.white, marginBottom: 7 },
   phone: { flexDirection: "row", alignItems: "center", height: 54, borderRadius: 15, paddingHorizontal: 15 },
@@ -123,4 +125,4 @@ const styles = StyleSheet.create({
   links: { alignItems: "center", gap: 12, marginTop: 22 },
   link: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 20, color: colors.lime },
   linkSoft: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 20, color: colors.onForest },
-});
+})));

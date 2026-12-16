@@ -8,9 +8,11 @@ import { Button, EmptyState, Screen, ScreenHeader, Skeleton, StatusBadge, Text, 
 import { ADDRESS_ICONS, ADDRESS_LABELS } from "@/features/account/addressLabels";
 import { useAccount } from "@/features/account/useAccount";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 
 export default function SavedAddresses() {
+  useScheme();
   useAccount();
   const addresses = useQuery(api.addresses.list);
   const offline = useIsOffline();
@@ -81,7 +83,7 @@ export default function SavedAddresses() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   center: { flex: 1, justifyContent: "center" },
   list: { gap: spacing.md, paddingBottom: spacing.xl },
   card: {
@@ -105,4 +107,4 @@ const styles = StyleSheet.create({
   copy: { flex: 1, gap: 2 },
   titleRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   edit: { flexDirection: "row", alignItems: "center", gap: spacing.xxs },
-});
+})));

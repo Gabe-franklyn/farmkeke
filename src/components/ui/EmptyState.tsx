@@ -4,6 +4,7 @@ import { Stagger } from "@/components/motion/reveal";
 import { colors, spacing } from "@/theme/tokens";
 import { Button } from "./Button";
 import { Text } from "./Text";
+import { useScheme } from "@/theme/theme";
 
 type Props = {
   icon: IconComponent;
@@ -17,6 +18,7 @@ type Props = {
 
 /** One illustration, one sentence, one action (shared state rule 2 and 3). */
 export function EmptyState({ icon: Icon, title, message, actionLabel, onAction, tone = "brand" }: Props) {
+  useScheme();
   const isError = tone === "error";
   return (
     <View style={styles.wrap}>

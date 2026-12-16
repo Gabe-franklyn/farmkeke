@@ -12,8 +12,10 @@ import { useCartSummary } from "@/store/cart";
 import { useShopUi } from "@/store/shopUi";
 import { colors } from "@/theme/tokens";
 import { openProduct } from "@/features/shop/openProduct";
+import { themed, useScheme } from "@/theme/theme";
 
 export default function Home() {
+  useScheme();
   const { today, area } = useShopContext();
   const openAdd = useShopUi((s) => s.openAdd);
   const categories = useQuery(api.catalog.listCategories);
@@ -70,6 +72,6 @@ export default function Home() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white },
-});
+})));

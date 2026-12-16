@@ -7,6 +7,7 @@ import { HomeView } from "@/features/home/HomeView";
 import { SAMPLE_SECTIONS } from "@/features/home/samples";
 import { TabBar } from "@/features/shell/TabBar";
 import { colors } from "@/theme/tokens";
+import { useScheme } from "@/theme/theme";
 
 
 const CATEGORIES = [
@@ -27,6 +28,7 @@ const FARMS = [
 const ROUTES = ["home", "categories", "cart", "orders", "account"].map((name) => ({ key: name, name }));
 
 export default function HomePreview() {
+  useScheme();
   if (!__DEV__) return <Redirect href="/" />;
 
   return (

@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
+export type ThemePreference = "system" | "light" | "dark";
+
 export type ChosenArea = {
   serviceAreaId: string;
   name: string;
@@ -22,6 +24,9 @@ type Prefs = {
   accountSignedIn: boolean;
   /** Which side of the app is showing (F-13). Farmer mode needs an approved farm. */
   mode: "shop" | "farm";
+  /** Light, Dark or follow the phone (the default). */
+  theme: ThemePreference;
+  setTheme: (theme: ThemePreference) => void;
   setOnboardingSeen: () => void;
   setMode: (mode: "shop" | "farm") => void;
   setArea: (area: ChosenArea) => void;
@@ -35,6 +40,8 @@ export const usePrefs = create<Prefs>()(
       area: null,
       accountSignedIn: false,
       mode: "shop",
+      theme: "system",
+      setTheme: (theme) => set({ theme }),
       setOnboardingSeen: () => set({ onboardingSeen: true }),
       setMode: (mode) => set({ mode }),
       setArea: (area) => set({ area }),
@@ -43,7 +50,7 @@ export const usePrefs = create<Prefs>()(
     {
       name: "farmkeke-prefs",
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ onboardingSeen, area, accountSignedIn, mode }) => ({ onboardingSeen, area, accountSignedIn, mode }),
+      partialize: ({ onboardingSeen, area, accountSignedIn, mode, theme }) => ({ onboardingSeen, area, accountSignedIn, mode, theme }),
     },
   ),
 );

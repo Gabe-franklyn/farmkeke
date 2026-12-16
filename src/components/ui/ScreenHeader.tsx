@@ -5,6 +5,7 @@ import { androidUi } from "@/theme/platform";
 import { colors, spacing } from "@/theme/tokens";
 import { BackIcon } from "./BackIcon";
 import { Text } from "./Text";
+import { useScheme } from "@/theme/theme";
 
 type Props = {
   title: string;
@@ -18,6 +19,7 @@ type Props = {
 
 /** Back mark (chevron on iPhone, arrow on Android) and a small title on the left (a larger title on tab roots), optional action on the right. */
 export function ScreenHeader({ title, showBack = true, onBack, right, subtitle }: Props) {
+  useScheme();
   return (
     <View style={styles.row}>
       <View style={styles.left}>

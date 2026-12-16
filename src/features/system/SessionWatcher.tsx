@@ -10,11 +10,13 @@ import { StyleSheet, View } from "react-native";
 import { BottomSheet, Button, Text } from "@/components/ui";
 import { usePrefs } from "@/store/prefs";
 import { colors, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 // How long "signed out" must last before it counts as a real sign-out.
 const SIGNED_OUT_GRACE_MS = 3000;
 
 export function SessionWatcher() {
+  useScheme();
   const { isAuthenticated, isLoading } = useConvexAuth();
   const status = useQuery(api.users.sessionStatus);
   const viewer = useQuery(api.users.viewer);
@@ -95,7 +97,7 @@ export function SessionWatcher() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   body: { alignItems: "center", gap: spacing.sm, paddingVertical: spacing.md },
   icon: {
     width: 56,
@@ -105,4 +107,4 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-});
+})));

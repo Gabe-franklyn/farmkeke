@@ -2,6 +2,7 @@ import { StyleSheet, View } from "react-native";
 import { colors } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
 import { Text } from "./Text";
+import { themed, useScheme } from "@/theme/theme";
 
 export function initials(name: string | null | undefined): string {
   const parts = (name ?? "").trim().split(/\s+/).filter(Boolean);
@@ -11,6 +12,7 @@ export function initials(name: string | null | undefined): string {
 
 /** Initials on forest, lime letters (Account and Edit profile). */
 export function Avatar({ name, size = 48 }: { name: string | null | undefined; size?: number }) {
+  useScheme();
   return (
     <View
       accessibilityElementsHidden
@@ -24,6 +26,6 @@ export function Avatar({ name, size = 48 }: { name: string | null | undefined; s
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   circle: { backgroundColor: colors.forest, alignItems: "center", justifyContent: "center" },
-});
+})));

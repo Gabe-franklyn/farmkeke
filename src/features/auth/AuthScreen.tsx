@@ -17,6 +17,7 @@ import { Button, Text, Wordmark } from "@/components/ui";
 import { colors, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
 import { closeAuth } from "./navigation";
+import { themed, useScheme } from "@/theme/theme";
 
 type Tab = "sign-in" | "create-account";
 
@@ -42,6 +43,7 @@ const HEADER = 300;
 const DEFAULT_PHOTO = require("../../../assets/photos/vegetables.jpg");
 
 export function AuthScreen({ title, subtitle, chips, nav = "close", tab, photo = DEFAULT_PHOTO, children, footer, bottom }: Props) {
+  useScheme();
   const insets = useSafeAreaInsets();
   const scrollY = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((e) => {
@@ -126,6 +128,7 @@ export function AuthScreen({ title, subtitle, chips, nav = "close", tab, photo =
 
 /** "or", Keep shopping as a guest, and the card that sends farmers to their phone-and-PIN log in. */
 function SignInExtras() {
+  useScheme();
   return (
     <View style={styles.extras}>
       <View style={styles.orRow}>
@@ -150,6 +153,7 @@ function SignInExtras() {
 
 /** "No account yet? Create one": the prompt in grey, the action in bold forest. */
 export function AuthSwitchLink({ prompt, action, onPress }: { prompt: string; action: string; onPress: () => void }) {
+  useScheme();
   return (
     <Text style={styles.switchText} align="center" accessibilityRole="link" onPress={onPress}>
       {prompt} <Text style={styles.switchAction}>{action}</Text>
@@ -157,7 +161,7 @@ export function AuthSwitchLink({ prompt, action, onPress }: { prompt: string; ac
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.forestDeep },
   fill: { flex: 1 },
   header: { position: "absolute", left: 0, right: 0, top: 0, overflow: "hidden" },
@@ -199,4 +203,4 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85 },
   switchText: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 20, color: colors.inkSoft, paddingVertical: spacing.xs },
   switchAction: { fontFamily: fonts.bold, color: colors.forest },
-});
+})));

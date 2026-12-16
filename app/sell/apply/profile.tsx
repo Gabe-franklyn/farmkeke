@@ -20,6 +20,7 @@ import { pickPhotos, preparePhoto, uploadFile } from "@/lib/upload";
 import { whereIs } from "@/lib/whereIs";
 import { colors, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 const STATE_OPTIONS = NIGERIAN_STATES.map((s) => ({ value: s, label: s }));
 type Place = { state?: string; lga: string; address: string; latitude?: number; longitude?: number };
@@ -31,6 +32,7 @@ const matchState = (region?: string | null) => {
 };
 
 export default function Profile() {
+  useScheme();
   const { from } = useLocalSearchParams<{ from?: string }>();
   const app = useEditableApplication();
   const save = useMutation(api.farmerApplications.saveProfile);
@@ -231,6 +233,7 @@ export default function Profile() {
 
 /** Where the farm is, by hand: state, LGA, and an address or landmark riders can find. */
 function LocationSheet({ visible, place, onClose, onDone }: { visible: boolean; place: Place; onClose: () => void; onDone: (p: Place) => void }) {
+  useScheme();
   const [state, setState] = useState(place.state);
   const [lga, setLga] = useState(place.lga);
   const [address, setAddress] = useState(place.address);
@@ -270,7 +273,7 @@ function LocationSheet({ visible, place, onClose, onDone }: { visible: boolean; 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   flex: { flex: 1 },
   header: { flexDirection: "row", alignItems: "center", gap: 16 },
   avatar: { width: 76, height: 76, borderRadius: 24, backgroundColor: colors.tint, alignItems: "center", justifyContent: "center", overflow: "hidden", borderWidth: 3, borderColor: colors.white, boxShadow: "0px 8px 20px 0px rgba(16, 35, 11, 0.15)" },
@@ -286,4 +289,4 @@ const styles = StyleSheet.create({
   locationBody: { fontFamily: fonts.regular, fontSize: 12.5, lineHeight: 17, color: colors.inkSoft, marginTop: 2 },
   locationButtons: { flexDirection: "row", gap: 8 },
   sheetTitle: { fontFamily: fonts.displayBold, fontSize: 17, lineHeight: 22, color: colors.ink, marginBottom: spacing.xs },
-});
+})));

@@ -7,6 +7,7 @@ import { fonts } from "@/theme/typography";
 import { PressableScale } from "./PressableScale";
 import { Skeleton } from "./Skeleton";
 import { Text } from "./Text";
+import { themed, useScheme } from "@/theme/theme";
 
 type Props = {
   name: string;
@@ -46,6 +47,7 @@ function tagOf(p: Pick<Props, "soldOut" | "freshness" | "delivery" | "pickup" | 
  * small tag on the photo (see tagOf).
  */
 export function ProductCard({ name, priceKobo, unit, imageUrl, width = 127, onPress, onAdd, compact = false, soldOut, freshness, delivery, pickup }: Props) {
+  useScheme();
   const price = formatNaira(priceKobo);
   const tag = tagOf({ soldOut, freshness, delivery, pickup, compact });
   const add = compact ? 26 : 30;
@@ -103,6 +105,7 @@ export function ProductCard({ name, priceKobo, unit, imageUrl, width = 127, onPr
  * row or grid doesn't move when the products arrive.
  */
 export function ProductCardSkeleton({ width = 127, compact = false }: { width?: number; compact?: boolean }) {
+  useScheme();
   // The card's text grows with the phone's font size up to 1.3x, so its lines do here too.
   const scale = Math.min(Math.max(useWindowDimensions().fontScale, 1), 1.3);
   const add = compact ? 26 : 30;
@@ -126,7 +129,7 @@ export function ProductCardSkeleton({ width = 127, compact = false }: { width?: 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   card: {
     borderRadius: radii.lg,
     backgroundColor: colors.white,
@@ -169,4 +172,4 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.75, transform: [{ scale: 0.94 }] },
   skeletonPhoto: { width: "100%", aspectRatio: 1.1 },
   skeletonLine: { justifyContent: "center" },
-});
+})));

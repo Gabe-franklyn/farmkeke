@@ -18,8 +18,10 @@ import { useOrder } from "@/features/orders/useOrder";
 import { formatNaira } from "@/lib/money";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 export default function Dispute() {
+  useScheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { isLoading } = useConvexAuth();
   // Load through the order first: a bad link (not an order id) shows "not found" instead of failing
@@ -184,7 +186,7 @@ export default function Dispute() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   flex: { flex: 1 },
   pad: { padding: spacing.screen },
@@ -200,4 +202,4 @@ const styles = StyleSheet.create({
   photo: { width: 72, height: 72, borderRadius: radii.md, backgroundColor: colors.placeholder },
   messagesLabel: { marginTop: spacing.sm },
   support: { paddingVertical: spacing.md, backgroundColor: colors.white },
-});
+})));

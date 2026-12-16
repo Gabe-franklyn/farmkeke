@@ -13,8 +13,10 @@ import { useListing } from "@/features/listings/useListing";
 import { ProductDetailView } from "@/features/product/ProductDetailView";
 import { errorCode, errorMessage } from "@/lib/errors";
 import { colors, radii, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 export default function ListingPreview() {
+  useScheme();
   const { listingId, listing } = useListing();
   const submit = useMutation(api.listings.submit);
   const [banner, setBanner] = useState<string | null>(null);
@@ -117,7 +119,7 @@ export default function ListingPreview() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white },
   pad: { padding: spacing.screen, gap: spacing.sm },
   problem: {
@@ -131,4 +133,4 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   edits: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   footer: { paddingHorizontal: spacing.screen, paddingVertical: spacing.md, gap: spacing.sm },
-});
+})));

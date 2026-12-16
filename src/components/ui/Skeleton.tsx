@@ -9,6 +9,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useReduceMotion as useReducedMotion } from "@/lib/useReduceMotion";
 import { colors, radii } from "@/theme/tokens";
+import { useScheme } from "@/theme/theme";
 
 type Props = {
   width?: DimensionValue;
@@ -19,6 +20,7 @@ type Props = {
 
 /** Grey placeholder shape. Every loading state uses these, never a lone spinner. */
 export function Skeleton({ width = "100%", height, radius = radii.sm, style }: Props) {
+  useScheme();
   const reduceMotion = useReducedMotion();
   const opacity = useSharedValue(1);
 

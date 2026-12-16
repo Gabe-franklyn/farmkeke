@@ -4,6 +4,7 @@ import SearchButton from "../../../assets/icons/search-button.svg";
 import { fonts } from "@/theme/typography";
 import { borders, colors, radii, sizes, spacing } from "@/theme/tokens";
 import { Text } from "./Text";
+import { themed, useScheme } from "@/theme/theme";
 
 const PLACEHOLDER = "Search tomatoes, yam, ugwu...";
 
@@ -15,6 +16,7 @@ type Props =
 
 /** Figma search pill with the round lime search button. */
 export function SearchPill(props: Props) {
+  useScheme();
   const button = (
     <View pointerEvents="none">
       <SearchButton width={40} height={40} />
@@ -63,7 +65,7 @@ export function SearchPill(props: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   pill: {
     height: sizes.searchHeight,
     borderRadius: radii.pill,
@@ -85,4 +87,4 @@ const styles = StyleSheet.create({
     // The pill is the field's outline; no second browser focus ring inside it
     ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : {}),
   },
-});
+})));

@@ -9,6 +9,7 @@ import { BottomSheet, Button, Notice, RadioRow, Text, TextField } from "@/compon
 import { errorMessage } from "@/lib/errors";
 import { colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 export type ReportReason = "abuse" | "spam" | "scam" | "inappropriate" | "other";
 
@@ -30,6 +31,7 @@ type Props = {
 };
 
 export function ReportSheet({ visible, onClose, title, onSubmit }: Props) {
+  useScheme();
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [details, setDetails] = useState("");
   const [busy, setBusy] = useState(false);
@@ -111,7 +113,7 @@ export function ReportSheet({ visible, onClose, title, onSubmit }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   close: { flexDirection: "row", alignItems: "center", alignSelf: "center", gap: spacing.xxs, minHeight: 44, marginTop: spacing.sm },
   heading: { gap: spacing.xs, marginBottom: spacing.sm },
   title: { fontFamily: fonts.displayBold, fontSize: 22, lineHeight: 27, color: colors.ink },
@@ -119,4 +121,4 @@ const styles = StyleSheet.create({
   button: { marginTop: spacing.sm, marginBottom: spacing.md },
   done: { alignItems: "center", gap: spacing.sm, paddingTop: spacing.md },
   icon: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.tint, alignItems: "center", justifyContent: "center" },
-});
+})));

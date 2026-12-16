@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ScreenHeader, Text } from "@/components/ui";
 import { ChatThread, type ChatMessage } from "@/features/chat/ChatThread";
 import { colors, radii, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 const now = Date.now();
 const M = 60_000;
@@ -19,6 +20,7 @@ const START: ChatMessage[] = [
 ];
 
 export default function ChatSample() {
+  useScheme();
   const [messages, setMessages] = useState(START);
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
@@ -46,7 +48,7 @@ export default function ChatSample() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   card: { backgroundColor: colors.white, borderRadius: radii.lg, padding: spacing.md, gap: 2 },
-});
+})));

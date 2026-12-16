@@ -9,10 +9,12 @@ import { Camera, Close } from "@/components/icons";
 import { Button, Text } from "@/components/ui";
 import { colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 const FRAME = 240;
 
 export function PickupScanner({ visible, onClose, onCode }: { visible: boolean; onClose: () => void; onCode: (code: string) => void }) {
+  useScheme();
   const [permission, requestPermission] = useCameraPermissions();
   const [hint, setHint] = useState<string | null>(null);
   // The camera reports the same code many times a second; take it once
@@ -98,7 +100,7 @@ export function PickupScanner({ visible, onClose, onCode }: { visible: boolean; 
 }
 
 const CORNER = 34;
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: "#000" },
   overlay: { flex: 1, justifyContent: "space-between", paddingHorizontal: spacing.screen },
   top: { flexDirection: "row", justifyContent: "flex-end", paddingTop: spacing.sm },
@@ -115,4 +117,4 @@ const styles = StyleSheet.create({
   askIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.tint, alignItems: "center", justifyContent: "center" },
   bottom: { paddingBottom: spacing.md },
   typeInstead: { borderColor: "rgba(255,255,255,0.6)" },
-});
+})));

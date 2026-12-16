@@ -6,10 +6,12 @@ import { Button, EmptyState, Screen, ScreenHeader, Text } from "@/components/ui"
 import { FAQ, HELP_TOPICS, SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_TEL, type HelpTopic } from "@/content/help";
 import { fonts } from "@/theme/typography";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 const TOPIC_ICONS = { ordering: Basket, delivery: Truck, payment: Lock, problem: BoxRemove } as const;
 
 export default function Help() {
+  useScheme();
   const [search, setSearch] = useState("");
   const [topic, setTopic] = useState<HelpTopic | null>(null);
   const [open, setOpen] = useState<string | null>(FAQ[0].question);
@@ -107,7 +109,7 @@ export default function Help() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   body: { gap: spacing.lg, paddingBottom: spacing.xxxl },
   search: {
     height: 50,
@@ -146,4 +148,4 @@ const styles = StyleSheet.create({
   answer: { paddingHorizontal: spacing.md, paddingBottom: spacing.md },
   flex: { flex: 1 },
   contact: { gap: spacing.sm, alignItems: "flex-start", marginTop: spacing.md },
-});
+})));

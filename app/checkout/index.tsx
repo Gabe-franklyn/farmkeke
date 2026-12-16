@@ -13,10 +13,12 @@ import { useCheckoutDraft } from "@/features/checkout/draft";
 import { displayPhone, validPhone } from "@/lib/phone";
 import { isEmail } from "@/lib/session";
 import { colors, radii, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 type Errors = Partial<Record<"name" | "phone" | "email", string>>;
 
 export default function Contact() {
+  useScheme();
   const viewer = useQuery(api.users.viewer);
   const defaults = useQuery(api.checkout.contactDefaults, {});
   const saved = useCheckoutDraft((s) => s.contact);
@@ -129,7 +131,7 @@ export default function Contact() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   flex: { flex: 1 },
   signIn: {
     flexDirection: "row",
@@ -140,4 +142,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.tint,
   },
   note: { paddingHorizontal: spacing.xs },
-});
+})));

@@ -10,6 +10,7 @@ import { ListingStep } from "@/features/listings/ListingStep";
 import { useListing } from "@/features/listings/useListing";
 import { errorCode, errorMessage } from "@/lib/errors";
 import { colors, spacing } from "@/theme/tokens";
+import { useScheme } from "@/theme/theme";
 
 const ymd = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -20,6 +21,7 @@ const daysAgo = (n: number) => {
 };
 
 export default function ListingDetails() {
+  useScheme();
   const { listingId, listing, editing } = useListing();
   const categories = useQuery(api.catalog.listCategories);
   const save = useMutation(api.listings.saveDetails);

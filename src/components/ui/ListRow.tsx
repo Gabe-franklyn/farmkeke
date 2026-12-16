@@ -5,6 +5,7 @@ import { androidUi, ripple } from "@/theme/platform";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
 import { Text } from "./Text";
+import { themed, useScheme } from "@/theme/theme";
 
 type RowProps = {
   icon: IconComponent;
@@ -18,6 +19,7 @@ type RowProps = {
 
 /** Settings row: the icon in a soft green square, title, optional subtitle, chevron. */
 export function ListRow({ icon: Icon, title, subtitle, onPress, tone = "default", trailing }: RowProps) {
+  useScheme();
   const danger = tone === "danger";
   return (
     <Pressable
@@ -51,6 +53,7 @@ export function ListRow({ icon: Icon, title, subtitle, onPress, tone = "default"
  * (the Settings & Support design); `tone="white"` on grey screens.
  */
 export function ListGroup({ title, children, tone = "grey", badge }: { title?: string; children: ReactNode; tone?: "grey" | "white"; badge?: string }) {
+  useScheme();
   const rows = Children.toArray(children).filter(Boolean);
   return (
     <View style={styles.groupWrap}>
@@ -81,7 +84,7 @@ export function ListGroup({ title, children, tone = "grey", badge }: { title?: s
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.md + 2, minHeight: 54, paddingVertical: spacing.sm },
   icon: { width: 34, height: 34, borderRadius: 11, backgroundColor: colors.tint, alignItems: "center", justifyContent: "center" },
   iconDanger: { backgroundColor: colors.errorSoft },
@@ -97,4 +100,4 @@ const styles = StyleSheet.create({
   badgeText: { fontSize: 10, lineHeight: 14, fontFamily: fonts.semibold },
   group: { borderRadius: radii.lg + 2, backgroundColor: colors.surfaceSoft, overflow: "hidden", paddingVertical: 2 },
   groupWhite: { backgroundColor: colors.white },
-});
+})));

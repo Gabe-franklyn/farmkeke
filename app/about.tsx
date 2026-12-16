@@ -8,8 +8,10 @@ import { LICENCE_URL, PHOTO_CREDITS, UNSPLASH_URL } from "@/content/photoCredits
 import { APP_VERSION } from "@/features/system/AppGate";
 import { colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 export default function About() {
+  useScheme();
   const build = Application.nativeBuildVersion;
   return (
     <Screen header={<ScreenHeader title="About Farmkeke" />}>
@@ -62,7 +64,7 @@ export default function About() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   body: { gap: spacing.xl, paddingTop: spacing.xl },
   hero: { alignItems: "center", gap: spacing.sm },
   credits: { backgroundColor: colors.surfaceSoft, borderRadius: radii.lg, padding: spacing.lg, gap: spacing.sm, marginHorizontal: spacing.screen },
@@ -76,4 +78,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xxs,
   },
-});
+})));

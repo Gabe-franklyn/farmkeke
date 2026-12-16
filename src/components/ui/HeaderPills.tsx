@@ -5,9 +5,11 @@ import SwapIcon from "../../../assets/icons/swap.svg";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
 import { Text } from "./Text";
+import { themed, useScheme } from "@/theme/theme";
 
 /** Home header: current delivery area with a change affordance. */
 export function LocationChip({ label, onPress }: { label: string; onPress: () => void }) {
+  useScheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -26,6 +28,7 @@ export function LocationChip({ label, onPress }: { label: string; onPress: () =>
 
 /** Home header: notifications entry with an unread count. */
 export function AlertsPill({ unread, onPress }: { unread: number; onPress: () => void }) {
+  useScheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -50,6 +53,7 @@ export function AlertsPill({ unread, onPress }: { unread: number; onPress: () =>
 
 /** The bell in the Home and farm Dashboard headers, with a red count of unread notifications ("99+" past 98, as the backend caps the count at 99). */
 export function BellButton({ unread, onPress }: { unread: number; onPress: () => void }) {
+  useScheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -70,7 +74,7 @@ export function BellButton({ unread, onPress }: { unread: number; onPress: () =>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   bell: {
     width: 38,
     height: 38,
@@ -136,4 +140,4 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   badgeText: { fontSize: 11, lineHeight: 13 },
-});
+})));

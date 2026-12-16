@@ -2,6 +2,7 @@ import { StyleSheet, View } from "react-native";
 import { colors, spacing } from "@/theme/tokens";
 import { Chip } from "./Chip";
 import { Text } from "./Text";
+import { useScheme } from "@/theme/theme";
 
 type Option<T> = { value: T; label: string };
 
@@ -14,6 +15,7 @@ type Props<T> = {
 
 /** A labelled row of chips, single or multiple choice. */
 export function ChipGroup<T extends string | number>(props: Props<T>) {
+  useScheme();
   const isSelected = (v: T) => (props.multiple ? props.value.includes(v) : props.value === v);
   const toggle = (v: T) => {
     if (props.multiple) props.onChange(isSelected(v) ? props.value.filter((x) => x !== v) : [...props.value, v]);

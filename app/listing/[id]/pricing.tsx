@@ -12,6 +12,7 @@ import { useListing } from "@/features/listings/useListing";
 import { errorMessage } from "@/lib/errors";
 import { nairaInput, parseNaira } from "@/lib/money";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 type Row = { key: string; unitId?: string; price: string; stock: string; minOrder: string };
 
@@ -20,6 +21,7 @@ let nextKey = 0;
 const blankRow = (): Row => ({ key: `row-${nextKey++}`, price: "", stock: "", minOrder: "1" });
 
 export default function ListingPricing() {
+  useScheme();
   const { listingId, listing, editing } = useListing();
   const allUnits = useQuery(api.catalog.listUnits);
   const save = useMutation(api.listings.savePricing);
@@ -162,9 +164,9 @@ export default function ListingPricing() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   card: { borderRadius: radii.lg, borderWidth: borders.hairline, borderColor: colors.lime, padding: spacing.md, gap: spacing.md },
   cardHeader: { flexDirection: "row", alignItems: "center" },
   row: { flexDirection: "row", gap: spacing.md },
   flex: { flex: 1 },
-});
+})));

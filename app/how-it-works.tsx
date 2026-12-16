@@ -5,10 +5,12 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import { Button, Screen, ScreenHeader, Text } from "@/components/ui";
 import { HOW_IT_WORKS } from "@/content/help";
 import { colors, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 const ICONS: IconComponent[] = [Cart, Lock, Sprout, Bike, CheckCircle];
 
 export default function HowItWorks() {
+  useScheme();
   return (
     <Screen
       header={<ScreenHeader title="How Farmkeke works" />}
@@ -45,7 +47,7 @@ export default function HowItWorks() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   body: { gap: spacing.sm, paddingBottom: spacing.xxl },
   steps: { marginTop: spacing.xl },
   step: { flexDirection: "row", gap: spacing.md },
@@ -60,4 +62,4 @@ const styles = StyleSheet.create({
   },
   line: { flex: 1, width: 2, backgroundColor: colors.tint, marginVertical: 4 },
   copy: { flex: 1, gap: 2, paddingBottom: spacing.xl },
-});
+})));

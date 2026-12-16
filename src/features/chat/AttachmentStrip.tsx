@@ -4,6 +4,7 @@ import { Close, ImageAdd, Refresh } from "@/components/icons";
 import { Text } from "@/components/ui";
 import { colors, radii, spacing } from "@/theme/tokens";
 import type { Attachment } from "./useAttachments";
+import { themed, useScheme } from "@/theme/theme";
 
 /** Picked photos with upload progress, a remove button, and retry on failure; plus "Add photo" while there's room. */
 export function AttachmentStrip({
@@ -21,6 +22,7 @@ export function AttachmentStrip({
   full: boolean;
   size?: number;
 }) {
+  useScheme();
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row} keyboardShouldPersistTaps="handled">
       {items.map((a) => (
@@ -53,7 +55,7 @@ export function AttachmentStrip({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   row: { gap: spacing.sm },
   tile: { borderRadius: radii.md, overflow: "hidden", backgroundColor: colors.placeholder },
   add: { backgroundColor: colors.tint, borderWidth: 1, borderColor: colors.lime, borderStyle: "dashed", alignItems: "center", justifyContent: "center", gap: 2 },
@@ -61,4 +63,4 @@ const styles = StyleSheet.create({
   progress: { height: 4, borderRadius: 2, backgroundColor: colors.lime },
   failed: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(214,69,69,0.6)", alignItems: "center", justifyContent: "center" },
   remove: { position: "absolute", top: 4, right: 4, width: 20, height: 20, borderRadius: 10, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" },
-});
+})));

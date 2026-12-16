@@ -1,0 +1,512 @@
+// Building blocks of the Dec 2026 redesign (Farmkeke-Design-v3). Measurements
+// are logical points from the layer files: 20pt side margins, 44pt round
+// header controls, 57pt actions, 72pt boxed fields with the label inside,
+// Inter at 400/500/600/700 with negative tracking given as a percentage of
+// the font size.
+import { forwardRef, useState, type ReactNode } from "react";
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  Text as RNText,
+  TextInput,
+  View,
+  type StyleProp,
+  type TextInputProps,
+  type TextProps,
+  type TextStyle,
+  type ViewStyle,
+} from "react-native";
+import type { IconComponent } from "@/components/icons";
+import { DBack, DClose, DEye, DInfo } from "@/components/icons/design";
+import { PressableScale } from "@/components/ui/PressableScale";
+import { fonts } from "@/theme/typography";
+import { palettes, useTheme, type Palette } from "@/theme/theme";
+import { Brand } from "./Brand";
+
+export type Weight = 400 | 500 | 600 | 700;
+
+const family: Record<Weight, string> = {
+  400: fonts.regular,
+  500: fonts.medium,
+  600: fonts.semibold,
+  700: fonts.bold,
+};
+
+/** Text style from the layer values: size, weight, line height and tracking in % of the size. */
+export function ts(size: number, weight: Weight = 400, lineHeight?: number, tracking = -0.8): TextStyle {
+  return {
+    fontFamily: family[weight],
+    fontSize: size,
+    lineHeight: lineHeight ?? Math.round(size * 1.33),
+    letterSpacing: (size * tracking) / 100,
+  };
+}
+
+type ToneName = keyof Palette;
+
+export type TProps = TextProps & {
+  size?: number;
+  weight?: Weight;
+  lh?: number;
+  /** Tracking in % of the font size (layers: ls). */
+  ls?: number;
+  /** A palette token or a literal colour. */
+  color?: ToneName | (string & {});
+  align?: "left" | "center" | "right";
+};
+
+/** Text in the redesign's type: Inter, tight tracking, palette colours. */
+export function T({ size = 15, weight = 400, lh, ls = -0.8, color = "text", align, style, ...rest }: TProps) {
+  const { c } = useTheme();
+  const resolved = (c as Record<string, string>)[color] ?? color;
+  return (
+    <RNText
+      maxFontSizeMultiplier={1.6}
+      {...rest}
+      style={[ts(size, weight, lh, ls), { color: resolved }, align !== undefined && { textAlign: align }, style]}
+    />
+  );
+}
+
+/** Small uppercase label above a title ("YOUR LOCATION"). */
+export function Eyebrow({ children, color = "accent", style }: { children: ReactNode; color?: ToneName; style?: StyleProp<TextStyle> }) {
+  return (
+    <T size={10} weight={700} lh={14} ls={12} color={color} style={[{ textTransform: "uppercase" }, style]} accessibilityRole="header">
+      {children}
+    </T>
+  );
+}
+
+/** Large page title (37/42 or 32/35 in the layers). */
+export function Title({ children, size = 37, style, color = "text" }: { children: ReactNode; size?: number; style?: StyleProp<TextStyle>; color?: ToneName }) {
+  const lh = size >= 37 ? Math.round(size * 1.135) : size >= 32 ? Math.round(size * 1.1) : Math.round(size * 1.15);
+  return (
+    <T size={size} weight={700} lh={lh} ls={-3} color={color} accessibilityRole="header" style={[{ marginLeft: -1 }, style]}>
+      {children}
+    </T>
+  );
+}
+
+/** The 44pt round header control (back, close, help) on the card colour. */
+export function RoundButton({
+  icon: Icon = DBack,
+  label,
+  onPress,
+  size = 44,
+  iconSize = 22,
+  style,
+  surface = "card",
+}: {
+  icon?: IconComponent;
+  label: string;
+  onPress?: () => void;
+  size?: number;
+  iconSize?: number;
+  style?: StyleProp<ViewStyle>;
+  surface?: ToneName;
+}) {
+  const { c } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={6}
+      onPress={onPress}
+      style={({ pressed }) => [
+        {
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          backgroundColor: (c as Record<string, string>)[surface] ?? surface,
+          alignItems: "center",
+          justifyContent: "center",
+          opacity: pressed ? 0.7 : 1,
+        },
+        style,
+      ]}
+    >
+      <Icon size={iconSize} color={c.text} />
+    </Pressable>
+  );
+}
+
+/**
+ * The 44pt navigation row 2pt under the safe area: an optional round back or
+ * close control, then the centred wordmark or a title beside the control, and
+ * an optional trailing element.
+ */
+export function TopBar({
+  onBack,
+  back = "back",
+  brand = false,
+  title,
+  right,
+  style,
+}: {
+  onBack?: () => void;
+  back?: "back" | "close";
+  brand?: boolean;
+  title?: string;
+  right?: ReactNode;
+  style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <View style={[{ height: 44, marginTop: 2, marginHorizontal: 20, flexDirection: "row", alignItems: "center" }, style]}>
+      {brand && (
+        <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, alignItems: "center" }}>
+          <Brand width={118} />
+        </View>
+      )}
+      {onBack !== undefined && <RoundButton icon={back === "close" ? DClose : DBack} label={back === "close" ? "Close" : "Back"} onPress={onBack} />}
+      {title !== undefined && (
+        <T size={16} weight={600} lh={21} numberOfLines={1} style={{ marginLeft: onBack !== undefined ? 15 : 0, flex: 1 }} accessibilityRole="header">
+          {title}
+        </T>
+      )}
+      <View style={{ flex: title === undefined ? 1 : 0 }} />
+      {right}
+    </View>
+  );
+}
+
+export type ActionVariant = "primary" | "soft" | "outline" | "quiet" | "danger";
+
+/**
+ * The 57pt full-width action: primary fill (forest, or lime in dark), soft,
+ * outline and quiet (text only). The label is centred; an icon sits 22pt from
+ * the right edge.
+ */
+export function Action({
+  label,
+  onPress,
+  variant = "primary",
+  icon: Icon,
+  leadingIcon: Leading,
+  disabled = false,
+  loading = false,
+  weight = 600,
+  height = 57,
+  style,
+  accessibilityHint,
+}: {
+  label: string;
+  onPress?: () => void;
+  variant?: ActionVariant;
+  icon?: IconComponent;
+  leadingIcon?: IconComponent;
+  disabled?: boolean;
+  loading?: boolean;
+  weight?: Weight;
+  height?: number;
+  style?: StyleProp<ViewStyle>;
+  accessibilityHint?: string;
+}) {
+  const { c } = useTheme();
+  const inactive = disabled || loading;
+  const look: Record<ActionVariant, { bg: string; fg: string; border?: string }> = {
+    primary: { bg: c.action, fg: c.onAction },
+    soft: { bg: c.soft, fg: c.accent },
+    outline: { bg: c.card, fg: c.accent, border: c.rule },
+    quiet: { bg: "transparent", fg: c.accent },
+    danger: { bg: c.dangerSoft, fg: c.danger },
+  };
+  const { bg, fg, border } = disabled && variant === "primary" ? { bg: c.rule, fg: c.secondary, border: undefined } : look[variant];
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={accessibilityHint}
+      accessibilityState={{ disabled: inactive, busy: loading }}
+      disabled={inactive}
+      onPress={onPress}
+      style={[
+        {
+          minHeight: height,
+          borderRadius: 17,
+          backgroundColor: bg,
+          alignItems: "center",
+          justifyContent: "center",
+          paddingHorizontal: 56,
+          alignSelf: "stretch",
+        },
+        border !== undefined && { borderWidth: 1, borderColor: border },
+        style,
+      ]}
+    >
+      {loading ? (
+        <ActivityIndicator color={fg} />
+      ) : (
+        <>
+          {Leading !== undefined && (
+            <View style={{ position: "absolute", left: 22 }}>
+              <Leading size={21} color={fg} />
+            </View>
+          )}
+          <T size={15} weight={weight} lh={21} color={fg} align="center" numberOfLines={2}>
+            {label}
+          </T>
+          {Icon !== undefined && (
+            <View style={{ position: "absolute", right: 22 }}>
+              <Icon size={21} color={fg} />
+            </View>
+          )}
+        </>
+      )}
+    </PressableScale>
+  );
+}
+
+/** A text link in the accent colour (Forgot password?, Change area). */
+export function Link({
+  label,
+  onPress,
+  size = 14,
+  weight = 600,
+  color = "accent",
+  icon: Icon,
+  align,
+  style,
+}: {
+  label: string;
+  onPress?: () => void;
+  size?: number;
+  weight?: Weight;
+  color?: ToneName;
+  icon?: IconComponent;
+  align?: "left" | "center" | "right";
+  style?: StyleProp<ViewStyle>;
+}) {
+  const { c } = useTheme();
+  const tone = (c as Record<string, string>)[color] ?? color;
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={label}
+      hitSlop={10}
+      onPress={onPress}
+      style={({ pressed }) => [
+        {
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 8,
+          alignSelf: align === "center" ? "center" : align === "right" ? "flex-end" : "flex-start",
+          opacity: pressed ? 0.6 : 1,
+          minHeight: 24,
+        },
+        style,
+      ]}
+    >
+      {Icon !== undefined && <Icon size={20} color={tone} />}
+      <T size={size} weight={weight} lh={Math.round(size * 1.36)} color={tone}>
+        {label}
+      </T>
+    </Pressable>
+  );
+}
+
+type FieldProps = Omit<TextInputProps, "style"> & {
+  label: string;
+  icon?: IconComponent;
+  /** Show / hide toggle for passwords. */
+  password?: boolean;
+  error?: string | null;
+  helper?: string;
+  /** Fixed text before the value ("+234"). */
+  prefix?: string;
+  /** Trailing element inside the box. */
+  trailing?: ReactNode;
+  /** Value size: 15/500 in most fields, 17/500 in the contact card. */
+  valueSize?: number;
+  style?: StyleProp<ViewStyle>;
+  /** Draw without the box (rows inside a grouped card). */
+  bare?: boolean;
+  /** Icon size (20, or 22 in 005) and the label's colour and line height. */
+  iconSize?: number;
+  labelColor?: ToneName;
+  labelLh?: number;
+  /** Value weight: 500 for filled values, 400 where the layer shows a placeholder at 400. */
+  valueWeight?: Weight;
+};
+
+/**
+ * The boxed field: 72pt, radius 17, card fill, rule border, an icon at 17pt
+ * from the left and the label above the value inside the box.
+ */
+export const Field = forwardRef<TextInput, FieldProps>(function Field(
+  {
+    label,
+    icon: Icon,
+    password = false,
+    error,
+    helper,
+    prefix,
+    trailing,
+    valueSize = 15,
+    style,
+    bare = false,
+    iconSize = 20,
+    labelColor = "secondary",
+    labelLh = 17,
+    valueWeight = 500,
+    onFocus,
+    onBlur,
+    ...input
+  },
+  ref,
+) {
+  const { c } = useTheme();
+  const [focused, setFocused] = useState(false);
+  const [hidden, setHidden] = useState(true);
+  const borderColor = error ? c.danger : focused ? c.accent : c.rule;
+  return (
+    <View style={[{ gap: 7 }, style]}>
+      <View
+        style={[
+          {
+            minHeight: bare ? 0 : 72,
+            flexDirection: "row",
+            alignItems: "center",
+            paddingLeft: Icon !== undefined ? 17 : 18,
+            paddingRight: 16,
+            paddingVertical: bare ? 0 : 10,
+          },
+          !bare && { borderRadius: 17, backgroundColor: c.card, borderWidth: 1, borderColor },
+        ]}
+      >
+        {Icon !== undefined && (
+          <View style={{ width: iconSize, marginRight: iconSize > 20 ? 14 : 13, alignItems: "center" }}>
+            <Icon size={iconSize} color={c.accent} />
+          </View>
+        )}
+        <View style={{ flex: 1 }}>
+          <T size={13} weight={600} lh={labelLh} color={labelColor}>
+            {label}
+          </T>
+          <View style={{ flexDirection: "row", alignItems: "center", marginTop: labelLh > 17 ? 5 : 6 }}>
+            {prefix !== undefined && (
+              <T size={valueSize} weight={500} lh={Math.round(valueSize * 1.34)} style={{ marginRight: 6 }}>
+                {prefix}
+              </T>
+            )}
+            <TextInput
+              ref={ref}
+              {...input}
+              secureTextEntry={password ? hidden : input.secureTextEntry}
+              placeholderTextColor={c.placeholder}
+              selectionColor={c.accent}
+              accessibilityLabel={input.accessibilityLabel ?? label}
+              onFocus={(e) => {
+                setFocused(true);
+                onFocus?.(e);
+              }}
+              onBlur={(e) => {
+                setFocused(false);
+                onBlur?.(e);
+              }}
+              style={[
+                ts(valueSize, valueWeight, Math.round(valueSize * 1.34)),
+                {
+                  flex: 1,
+                  minWidth: 0,
+                  color: c.text,
+                  padding: 0,
+                  margin: 0,
+                  minHeight: Math.round(valueSize * 1.34),
+                },
+                Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : null,
+              ]}
+            />
+          </View>
+        </View>
+        {password && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={hidden ? "Show password" : "Hide password"}
+            hitSlop={10}
+            onPress={() => setHidden((h) => !h)}
+            style={{ width: 36, height: 44, alignItems: "flex-end", justifyContent: "center" }}
+          >
+            <DEye size={20} color={hidden ? c.accent : c.secondary} />
+          </Pressable>
+        )}
+        {trailing}
+      </View>
+      {error ? (
+        <View style={{ flexDirection: "row", gap: 6, alignItems: "center", paddingHorizontal: 9 }} accessibilityLiveRegion="polite">
+          <DInfo size={14} color={c.danger} />
+          <T size={13} lh={17} color="danger" style={{ flexShrink: 1 }}>
+            {error}
+          </T>
+        </View>
+      ) : helper !== undefined ? (
+        <T size={13} lh={17} color="secondary" style={{ paddingHorizontal: 9 }}>
+          {helper}
+        </T>
+      ) : null}
+    </View>
+  );
+});
+
+/** A raised card: card fill, rule border, radius 18–20. */
+export function Card({
+  children,
+  style,
+  radius = 20,
+  onPress,
+  accessibilityLabel,
+  tone = "card",
+  border = true,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  radius?: number;
+  onPress?: () => void;
+  accessibilityLabel?: string;
+  tone?: ToneName;
+  border?: boolean;
+}) {
+  const { c } = useTheme();
+  const base: ViewStyle = {
+    backgroundColor: (c as Record<string, string>)[tone] ?? tone,
+    borderRadius: radius,
+    ...(border ? { borderWidth: 1, borderColor: c.rule } : null),
+  };
+  if (onPress === undefined) return <View style={[base, style]}>{children}</View>;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
+      style={({ pressed }) => [base, { opacity: pressed ? 0.8 : 1 }, style]}
+    >
+      {children}
+    </Pressable>
+  );
+}
+
+/** A round icon well (44pt, selection fill) used at the start of rows and cards. */
+export function IconWell({ icon: Icon, size = 44, tone = "selection", iconColor = "accent", iconSize = 22 }: { icon: IconComponent; size?: number; tone?: ToneName; iconColor?: ToneName; iconSize?: number }) {
+  const { c } = useTheme();
+  const map = c as Record<string, string>;
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: map[tone] ?? tone, alignItems: "center", justifyContent: "center" }}>
+      <Icon size={iconSize} color={map[iconColor] ?? iconColor} />
+    </View>
+  );
+}
+
+/** A 1pt rule in the theme's rule colour. */
+export function Rule({ style, inset = 0 }: { style?: StyleProp<ViewStyle>; inset?: number }) {
+  const { c } = useTheme();
+  return <View style={[{ height: 1, backgroundColor: c.rule, marginLeft: inset }, style]} />;
+}
+
+/** Spinner in the accent colour. */
+export function Spinner({ style }: { style?: StyleProp<ViewStyle> }) {
+  const { c } = useTheme();
+  return <ActivityIndicator color={c.accent} style={style} />;
+}
+
+/** Colours outside React (navigation options): the palette for a scheme. */
+export const paletteFor = (dark: boolean) => palettes[dark ? "dark" : "light"];

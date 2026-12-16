@@ -17,12 +17,14 @@ import { formatNaira } from "@/lib/money";
 import { colors, radii, spacing } from "@/theme/tokens";
 import { TxRow, type Tx } from "./money";
 import { Card, EmptyCard, FarmHeader, Hero, LinkRow, Section } from "./ui";
+import { themed, useScheme } from "@/theme/theme";
 
 type Summary = NonNullable<FunctionReturnType<typeof api.earnings.summary>>;
 
 export type EarningsProps = { summary: Summary | null | undefined; recent: Tx[] | undefined };
 
 export function EarningsView({ summary: s, recent }: EarningsProps) {
+  useScheme();
   return (
     <SafeAreaView edges={["top"]} style={styles.screen}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
@@ -135,7 +137,7 @@ export function EarningsView({ summary: s, recent }: EarningsProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   flex: { flex: 1, gap: 2 },
   scroll: { paddingBottom: spacing.xxxl },
@@ -146,4 +148,4 @@ const styles = StyleSheet.create({
   divider: { borderBottomWidth: 1, borderBottomColor: colors.surfaceSoft },
   owed: { borderWidth: 1, borderColor: colors.pendingSoft },
   flush: { padding: 0, gap: 0, overflow: "hidden" },
-});
+})));

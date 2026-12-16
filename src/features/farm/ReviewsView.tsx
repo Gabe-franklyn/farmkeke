@@ -9,6 +9,7 @@ import { dayMonth } from "@/features/orders/format";
 import { colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
 import { EmptyCard, TabStrip } from "./ui";
+import { themed, useScheme } from "@/theme/theme";
 
 export type ReviewRow = {
   _id: string;
@@ -30,6 +31,7 @@ const FILTERS: { key: Filter; label: string }[] = [
 ];
 
 function Stars({ value, size = 14 }: { value: number; size?: number }) {
+  useScheme();
   return (
     <View style={styles.stars} accessibilityLabel={`${value} out of 5 stars`}>
       {[1, 2, 3, 4, 5].map((i) => (
@@ -50,6 +52,7 @@ export type ReviewsProps = {
 };
 
 export function ReviewsView({ summary: s, reviews, filter, onFilter, onLoadMore, onReport }: ReviewsProps) {
+  useScheme();
   const max = Math.max(1, ...(s?.stars ?? [0]));
   const counts = s ? (Object.fromEntries([["all", s.count], ...s.stars.map((n, i) => [String(i + 1), n])]) as Record<Filter, number>) : undefined;
 
@@ -150,7 +153,7 @@ export function ReviewsView({ summary: s, reviews, filter, onFilter, onLoadMore,
 
 export type { Filter as ReviewFilter };
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   flex: { flex: 1 },
   stack: { gap: spacing.md, marginBottom: spacing.xs },
@@ -172,4 +175,4 @@ const styles = StyleSheet.create({
   report: { flexDirection: "row", alignItems: "center", gap: 3, minHeight: 28 },
   tags: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
   tag: { paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radii.pill, backgroundColor: colors.tint },
-});
+})));

@@ -12,11 +12,13 @@ import { useOrder } from "@/features/orders/useOrder";
 import { formatNaira } from "@/lib/money";
 import { colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 /** "Card ending 4081" → "card ending 4081"; "Your bank account" → "bank account" */
 const methodPhrase = (label: string) => label.replace(/^Your /, "").replace(/^\w/, (c) => c.toLowerCase());
 
 export default function Refund() {
+  useScheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { isLoading } = useConvexAuth();
   const access = useOrder(id);
@@ -115,7 +117,7 @@ export default function Refund() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   bold: { fontFamily: fonts.bold },
   body: { paddingHorizontal: spacing.screen, paddingBottom: spacing.xxxl, gap: spacing.md },
@@ -127,4 +129,4 @@ const styles = StyleSheet.create({
   divider: { borderTopWidth: 1, borderTopColor: colors.line },
   value: { flexShrink: 1, textAlign: "right" },
   support: { alignSelf: "flex-start", marginTop: spacing.xs },
-});
+})));

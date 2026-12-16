@@ -11,6 +11,7 @@ import { dayTime } from "@/features/orders/format";
 import { formatNaira } from "@/lib/money";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 export type Slip = NonNullable<FunctionReturnType<typeof api.orders.farmer.packingSlip>>;
 
@@ -27,6 +28,7 @@ function slipText(s: Slip): string {
 }
 
 export function SlipView({ slip: s }: { slip: Slip }) {
+  useScheme();
   const [packed, setPacked] = useState<number[]>([]);
   const units = s.items.reduce((n, i) => n + i.quantity, 0);
   return (
@@ -111,7 +113,7 @@ export function SlipView({ slip: s }: { slip: Slip }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   flex: { flex: 1 },
   semibold: { fontFamily: fonts.semibold },
@@ -129,4 +131,4 @@ const styles = StyleSheet.create({
   struck: { textDecorationLine: "line-through", color: colors.inkMuted },
   total: { flexDirection: "row", alignItems: "center" },
   progress: { marginTop: spacing.xs },
-});
+})));

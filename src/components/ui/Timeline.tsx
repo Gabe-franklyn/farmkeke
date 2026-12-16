@@ -4,11 +4,13 @@ import { Check } from "@/components/icons";
 import { borders, colors, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
 import { Text } from "./Text";
+import { themed, useScheme } from "@/theme/theme";
 
 export type TimelineStep = { key: string; title: string; detail?: ReactNode; state: "done" | "current" | "todo" };
 
 /** Vertical progress: done steps ticked in forest, the current one ringed in lime, the rest grey. */
 export function Timeline({ steps }: { steps: TimelineStep[] }) {
+  useScheme();
   return (
     <View accessibilityRole="list">
       {steps.map((s, i) => {
@@ -36,7 +38,7 @@ export function Timeline({ steps }: { steps: TimelineStep[] }) {
 
 const DOT = 24;
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   row: { flexDirection: "row", gap: spacing.md },
   rail: { alignItems: "center", width: DOT },
   dot: { width: DOT, height: DOT, borderRadius: DOT / 2, backgroundColor: colors.surfaceSoft, borderWidth: borders.strong, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
@@ -47,4 +49,4 @@ const styles = StyleSheet.create({
   copy: { flex: 1, gap: 2, paddingTop: 2 },
   copyGap: { paddingBottom: spacing.lg },
   current: { fontFamily: fonts.semibold },
-});
+})));

@@ -11,8 +11,10 @@ import { Headphone } from "@/components/icons";
 import { Button, ScreenHeader, Skeleton, StatusBadge, StatusScreen, Text } from "@/components/ui";
 import { ChatThread } from "@/features/chat/ChatThread";
 import { colors, radii, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 export default function SupportTicket() {
+  useScheme();
   const { ticketId } = useLocalSearchParams<{ ticketId: string }>();
   const id = ticketId as Id<"supportTickets">;
   const ticket = useQuery(api.support.get, { ticketId: id });
@@ -79,10 +81,10 @@ export default function SupportTicket() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   flex: { flex: 1 },
   pad: { padding: spacing.screen },
   card: { backgroundColor: colors.white, borderRadius: radii.lg, padding: spacing.md, gap: spacing.xs },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-});
+})));

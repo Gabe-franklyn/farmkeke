@@ -13,10 +13,12 @@ import { ProductGrid } from "@/features/shop/ProductGrid";
 import { ResultsBar } from "@/features/shop/ResultsBar";
 import { useShopContext } from "@/features/shop/useShopContext";
 import { colors, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 const PAGE = 24;
 
 export default function CategoryPage() {
+  useScheme();
   const { slug, name } = useLocalSearchParams<{ slug: string; name?: string }>();
   const { today } = useShopContext();
   const [filters, setFilters] = useState<Filters>({});
@@ -104,10 +106,10 @@ export default function CategoryPage() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white },
   head: { gap: spacing.md, paddingBottom: spacing.sm },
   chipRow: { marginHorizontal: -spacing.screen },
   chips: { gap: spacing.sm, paddingHorizontal: spacing.screen },
   empty: { paddingTop: spacing.xxxl },
-});
+})));

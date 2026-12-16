@@ -10,8 +10,10 @@ import { phoneAuthMessage, usePhoneAuth } from "@/features/sell/usePhoneAuth";
 import { displayPhone, validPhone } from "@/lib/phone";
 import { colors } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 export default function PhoneStep() {
+  useScheme();
   const params = useLocalSearchParams<{ phone?: string; mode?: string }>();
   const reset = params.mode === "reset";
   const { send } = usePhoneAuth();
@@ -70,7 +72,7 @@ export default function PhoneStep() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   note: { flexDirection: "row", gap: 12, padding: 14, borderRadius: 16, backgroundColor: colors.tint },
   noteText: { flex: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 19, color: colors.forest },
-});
+})));

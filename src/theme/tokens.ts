@@ -1,55 +1,99 @@
-// Design tokens taken from the Farmkeke Figma frames (390 x 844) and the PRD
-// palette. Every screen uses these; avoid raw values in components.
+// Design tokens. Colours come from the Dec 2026 redesign (theme.ts); spacing,
+// radii and sizes are shared by every screen. Avoid raw values in components.
 import { PixelRatio } from "react-native";
 
-export const colors = {
-  forest: "#1E3B16",
-  // The darker greens of the premium surfaces (welcome, sign-in, farmer sign-up),
-  // matching the website's dark sections
-  forestDeep: "#0B1A07",
-  forestMid: "#152E10",
-  // Soft text on those dark greens
-  onForest: "#C9D8BE",
-  lime: "#A9D654",
-  tint: "#F2F8E6",
-  // Lime deep enough to read as small text on white (links, "See all")
-  limeInk: "#6E9F24",
-  white: "#FFFFFF",
-  ink: "#1A1A1A",
-  // Figma uses ink at 70% / 50% opacity for secondary and tertiary text
-  inkSoft: "rgba(26, 26, 26, 0.7)",
-  inkMuted: "rgba(26, 26, 26, 0.5)",
-  // Forest at 30%: placeholder text and inactive icons
-  forestFaint: "rgba(30, 59, 22, 0.3)",
-  line: "#DFDFDF",
-  // Outlines of fields and the search pill: ink at 28%, so a whole-pixel line reads as light as the old half-point one
-  lineStrong: "rgba(26, 26, 26, 0.28)",
-  placeholder: "#D9D9D9",
-  surfaceMuted: "#F7F7F7",
-  // Grouped rows and cards on white (recent searches, cart lines)
-  surfaceSoft: "#F5F5F5",
-  // Screens with cards on them (cart): the cards are white
-  canvas: "#F8F8F8",
-  stepperTrack: "#EFEEEE",
-  // Scrim behind bottom sheets (Figma: #2C2C2C at 76%)
-  scrim: "rgba(44, 44, 44, 0.76)",
-  // Product card fill: tint at 25%
-  cardFill: "rgba(242, 248, 230, 0.25)",
-  success: "#2F9E44",
-  error: "#D64545",
-  // "Remove" in the cart
-  danger: "#E5333A",
-  info: "#1D7FE0",
-  infoSoft: "#E8F2FD",
-  pending: "#E6A23C",
-  // Readable text on pendingSoft (amber on light amber)
-  pendingInk: "#9A6412",
-  // Notification badge red (Alerts pill)
-  badge: "#E90303",
-  successSoft: "#E6F4E9",
-  errorSoft: "#FBEAEA",
-  pendingSoft: "#FDF3E3",
-} as const;
+import { currentScheme, palettes, statusCard, type Scheme } from "./theme";
+
+type LegacyColors = {
+  forest: string;
+  forestDeep: string;
+  forestMid: string;
+  onForest: string;
+  lime: string;
+  tint: string;
+  limeInk: string;
+  white: string;
+  ink: string;
+  inkSoft: string;
+  inkMuted: string;
+  forestFaint: string;
+  line: string;
+  lineStrong: string;
+  placeholder: string;
+  surfaceMuted: string;
+  surfaceSoft: string;
+  canvas: string;
+  stepperTrack: string;
+  scrim: string;
+  cardFill: string;
+  success: string;
+  error: string;
+  danger: string;
+  info: string;
+  infoSoft: string;
+  pending: string;
+  pendingInk: string;
+  badge: string;
+  successSoft: string;
+  errorSoft: string;
+  pendingSoft: string;
+  /** Text and icons on a `forest` fill */
+  onForestFill: string;
+};
+
+// The original token names, mapped onto the redesign's light and dark
+// palettes (theme.ts). `colors` always reads the active scheme, so a style
+// built inside themed() or during render follows the theme.
+function legacy(scheme: Scheme): LegacyColors {
+  const p = palettes[scheme];
+  const dark = scheme === "dark";
+  return {
+    forest: p.action,
+    forestDeep: statusCard.surface,
+    forestMid: "#193B2B",
+    onForest: statusCard.muted,
+    lime: "#A9D654",
+    tint: p.selection,
+    limeInk: p.accent,
+    white: p.card,
+    ink: p.text,
+    inkSoft: p.secondary,
+    inkMuted: p.secondary,
+    forestFaint: dark ? "rgba(250, 247, 235, 0.3)" : "rgba(19, 46, 32, 0.3)",
+    line: p.rule,
+    lineStrong: p.rule,
+    placeholder: p.rule,
+    surfaceMuted: p.subtle,
+    surfaceSoft: p.soft,
+    canvas: p.canvas,
+    stepperTrack: p.soft,
+    scrim: p.scrim,
+    cardFill: p.card,
+    success: p.success,
+    error: p.danger,
+    danger: p.danger,
+    info: p.info,
+    infoSoft: p.infoSoft,
+    pending: p.gold,
+    pendingInk: p.gold,
+    badge: dark ? "#FF6B5E" : "#C3301F",
+    successSoft: p.successSoft,
+    errorSoft: p.dangerSoft,
+    pendingSoft: p.warning,
+    onForestFill: p.onAction,
+  };
+}
+
+const legacyByScheme: Record<Scheme, LegacyColors> = { light: legacy("light"), dark: legacy("dark") };
+
+export const colors: Readonly<LegacyColors> = new Proxy({} as LegacyColors, {
+  get: (_target, prop) => Reflect.get(legacyByScheme[currentScheme()], prop),
+  ownKeys: () => Reflect.ownKeys(legacyByScheme[currentScheme()]),
+  getOwnPropertyDescriptor: (_target, prop) => {
+    const d = Reflect.getOwnPropertyDescriptor(legacyByScheme[currentScheme()], prop);
+    return d === undefined ? undefined : { ...d, configurable: true };
+  },
+});
 
 export const spacing = {
   xxs: 4,

@@ -14,8 +14,10 @@ import { TabBar } from "@/features/shell/TabBar";
 import { usePrefs } from "@/store/prefs";
 import { tabTransition } from "@/theme/navigation";
 import { colors } from "@/theme/tokens";
+import { useScheme } from "@/theme/theme";
 
 export default function FarmTabs() {
+  useScheme();
   const farm = useQuery(api.farms.mine);
   const counts = useQuery(api.orders.farmer.counts, farm ? {} : "skip");
   // F-12: new orders need a reply within 24 hours, so ask for push on arrival

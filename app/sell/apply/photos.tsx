@@ -18,8 +18,10 @@ import { errorCode, errorMessage } from "@/lib/errors";
 import { pickPhotos, preparePhoto, uploadFile, type PhotoSource } from "@/lib/upload";
 import { borders, colors } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 export default function FarmPhotos() {
+  useScheme();
   const { from } = useLocalSearchParams<{ from?: string }>();
   const app = useEditableApplication();
   const generateUploadUrl = useMutation(api.farmerApplications.generateUploadUrl);
@@ -167,7 +169,7 @@ export default function FarmPhotos() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 10 },
   tile: { width: "48.5%", aspectRatio: 1.15, borderRadius: 20, overflow: "hidden", backgroundColor: colors.placeholder },
   tileRejected: { borderWidth: 2, borderColor: colors.error },
@@ -186,4 +188,4 @@ const styles = StyleSheet.create({
   rejectedBand: { position: "absolute", left: 0, right: 0, bottom: 0, padding: 6, backgroundColor: "rgba(198,40,40,0.85)" },
   status: { fontFamily: fonts.medium, fontSize: 12.5, lineHeight: 17, color: colors.inkSoft },
   statusDone: { color: colors.forest, fontFamily: fonts.semibold },
-});
+})));

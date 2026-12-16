@@ -5,6 +5,7 @@ import { passwordRules } from "@/lib/session";
 import { colors, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
 import { Text } from "./Text";
+import { themed, useScheme } from "@/theme/theme";
 
 /**
  * Password rules ticking off as you type (M-51, M-55). `meter` adds a
@@ -12,6 +13,7 @@ import { Text } from "./Text";
  * premium sign-in screens.
  */
 export function PasswordRules({ password, meter = false }: { password: string; meter?: boolean }) {
+  useScheme();
   const rules = passwordRules(password);
   if (meter) {
     const met = rules.filter((r) => r.met).length;
@@ -51,7 +53,7 @@ export function PasswordRules({ password, meter = false }: { password: string; m
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   list: { gap: spacing.xs },
   rule: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   tick: {
@@ -71,4 +73,4 @@ const styles = StyleSheet.create({
   inline: { flexDirection: "row", alignItems: "center", gap: 5 },
   bullet: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#CFD6C8", marginHorizontal: 4 },
   inlineText: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16 },
-});
+})));

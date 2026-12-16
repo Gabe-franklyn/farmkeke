@@ -11,8 +11,10 @@ import { Button, ScreenHeader, Skeleton, StatusScreen } from "@/components/ui";
 import { FarmOrderView } from "@/features/farm/FarmOrderView";
 import { useNow } from "@/lib/useNow";
 import { colors, radii, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 export default function FarmOrder() {
+  useScheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const order = useQuery(api.orders.farmer.get, { orderId: id ?? "" });
   const accept = useMutation(api.orders.farmer.accept);
@@ -60,7 +62,7 @@ export default function FarmOrder() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   body: { paddingHorizontal: spacing.screen, paddingTop: spacing.sm, gap: spacing.md },
-});
+})));

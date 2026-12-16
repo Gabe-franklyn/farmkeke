@@ -20,6 +20,7 @@ import { useShopContext } from "@/features/shop/useShopContext";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
 import { useLightStatusBar } from "@/theme/useLightStatusBar";
+import { themed, useScheme } from "@/theme/theme";
 
 type Farm = FunctionReturnType<typeof api.storefront.farms>[number];
 
@@ -43,6 +44,7 @@ const keep: Record<FilterKey, (f: Farm) => boolean> = {
 const PHOTO = 58;
 
 export default function AllFarms() {
+  useScheme();
   useLightStatusBar();
   const insets = useSafeAreaInsets();
   const { today, area } = useShopContext();
@@ -180,6 +182,7 @@ export default function AllFarms() {
 
 /** FarmCard while loading: the photo strip, the farm's photo over its edge, then the name, place, kinds and foot lines. */
 function FarmCardSkeleton() {
+  useScheme();
   const line = (height: number, bar: number, width: number | `${number}%`) => (
     <View style={[styles.lineLoading, { height }]}>
       <Skeleton height={bar} width={width} />
@@ -209,6 +212,7 @@ function FarmCardSkeleton() {
 }
 
 function FarmCard({ farm }: { farm: Farm }) {
+  useScheme();
   const open = () => router.push(`/farm/${farm.id}`);
   const where = [farm.lga, farm.state].filter(Boolean).join(", ");
   return (
@@ -320,7 +324,7 @@ function FarmCard({ farm }: { farm: Farm }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   // Header
   header: { paddingHorizontal: spacing.screen, paddingBottom: spacing.xl, borderBottomLeftRadius: 26, borderBottomRightRadius: 26, overflow: "hidden", gap: spacing.md },
@@ -407,4 +411,4 @@ const styles = StyleSheet.create({
   metaText: { fontFamily: fonts.medium, fontSize: 11.5, lineHeight: 15, color: colors.inkSoft },
   visit: { flexDirection: "row", alignItems: "center", gap: 4, height: 30, paddingHorizontal: spacing.md, borderRadius: radii.pill, backgroundColor: colors.forest },
   visitText: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 15, color: colors.white },
-});
+})));

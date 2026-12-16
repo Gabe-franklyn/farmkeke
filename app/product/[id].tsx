@@ -22,8 +22,10 @@ import { showToast } from "@/store/toast";
 import { colors, radii, shadow, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
 import { useScreenWidth } from "@/theme/useScreenSize";
+import { themed, useScheme } from "@/theme/theme";
 
 export default function ProductPage() {
+  useScheme();
   const { id, img } = useLocalSearchParams<{ id: string; img?: string }>();
   const width = useScreenWidth();
   const { today, serviceAreaId } = useShopContext();
@@ -203,7 +205,7 @@ export default function ProductPage() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white },
   loading: { padding: spacing.screen, gap: spacing.md },
   rows: { gap: spacing.xxl, paddingTop: spacing.xxl },
@@ -257,4 +259,4 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
     backgroundColor: "rgba(255,255,255,0.96)",
   },
-});
+})));

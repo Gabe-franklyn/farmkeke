@@ -22,6 +22,7 @@ import { errorCode, errorData, errorMessage } from "@/lib/errors";
 import { photoProps } from "@/lib/preloadImages";
 import { colors, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 const BENEFITS: { icon: IconComponent; title: string; body: string }[] = [
   { icon: Shop, title: "Reach buyers beyond your area", body: "Orders come from the app and farmkeke.com" },
@@ -30,6 +31,7 @@ const BENEFITS: { icon: IconComponent; title: string; body: string }[] = [
 ];
 
 export default function SellOnFarmkeke() {
+  useScheme();
   const { isAuthenticated } = useConvexAuth();
   const viewer = useQuery(api.users.viewer, isAuthenticated ? {} : "skip");
   const phone = useQuery(api.phoneAuth.mine, isAuthenticated ? {} : "skip");
@@ -135,7 +137,7 @@ export default function SellOnFarmkeke() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.forestDeep },
   flex: { flex: 1 },
   photo: { position: "absolute", left: 0, right: 0, top: 0 },
@@ -158,4 +160,4 @@ const styles = StyleSheet.create({
   linkText: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 20, color: colors.onForest },
   linkBold: { fontFamily: fonts.bold, color: colors.white },
   dot: { color: colors.onForest },
-});
+})));

@@ -2,6 +2,7 @@ import type { IconComponent } from "@/components/icons";
 import { Pressable, StyleSheet } from "react-native";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
 import { Text } from "./Text";
+import { themed, useScheme } from "@/theme/theme";
 
 type Props = {
   label: string;
@@ -12,6 +13,7 @@ type Props = {
 
 /** Selectable chip: unit options, filters, quick tags, address labels. */
 export function Chip({ label, selected = false, icon: Icon, onPress }: Props) {
+  useScheme();
   const fg = selected ? colors.forest : colors.ink;
   return (
     <Pressable
@@ -29,7 +31,7 @@ export function Chip({ label, selected = false, icon: Icon, onPress }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   chip: {
     minHeight: 36,
     borderRadius: radii.pill,
@@ -41,4 +43,4 @@ const styles = StyleSheet.create({
   },
   idle: { backgroundColor: colors.white, borderColor: colors.line },
   selected: { backgroundColor: colors.tint, borderColor: colors.lime },
-});
+})));

@@ -18,11 +18,13 @@ import { quoteItems, useCart, type CartLine } from "@/store/cart";
 import { showToast } from "@/store/toast";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 type Key = { listingId: string; unitId: string };
 const keyOf = (l: Key) => `${l.listingId}:${l.unitId}`;
 
 export default function Cart() {
+  useScheme();
   const lines = useCart((s) => s.lines);
   const setQuantity = useCart((s) => s.setQuantity);
   const remove = useCart((s) => s.remove);
@@ -209,7 +211,7 @@ export default function Cart() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   center: { flex: 1, justifyContent: "center", paddingBottom: spacing.xxxl * 2 },
   flex: { flex: 1 },
@@ -256,4 +258,4 @@ const styles = StyleSheet.create({
   },
   total: { fontFamily: fonts.bold },
   checkout: { minWidth: 168 },
-});
+})));

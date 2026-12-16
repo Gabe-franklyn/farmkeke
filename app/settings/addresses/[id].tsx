@@ -28,10 +28,12 @@ import type { Coords } from "@/features/maps/pin";
 import { errorCode, errorMessage } from "@/lib/errors";
 import { usePrefs } from "@/store/prefs";
 import { colors, radii, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 type Area = { _id: Id<"serviceAreas">; name: string; state: string };
 
 export default function AddressForm() {
+  useScheme();
   useAccount();
   const { id } = useLocalSearchParams<{ id: string }>();
   const isNew = id === "new";
@@ -231,7 +233,7 @@ export default function AddressForm() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   body: { gap: spacing.lg, paddingBottom: spacing.xxl },
   field: { gap: spacing.sm },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
@@ -247,4 +249,4 @@ const styles = StyleSheet.create({
   selectError: { borderWidth: 1, borderColor: colors.error },
   flex: { flex: 1 },
   sheetList: { maxHeight: 360 },
-});
+})));

@@ -4,7 +4,6 @@ import { router, type ErrorBoundaryProps } from "expo-router";
 import { Stack } from "expo-router/js-stack";
 import { modalRise, rootScreenOptions, ScreenMotionLayout, sectionFade } from "@/components/motion/screenMotion";
 import * as SplashScreen from "expo-splash-screen";
-import { StatusBar } from "expo-status-bar";
 import { Info, Refresh } from "@/components/icons";
 import { useEffect, type ReactNode } from "react";
 import { Linking, Platform, StyleSheet, View } from "react-native";
@@ -21,8 +20,10 @@ import { preloadImages } from "@/lib/preloadImages";
 import { initSentry, reportError } from "@/lib/sentry";
 import { useReduceMotion } from "@/lib/useReduceMotion";
 import { colors } from "@/theme/tokens";
+import { ThemeController } from "@/theme/ThemeController";
 import { fontAssets } from "@/theme/typography";
 import { WEB_MAX_WIDTH } from "@/theme/useScreenSize";
+import { themed, useScheme } from "@/theme/theme";
 
 // Crash reports (audit STORE-04): on only when the build has a Sentry DSN
 initSentry();
@@ -31,6 +32,7 @@ void SplashScreen.preventAutoHideAsync();
 void preloadImages();
 
 export default function RootLayout() {
+  useScheme();
   const [fontsLoaded, fontError] = useFonts(fontAssets);
   // Followed live (audit APP-04): with reduce motion on, every screen change is a plain cross-fade
   const reduceMotion = useReduceMotion();
@@ -47,7 +49,7 @@ export default function RootLayout() {
       <PhoneColumn>
       <SafeAreaProvider>
         <ConvexAuthProvider client={convex} storage={secureTokenStorage}>
-          <StatusBar style="dark" />
+          <ThemeController />
           <AppGate>
             <Stack
               // The JS stack, so every screen scales, slides or lifts in and out on both
@@ -82,6 +84,7 @@ export default function RootLayout() {
  * Android and iOS render the app directly.
  */
 function PhoneColumn({ children }: { children: ReactNode }) {
+  useScheme();
   if (Platform.OS !== "web") return children;
   return (
     <View style={webStyles.page}>
@@ -90,13 +93,14 @@ function PhoneColumn({ children }: { children: ReactNode }) {
   );
 }
 
-const webStyles = StyleSheet.create({
-  page: { flex: 1, alignItems: "center", backgroundColor: colors.surfaceMuted },
-  column: { flex: 1, width: "100%", maxWidth: WEB_MAX_WIDTH, backgroundColor: colors.white, overflow: "hidden" },
-});
+const webStyles = themed(() => (StyleSheet.create({
+  page: { flex: 1, alignItems: "center", backgroundColor: colors.canvas },
+  column: { flex: 1, width: "100%", maxWidth: WEB_MAX_WIDTH, backgroundColor: colors.canvas, overflow: "hidden" },
+})));
 
 /** M-S2 Something went wrong: any uncaught error in a screen lands here. */
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useScheme();
   useEffect(() => reportError(error), [error]);
   return (
     <StatusScreen

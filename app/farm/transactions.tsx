@@ -8,8 +8,10 @@ import { ScreenHeader, Skeleton } from "@/components/ui";
 import { EmptyCard } from "@/features/farm/ui";
 import { TxRow } from "@/features/farm/money";
 import { colors, radii, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 export default function Transactions() {
+  useScheme();
   const { results, status, loadMore } = usePaginatedQuery(api.earnings.transactions, {}, { initialNumItems: 40 });
   return (
     <SafeAreaView style={styles.screen}>
@@ -36,9 +38,9 @@ export default function Transactions() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   pad: { paddingHorizontal: spacing.screen },
   list: { marginHorizontal: spacing.screen, marginBottom: spacing.lg },
   card: { backgroundColor: colors.white, borderRadius: radii.lg + 4, overflow: "hidden" },
-});
+})));

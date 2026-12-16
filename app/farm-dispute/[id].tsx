@@ -13,11 +13,13 @@ import { DisputeView } from "@/features/farm/DisputeView";
 import { useNow } from "@/lib/useNow";
 import { showToast } from "@/store/toast";
 import { colors, radii, spacing } from "@/theme/tokens";
+import { useScheme } from "@/theme/theme";
 
 // Convex ids are lowercase letters and digits; anything else can't be a case
 const looksLikeId = (s: string | undefined) => s !== undefined && /^[0-9a-z]{20,40}$/.test(s);
 
 function Missing() {
+  useScheme();
   return (
     <StatusScreen
       icon={Flag}
@@ -32,10 +34,12 @@ function Missing() {
 
 // A link to another kind of record fails the query's id check; show the same screen
 export function ErrorBoundary() {
+  useScheme();
   return <Missing />;
 }
 
 export default function FarmDispute() {
+  useScheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const valid = looksLikeId(id);
   const found = useQuery(api.disputes.get, valid ? { disputeId: id as Id<"disputes"> } : "skip");

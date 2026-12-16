@@ -1,5 +1,6 @@
 import { Text as RNText, type TextProps as RNTextProps } from "react-native";
 import { type, type TypeVariant } from "@/theme/typography";
+import { useScheme } from "@/theme/theme";
 
 export type TextProps = RNTextProps & {
   variant?: TypeVariant;
@@ -8,6 +9,7 @@ export type TextProps = RNTextProps & {
 };
 
 export function Text({ variant = "body", color, align, style, ...rest }: TextProps) {
+  useScheme();
   return (
     <RNText
       {...rest}

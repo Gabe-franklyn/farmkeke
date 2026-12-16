@@ -30,6 +30,7 @@ import { formatNaira } from "@/lib/money";
 import { showToast } from "@/store/toast";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 type Method = "card" | "bank_transfer" | "ussd";
 type Phase = "auto" | "choose" | "confirming" | "awaiting";
@@ -50,6 +51,7 @@ type Props = {
 };
 
 export function PayFlow({ checkoutId: fromRoute, payToken, returned = false }: Props) {
+  useScheme();
   const { isLoading: authLoading } = useConvexAuth();
   const owned = useQuery(api.payments.checkout.get, authLoading || payToken || !fromRoute ? "skip" : { checkoutId: fromRoute });
   const billed = useQuery(api.payments.checkout.bill, authLoading || !payToken ? "skip" : { token: payToken });
@@ -460,7 +462,7 @@ export function PayFlow({ checkoutId: fromRoute, payToken, returned = false }: P
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   center: { alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.xxxl, gap: spacing.md },
   centerCopy: { maxWidth: 300 },
@@ -491,4 +493,4 @@ const styles = StyleSheet.create({
   radioOn: { borderColor: colors.forest },
   dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.forest },
   footer: { paddingHorizontal: spacing.screen, paddingTop: spacing.md, paddingBottom: spacing.lg, gap: spacing.sm },
-});
+})));

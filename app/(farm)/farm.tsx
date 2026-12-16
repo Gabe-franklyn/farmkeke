@@ -16,8 +16,10 @@ import { SetupCard, setupDone } from "@/features/farmer/SetupCard";
 import { SwitchModeSheet } from "@/features/farmer/SwitchModeSheet";
 import { usePush } from "@/store/push";
 import { colors, radii, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 export default function FarmTab() {
+  useScheme();
   const farm = useQuery(api.farms.mine);
   const rating = useQuery(api.reviews.mySummary);
   const unreadChats = useQuery(api.chat.unread, { side: "farm" }) ?? 0;
@@ -107,7 +109,7 @@ export default function FarmTab() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   flex: { flex: 1, gap: 2 },
   scroll: { paddingBottom: spacing.xxxl },
@@ -116,4 +118,4 @@ const styles = StyleSheet.create({
   photo: { width: 60, height: 60, borderRadius: 30 },
   badges: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginTop: 4 },
   flush: { padding: 0, gap: 0, overflow: "hidden" },
-});
+})));

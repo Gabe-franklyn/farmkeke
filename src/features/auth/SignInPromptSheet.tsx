@@ -4,6 +4,7 @@ import { User } from "@/components/icons";
 import { StyleSheet, View } from "react-native";
 import { BottomSheet, Button, Text } from "@/components/ui";
 import { colors, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 type Props = {
   visible: boolean;
@@ -14,6 +15,7 @@ type Props = {
 };
 
 export function SignInPromptSheet({ visible, onClose, title, message }: Props) {
+  useScheme();
   const go = (path: "/sign-in" | "/create-account") => {
     onClose();
     router.push(path);
@@ -38,7 +40,7 @@ export function SignInPromptSheet({ visible, onClose, title, message }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   body: { alignItems: "center", gap: spacing.sm, paddingVertical: spacing.md },
   icon: {
     width: 56,
@@ -48,4 +50,4 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-});
+})));

@@ -11,8 +11,10 @@ import { dayTime } from "@/features/orders/format";
 import { useOrder } from "@/features/orders/useOrder";
 import { colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 export default function ProblemSent() {
+  useScheme();
   const { id, number } = useLocalSearchParams<{ id: string; number?: string }>();
   const { isLoading } = useConvexAuth();
   // Load through the order first: a bad link (not an order id) shows "not found" instead of failing
@@ -59,10 +61,10 @@ export default function ProblemSent() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   rows: { alignSelf: "stretch", marginTop: spacing.md, borderRadius: radii.lg, backgroundColor: colors.surfaceSoft, paddingHorizontal: spacing.lg, paddingVertical: spacing.xs },
   row: { flexDirection: "row", justifyContent: "space-between", gap: spacing.md, paddingVertical: spacing.sm + 2 },
   divider: { borderTopWidth: 1, borderTopColor: colors.line },
   value: { flexShrink: 1, textAlign: "right" },
   bold: { fontFamily: fonts.bold },
-});
+})));

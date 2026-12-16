@@ -18,8 +18,10 @@ import { formatHours } from "@/lib/hours";
 import { formatNaira } from "@/lib/money";
 import { isEmail } from "@/lib/session";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 export default function Details() {
+  useScheme();
   const fulfilment = useCheckoutDraft((s) => s.fulfilment);
   return fulfilment === "pickup" ? <PickupDetails /> : <DeliveryDetails />;
 }
@@ -33,6 +35,7 @@ const BILL_STEPS: { icon: IconComponent; title: string; body: string }[] = [
 type Errors = Partial<Record<"street" | "landmark" | "email", string>>;
 
 function DeliveryDetails() {
+  useScheme();
   const { quote, area } = useQuote("delivery");
   const viewer = useQuery(api.users.viewer);
   const signedIn = viewer != null && !viewer.isGuest;
@@ -181,6 +184,7 @@ function DeliveryDetails() {
 }
 
 function PickupDetails() {
+  useScheme();
   const { quote, lines } = useQuote("pickup");
   const farms = groupByFarm(lines);
   const quoted = new Map((quote?.farms ?? []).map((f) => [f.farmId as string, f]));
@@ -245,7 +249,7 @@ function PickupDetails() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   flex: { flex: 1 },
   saved: { gap: spacing.sm },
   savedRow: {
@@ -264,5 +268,5 @@ const styles = StyleSheet.create({
   step: { flexDirection: "row", gap: spacing.md, padding: spacing.md, borderRadius: radii.md, backgroundColor: colors.surfaceSoft },
   stepIcon: { width: 36, height: 36, borderRadius: radii.md, backgroundColor: colors.tint, alignItems: "center", justifyContent: "center" },
   farm: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md },
-});
+})));
 

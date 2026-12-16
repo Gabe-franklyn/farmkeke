@@ -31,8 +31,10 @@ import {
 } from "@/components/ui";
 import { SignInPromptSheet } from "@/features/auth/SignInPromptSheet";
 import { colors, spacing } from "@/theme/tokens";
+import { themed, useScheme } from "@/theme/theme";
 
 export default function Gallery() {
+  useScheme();
   const [quantity, setQuantity] = useState(1);
   const [unit, setUnit] = useState("basket");
   const [prompt, setPrompt] = useState(false);
@@ -177,6 +179,7 @@ export default function Gallery() {
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  useScheme();
   return (
     <View style={styles.section}>
       <Text variant="overline">{title}</Text>
@@ -185,10 +188,10 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   section: { gap: spacing.md, marginTop: spacing.xxl },
   between: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md, alignItems: "flex-start" },
   stepperBg: { backgroundColor: colors.placeholder, padding: spacing.lg, borderRadius: 16 },
   skeletonLines: { flex: 1, gap: spacing.sm },
-});
+})));

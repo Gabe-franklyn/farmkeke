@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
 import { Text } from "./Text";
+import { themed, useScheme } from "@/theme/theme";
 
 /** Radio list row (M-06 areas, sort options). */
 export function RadioRow({
@@ -18,6 +19,7 @@ export function RadioRow({
   onPress: () => void;
   trailing?: ReactNode;
 }) {
+  useScheme();
   return (
     <Pressable
       accessibilityRole="radio"
@@ -38,6 +40,7 @@ export function RadioRow({
 
 /** Square checkbox with a label. */
 export function Checkbox({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  useScheme();
   return (
     <Pressable
       accessibilityRole="checkbox"
@@ -55,7 +58,7 @@ export function Checkbox({ label, checked, onChange }: { label: string; checked:
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.md, minHeight: 60 },
   pressed: { backgroundColor: colors.surfaceMuted },
   radio: {
@@ -81,4 +84,4 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   boxOn: { backgroundColor: colors.forest, borderColor: colors.forest },
-});
+})));

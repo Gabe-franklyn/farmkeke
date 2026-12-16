@@ -3,14 +3,15 @@ import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
 import { Text } from "./Text";
+import { themed, useScheme } from "@/theme/theme";
 
 type Tone = "brand" | "error" | "pending";
 
-const tones: Record<Tone, { bg: string; fg: string; border: string; icon: IconComponent }> = {
+const tones: Record<Tone, { bg: string; fg: string; border: string; icon: IconComponent }> = themed(() => ({
   brand: { bg: colors.tint, fg: colors.forest, border: colors.lime, icon: Info },
   error: { bg: colors.errorSoft, fg: colors.error, border: colors.errorSoft, icon: Info },
   pending: { bg: colors.pendingSoft, fg: colors.pendingInk, border: colors.pendingSoft, icon: Info },
-};
+}));
 
 type Props = {
   tone?: Tone;
@@ -20,6 +21,7 @@ type Props = {
 
 /** Inline message box: info (tint), error (red) or waiting (amber). */
 export function Notice({ tone = "brand", icon, children }: Props) {
+  useScheme();
   const t = tones[tone];
   const Icon = icon ?? t.icon;
   return (

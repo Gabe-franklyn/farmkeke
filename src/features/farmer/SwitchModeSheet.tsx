@@ -6,6 +6,7 @@ import { BottomSheet, Button, StatusBadge, Text } from "@/components/ui";
 import { usePrefs } from "@/store/prefs";
 import { borders, colors, radii, spacing } from "@/theme/tokens";
 import { useSwitchMode } from "./useSwitchMode";
+import { themed, useScheme } from "@/theme/theme";
 
 type Mode = "shop" | "farm";
 
@@ -15,6 +16,7 @@ const MODES: { mode: Mode; icon: IconComponent; title: string; body: string }[] 
 ];
 
 export function SwitchModeSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  useScheme();
   const current = usePrefs((s) => s.mode);
   const switchMode = useSwitchMode();
   const [choice, setChoice] = useState<Mode>(current === "farm" ? "shop" : "farm");
@@ -59,7 +61,7 @@ export function SwitchModeSheet({ visible, onClose }: { visible: boolean; onClos
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   card: {
     flexDirection: "row",
     alignItems: "center",
@@ -79,4 +81,4 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   flex: { flex: 1, gap: 2 },
-});
+})));

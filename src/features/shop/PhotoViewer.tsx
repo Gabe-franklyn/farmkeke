@@ -7,10 +7,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/ui";
 import { colors, spacing } from "@/theme/tokens";
 import { useScreenWidth } from "@/theme/useScreenSize";
+import { useScheme } from "@/theme/theme";
 
 type Props = { photos: string[]; start: number | null; name: string; onClose: () => void };
 
 export function PhotoViewer({ photos, start, name, onClose }: Props) {
+  useScheme();
   const width = useScreenWidth();
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();

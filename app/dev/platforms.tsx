@@ -14,6 +14,7 @@ import { SAMPLE_SECTIONS } from "@/features/home/samples";
 import { TabBar } from "@/features/shell/TabBar";
 import { colors, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
+import { themed, useScheme } from "@/theme/theme";
 
 type OS = "ios" | "android";
 const noop = () => {};
@@ -37,6 +38,7 @@ const ROUTES = ["home", "categories", "cart", "orders", "account"].map((name) =>
 // Phone chrome
 
 function StatusBar({ os }: { os: OS }) {
+  useScheme();
   const ios = os === "ios";
   return (
     <View style={[styles.status, ios ? styles.statusIos : styles.statusAndroid]}>
@@ -59,6 +61,7 @@ function StatusBar({ os }: { os: OS }) {
 }
 
 function HomeIndicator({ os }: { os: OS }) {
+  useScheme();
   return (
     <View style={[styles.homeBar, os === "android" && styles.homeBarAndroid]}>
       <View style={[styles.homePill, os === "android" && styles.homePillAndroid]} />
@@ -67,6 +70,7 @@ function HomeIndicator({ os }: { os: OS }) {
 }
 
 function Phone({ os, children, overlay }: { os: OS; children: ReactNode; overlay?: ReactNode }) {
+  useScheme();
   return (
     <View nativeID="phone" style={[styles.screen, os === "ios" ? styles.screenIos : styles.screenAndroid]}>
       <StatusBar os={os} />
@@ -79,6 +83,7 @@ function Phone({ os, children, overlay }: { os: OS; children: ReactNode; overlay
 
 /** A settings row with a switch on the right (no arrow). */
 function ToggleRow({ os, title, subtitle, on }: { os: OS; title: string; subtitle: string; on: boolean }) {
+  useScheme();
   return (
     <View style={styles.toggleRow}>
       <Bell size={20} color={colors.inkSoft} />
@@ -98,6 +103,7 @@ function ToggleRow({ os, title, subtitle, on }: { os: OS; title: string; subtitl
 
 /** iOS switch: a round thumb on a pill. */
 function IosSwitch({ on }: { on: boolean }) {
+  useScheme();
   return (
     <View style={[styles.iSwitch, on && styles.iSwitchOn]}>
       <View style={[styles.iThumb, on && styles.iThumbOn]} />
@@ -107,6 +113,7 @@ function IosSwitch({ on }: { on: boolean }) {
 
 /** Material 3 switch: outlined when off; filled with a tick in the thumb when on. */
 function AndroidSwitch({ on }: { on: boolean }) {
+  useScheme();
   return (
     <View style={[styles.aSwitch, on ? styles.aSwitchOn : styles.aSwitchOff]}>
       <View style={[styles.aThumb, on ? styles.aThumbOn : styles.aThumbOff]}>
@@ -126,6 +133,7 @@ const Toggle = ({ os, on }: { os: OS; on: boolean }) => (os === "ios" ? <IosSwit
 // The screens
 
 function HomeScreen({ os }: { os: OS }) {
+  useScheme();
   return (
     <View style={styles.flex}>
       <View style={styles.flex}>
@@ -153,6 +161,7 @@ function HomeScreen({ os }: { os: OS }) {
 }
 
 function SettingsScreen({ os, pressed }: { os: OS; pressed?: boolean }) {
+  useScheme();
   return (
     <View style={[styles.flex, styles.page]}>
       <ScreenHeader title="Notifications" />
@@ -189,6 +198,7 @@ function SettingsScreen({ os, pressed }: { os: OS; pressed?: boolean }) {
 }
 
 function Dialog({ os }: { os: OS }) {
+  useScheme();
   if (os === "ios") {
     return (
       <View style={styles.scrim}>
@@ -224,6 +234,7 @@ function Dialog({ os }: { os: OS }) {
 }
 
 export default function PlatformsPreview() {
+  useScheme();
   const { s = "home", os = "ios" } = useLocalSearchParams<{ s?: string; os?: OS }>();
   const render = (os: OS) =>
     s === "settings" ? (
@@ -245,7 +256,7 @@ export default function PlatformsPreview() {
 const W = 390;
 const H = 844;
 
-const styles = StyleSheet.create({
+const styles = themed(() => (StyleSheet.create({
   flex: { flex: 1 },
   stage: { flex: 1, alignItems: "center", paddingTop: 20, backgroundColor: "#E4E7DF" },
   iosTabs: { backgroundColor: colors.white },
@@ -304,4 +315,4 @@ const styles = StyleSheet.create({
   mDialogButtons: { flexDirection: "row", justifyContent: "flex-end", gap: 24, paddingTop: 8 },
   mDialogButton: { fontFamily: fonts.semibold, fontSize: 14, color: colors.forest },
   mDialogDestructive: { color: colors.error },
-});
+})));
