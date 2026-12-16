@@ -795,16 +795,19 @@ export function NoteField({
   error,
   style,
   minHeight = 120,
+  hideLabel = false,
   ...input
-}: TextInputProps & { label: string; error?: string | null; style?: StyleProp<ViewStyle>; minHeight?: number }) {
+}: TextInputProps & { label: string; error?: string | null; style?: StyleProp<ViewStyle>; minHeight?: number; hideLabel?: boolean }) {
   const { c } = useTheme();
   const [focus, setFocus] = useState(false);
   return (
     <View style={style}>
       <View style={{ minHeight, borderRadius: 17, borderWidth: 1, borderColor: error ? c.danger : focus ? c.accent : c.rule, backgroundColor: c.card, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12 }}>
-        <T size={13} weight={600} lh={17} color="secondary">
-          {label}
-        </T>
+        {hideLabel ? null : (
+          <T size={13} weight={600} lh={17} color="secondary">
+            {label}
+          </T>
+        )}
         <TextInput
           multiline
           accessibilityLabel={label}
@@ -820,7 +823,7 @@ export function NoteField({
           }}
           style={[
             ts(15, 500, 20),
-            { color: c.text, marginTop: 5, flexGrow: 1, minHeight: minHeight - 50, padding: 0, textAlignVertical: "top" },
+            { color: c.text, marginTop: hideLabel ? 3 : 5, flexGrow: 1, minHeight: minHeight - (hideLabel ? 28 : 50), padding: 0, textAlignVertical: "top" },
             Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : null,
           ]}
         />

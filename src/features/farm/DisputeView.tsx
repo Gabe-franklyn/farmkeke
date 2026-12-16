@@ -10,7 +10,7 @@ import { Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ItemLine, OrderTicket, Stages, type Stage } from "@/components/design/order";
 import { Action, ChoiceChip, NoteField, PageHead, SectionHead, T, TopBar } from "@/components/design/primitives";
-import { DCamera, DRight } from "@/components/icons/design";
+import { DArrow, DCamera, DRight } from "@/components/icons/design";
 import { AttachmentStrip } from "@/features/chat/AttachmentStrip";
 import { ChatThread } from "@/features/chat/ChatThread";
 import { useAttachments } from "@/features/chat/useAttachments";
@@ -70,6 +70,7 @@ function ReplyForm({ d, generateUploadUrl, onRespond }: Omit<Props, "onSend">) {
       </View>
       <NoteField
         label="What happened?"
+        hideLabel
         value={note}
         onChangeText={(t) => setNote(t.slice(0, 1000))}
         placeholder="Describe what happened from your side."
@@ -102,7 +103,7 @@ function ReplyForm({ d, generateUploadUrl, onRespond }: Omit<Props, "onSend">) {
           {error}
         </T>
       ) : null}
-      <Action label="Send reply" loading={busy} disabled={photos.uploading || photos.failed} onPress={() => void submit()} style={{ marginTop: 14 }} />
+      <Action label="Send reply" icon={DArrow} loading={busy} disabled={photos.uploading || photos.failed} onPress={() => void submit()} style={{ marginTop: 14 }} />
     </View>
   );
 }

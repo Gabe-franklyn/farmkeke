@@ -69,7 +69,7 @@ export default function LegalDocument() {
     <Page brand onBack={() => (router.canGoBack() ? router.back() : router.replace("/legal"))}>
       <PageHead title={entry.title} detail={`Updated ${entry.updated}`} />
       <Guidance icon={DGuide} style={{ marginTop: 25, marginHorizontal: 20 }}>
-        <Inline text={entry.short.replace(/^\*\*In short:\*\*\s*/, "")} />
+        <Inline text={entry.short.replace(/^\*\*In short:\*\*\s*/, "").replace(/^[a-z]/, (ch) => ch.toUpperCase())} />
       </Guidance>
       {entry.sections.map((s, i) => (
         <View key={s.id} style={{ marginTop: 24, marginHorizontal: 20, gap: 14 }}>
