@@ -1,30 +1,29 @@
-// M-13 Search: recent searches, categories and popular produce before typing.
+// M-13 Search (design 023): recent searches, categories and popular produce before typing.
 // M-14 Results: matching farms and products, with filter and sort (M-16).
 // M-15 No results: say so, suggest categories, and offer to clear.
 import { api } from "@convex/_generated/api";
 import { useQuery } from "convex/react";
-import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
-import { ChevronRight, Clock, SearchOff, Verified } from "@/components/icons";
+import { SearchOff } from "@/components/icons";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Avatar, CategoryTile, EmptyState, ScreenHeader, SearchPill, Skeleton, Text } from "@/components/ui";
-import { CategoryTileSkeleton, categoryTileSlots } from "@/components/ui/CategoryTile";
+import { Link, NavRow, SectionHead, T, TopBar, ts } from "@/components/design/primitives";
+import { DClock, DClose, DFilter, DSearch, DStore } from "@/components/icons/design";
+import { EmptyState, Skeleton } from "@/components/ui";
+import { categoryIcon } from "@/features/design/categoryIcons";
 import { activeCount, areaKey, FilterSheet, filterArgs, type FarmArea, type Filters } from "@/features/shop/FilterSheet";
 import { ProductGrid } from "@/features/shop/ProductGrid";
 import { ProductRow, ProductRowSkeleton } from "@/features/shop/ProductRow";
-import { ResultsBar } from "@/features/shop/ResultsBar";
 import { useShopContext } from "@/features/shop/useShopContext";
 import { useSearches } from "@/store/searches";
-import { borders, colors, radii, spacing } from "@/theme/tokens";
 import { useScreenWidth } from "@/theme/useScreenSize";
-import { themed, useScheme } from "@/theme/theme";
+import { useTheme } from "@/theme/theme";
 
 const PAGE = 24;
 
 export default function Search() {
-  useScheme();
+  const { c } = useTheme();
   const params = useLocalSearchParams<{ q?: string }>();
   const { today } = useShopContext();
   const [text, setText] = useState(params.q ?? "");
@@ -63,6 +62,7 @@ export default function Search() {
   const popular = useQuery(api.storefront.popular, searching ? "skip" : { today, limit: 10 });
   const categories = useQuery(api.catalog.listCategories);
   const screenWidth = useScreenWidth();
+  const tileWidth = Math.floor((screenWidth - 52) / 2);
 
   const run = (t: string) => {
     setText(t);
@@ -70,18 +70,38 @@ export default function Search() {
     remember(t);
   };
 
+  const n = activeCount(filters);
+  const back = () => (router.canGoBack() ? router.back() : router.replace("/home"));
   const header = (
     <View>
-      <ScreenHeader title="Search" />
-      <View style={styles.searchBar}>
-        <SearchPill
-          mode="input"
+      <TopBar
+        title="Search"
+        onBack={back}
+        right={searching ? <Link label={n > 0 ? `Filter (${n})` : "Filter"} onPress={() => setShowFilters(true)} /> : undefined}
+      />
+      <View style={[styles.searchBar, { backgroundColor: c.soft }]}>
+        <DSearch size={20} color={c.secondary} />
+        <TextInput
           value={text}
           onChangeText={setText}
-          onSubmit={() => run(text)}
-          onClear={() => (setText(""), setQuery(""))}
+          onSubmitEditing={() => run(text)}
           autoFocus={!params.q}
+          placeholder="Search tomatoes, yam, ugwu…"
+          placeholderTextColor={c.secondary}
+          selectionColor={c.accent}
+          returnKeyType="search"
+          accessibilityLabel="Search produce"
+          style={[ts(15, 500, 20), styles.searchInput, { color: c.text }]}
         />
+        {text.length > 0 ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={8} onPress={() => (setText(""), setQuery(""))}>
+            <DClose size={20} color={c.secondary} />
+          </Pressable>
+        ) : (
+          <Pressable accessibilityRole="button" accessibilityLabel="Filter" hitSlop={8} onPress={() => setShowFilters(true)}>
+            <DFilter size={20} color={c.secondary} />
+          </Pressable>
+        )}
       </View>
     </View>
   );
@@ -89,116 +109,91 @@ export default function Search() {
   // M-13: before typing
   if (!searching) {
     return (
-      <SafeAreaView edges={["top"]} style={styles.screen}>
+      <SafeAreaView edges={["top"]} style={[styles.screen, { backgroundColor: c.canvas }]}>
         {header}
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.start}>
           {recent.length > 0 ? (
             <View style={styles.block}>
-              <View style={styles.blockHead}>
-                <Text variant="overline">Recent searches</Text>
-                <Pressable accessibilityRole="button" accessibilityLabel="Clear recent searches" hitSlop={8} onPress={clearRecent}>
-                  <Text variant="bodyMedium" color={colors.limeInk}>
-                    Clear
-                  </Text>
-                </Pressable>
-              </View>
-              <View style={styles.recentCard}>
-                {recent.map((r) => (
-                  <Pressable
-                    key={r}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Search ${r} again`}
-                    onPress={() => run(r)}
-                    style={({ pressed }) => [styles.recent, pressed && styles.recentPressed]}
-                  >
-                    <Clock size={20} color={colors.inkSoft} />
-                    <Text variant="body" color={colors.inkSoft} style={styles.flex} numberOfLines={1}>
-                      {r}
-                    </Text>
-                    <ChevronRight size={18} color={colors.inkSoft} />
-                  </Pressable>
+              <SectionHead title="Recent searches" link="Clear" onLink={clearRecent} />
+              <View style={styles.recentList}>
+                {recent.map((r, i) => (
+                  <NavRow key={r} icon={DClock} title={r} onPress={() => run(r)} last={i === recent.length - 1} />
                 ))}
               </View>
             </View>
           ) : null}
           <View style={styles.block}>
-            <Text variant="bodyMedium" color={colors.inkMuted}>
-              Browse Categories
-            </Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tileRow} contentContainerStyle={styles.tileScroll}>
+            <SectionHead title="Browse categories" />
+            <View style={styles.categories}>
               {categories === undefined
-                ? Array.from({ length: categoryTileSlots(screenWidth, spacing.screen - 4, spacing.xxs) }, (_, i) => <CategoryTileSkeleton key={i} index={i} />)
-                : categories.map((c) => (
-                    <CategoryTile
-                      key={c._id}
-                      name={c.name}
-                      illustration={c.illustration}
-                      onPress={() => router.push({ pathname: "/category/[slug]", params: { slug: c.slug, name: c.name } })}
-                    />
-                  ))}
-            </ScrollView>
+                ? Array.from({ length: 6 }, (_, i) => <Skeleton key={i} width={tileWidth} height={47} radius={14} />)
+                : categories.map((cat) => {
+                    const Icon = categoryIcon(cat.illustration);
+                    return (
+                      <Pressable
+                        key={cat._id}
+                        accessibilityRole="button"
+                        accessibilityLabel={cat.name}
+                        onPress={() => router.push({ pathname: "/category/[slug]", params: { slug: cat.slug, name: cat.name } })}
+                        style={({ pressed }) => [styles.category, { width: tileWidth, backgroundColor: c.soft, opacity: pressed ? 0.8 : 1 }]}
+                      >
+                        <Icon size={21} color={c.text} />
+                        <T size={14} weight={600} lh={19} numberOfLines={1} style={styles.flex}>
+                          {cat.name}
+                        </T>
+                      </Pressable>
+                    );
+                  })}
+            </View>
           </View>
-          <View style={styles.popular}>
-            {popular === undefined ? (
-              <ProductRowSkeleton />
-            ) : (
-              <ProductRow title="Popular right now" items={popular} />
-            )}
-          </View>
+          <View style={styles.popular}>{popular === undefined ? <ProductRowSkeleton /> : <ProductRow title="Popular right now" items={popular} />}</View>
         </ScrollView>
+        <FilterSheet visible={showFilters} value={filters} onClose={() => setShowFilters(false)} onApply={(f) => (setFilters(f), setShowFilters(false))} />
       </SafeAreaView>
     );
   }
 
-  const n = activeCount(filters);
   const resultsHeader = (
     <View style={styles.resultsHead}>
       {shown ? (
-        <ResultsBar
-          summary={`${shown.total} ${shown.total === 1 ? "product" : "products"} for “${query}”`}
-          active={n}
-          onFilter={() => setShowFilters(true)}
-        />
+        <T size={20} weight={700} lh={26} ls={-3} accessibilityRole="header" accessibilityLiveRegion="polite">
+          {`${shown.total} ${shown.total === 1 ? "result" : "results"} for “${query}”`}
+        </T>
       ) : (
-        // ResultsBar's shape: the summary line and the round Filter button
-        <View style={styles.resultsLoading}>
-          <Skeleton height={12} width={180} />
-          <Skeleton height={36} width={84} radius={radii.pill} />
-        </View>
+        <Skeleton height={18} width={180} />
       )}
-      {shown && shown.farms.length > 0 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.farmRow} contentContainerStyle={styles.farms}>
-          {shown.farms.map((f) => (
-            <Pressable key={f.id} accessibilityRole="button" onPress={() => router.push(`/farm/${f.id}`)} style={styles.farm}>
-              {f.photoUrl ? <Image source={{ uri: f.photoUrl }} style={styles.farmPhoto} /> : <Avatar name={f.name} size={36} />}
-              <View style={styles.farmCopy}>
-                <View style={styles.farmName}>
-                  <Text variant="label" numberOfLines={1} style={styles.shrink}>
-                    {f.name}
-                  </Text>
-                  {f.verified ? <Verified size={13} color={colors.success} /> : null}
-                </View>
-                <Text variant="small" numberOfLines={1}>
-                  {f.lga}
-                  {f.matchCount > 0 ? ` · ${f.matchCount} matching` : ""}
-                </Text>
-              </View>
-            </Pressable>
-          ))}
-        </ScrollView>
-      ) : null}
     </View>
   );
 
+  const farmsFooter =
+    shown && shown.farms.length > 0 && shown.items.length > 0 ? (
+      <View style={styles.farmsBlock}>
+        <SectionHead title="Matching farms" />
+        <View style={styles.farmList}>
+          {shown.farms.map((f, i) => (
+            <NavRow
+              key={f.id}
+              icon={DStore}
+              title={f.name}
+              subtitle={`${f.lga}${f.matchCount > 0 ? `  •  ${f.matchCount} ${f.matchCount === 1 ? "match" : "matches"}` : ""}`}
+              onPress={() => router.push(`/farm/${f.id}`)}
+              last={i === shown.farms.length - 1}
+            />
+          ))}
+        </View>
+      </View>
+    ) : null;
+
   return (
-    <SafeAreaView edges={["top"]} style={styles.screen}>
+    <SafeAreaView edges={["top"]} style={[styles.screen, { backgroundColor: c.canvas }]}>
       {header}
       <ProductGrid
         items={shown?.items}
         header={resultsHeader}
+        footer={farmsFooter}
         onEndReached={() => shown?.hasMore && setLimit((l) => l + PAGE)}
         empty={
-          shown && shown.farms.length === 0 ? (
+          shown ? (
             <View style={styles.none}>
               <EmptyState
                 icon={SearchOff}
@@ -207,16 +202,13 @@ export default function Search() {
                 actionLabel={n > 0 ? "Clear filters" : "Clear search"}
                 onAction={() => (n > 0 ? setFilters({}) : (setText(""), setQuery("")))}
               />
-              <View style={styles.tiles}>
-                {categories?.slice(0, 4).map((c) => (
-                  <CategoryTile
-                    key={c._id}
-                    name={c.name}
-                    illustration={c.illustration}
-                    onPress={() => router.push({ pathname: "/category/[slug]", params: { slug: c.slug, name: c.name } })}
-                  />
-                ))}
-              </View>
+              {shown.farms.length > 0 ? (
+                <View style={styles.farmList}>
+                  {shown.farms.map((f, i) => (
+                    <NavRow key={f.id} icon={DStore} title={f.name} subtitle={f.lga} onPress={() => router.push(`/farm/${f.id}`)} last={i === shown.farms.length - 1} />
+                  ))}
+                </View>
+              ) : null}
             </View>
           ) : null
         }
@@ -236,38 +228,19 @@ export default function Search() {
   );
 }
 
-const styles = themed(() => (StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.white },
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
   flex: { flex: 1 },
-  shrink: { flexShrink: 1 },
-  searchBar: { paddingHorizontal: spacing.screen, paddingBottom: spacing.md },
-  start: { paddingTop: spacing.xs, paddingBottom: spacing.xxxl, gap: spacing.xxl },
-  block: { paddingHorizontal: spacing.screen, gap: spacing.md },
-  blockHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  recentCard: { backgroundColor: colors.surfaceSoft, borderRadius: radii.lg + 4, paddingVertical: spacing.xs, overflow: "hidden" },
-  recent: { flexDirection: "row", alignItems: "center", gap: spacing.lg, minHeight: 54, paddingHorizontal: spacing.lg },
-  recentPressed: { backgroundColor: colors.tint },
-  tileRow: { marginHorizontal: -spacing.screen },
-  tileScroll: { gap: spacing.xxs, paddingHorizontal: spacing.screen - 4 },
-  tiles: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: spacing.lg, paddingTop: spacing.sm },
-  popular: { marginTop: spacing.sm },
-  resultsLoading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md },
-  resultsHead: { gap: spacing.md, paddingBottom: spacing.sm },
-  farmRow: { marginHorizontal: -spacing.screen },
-  farms: { gap: spacing.sm, paddingHorizontal: spacing.screen },
-  farm: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    padding: spacing.sm,
-    paddingRight: spacing.md,
-    borderRadius: radii.lg,
-    borderWidth: borders.hairline,
-    borderColor: colors.line,
-    maxWidth: 240,
-  },
-  farmPhoto: { width: 36, height: 36, borderRadius: 18 },
-  farmCopy: { flexShrink: 1 },
-  farmName: { flexDirection: "row", alignItems: "center", gap: 4 },
-  none: { paddingTop: spacing.xxl, gap: spacing.xxl },
-})));
+  searchBar: { marginTop: 27, marginBottom: 20, marginHorizontal: 20, height: 54, borderRadius: 27, flexDirection: "row", alignItems: "center", gap: 13, paddingLeft: 17, paddingRight: 19 },
+  searchInput: { flex: 1, minWidth: 0, padding: 0, ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : {}) },
+  start: { paddingBottom: 32, gap: 28 },
+  block: { paddingHorizontal: 20 },
+  recentList: { marginTop: 6 },
+  categories: { marginTop: 14, flexDirection: "row", flexWrap: "wrap", columnGap: 12, rowGap: 6 },
+  category: { height: 47, borderRadius: 14, flexDirection: "row", alignItems: "center", paddingLeft: 12, gap: 10 },
+  popular: { marginTop: 4 },
+  resultsHead: { paddingBottom: 13 },
+  farmsBlock: { paddingTop: 22 },
+  farmList: { marginTop: 8 },
+  none: { paddingTop: 24, gap: 16 },
+});

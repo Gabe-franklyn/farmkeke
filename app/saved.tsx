@@ -1,4 +1,5 @@
-// M-86 Saved items: produce saved for later. Signed-in accounts only.
+// M-86 Saved items (design 024): the basket header over Nested arches and the
+// saved produce. Guests see the sign-in state (102). Signed-in accounts only.
 import { api } from "@convex/_generated/api";
 import { useMutation, useQuery } from "convex/react";
 import { router } from "expo-router";
@@ -6,17 +7,21 @@ import { Heart } from "@/components/icons";
 import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button, EmptyState, ScreenHeader, StatusScreen } from "@/components/ui";
+import { Artwork } from "@/components/design/Artwork";
+import { Eyebrow, Title, TopBar } from "@/components/design/primitives";
+import { StateScreen } from "@/components/design/StateScreen";
+import { DHeart } from "@/components/icons/design";
+import { EmptyState } from "@/components/ui";
 import { ProductGrid } from "@/features/shop/ProductGrid";
-import { colors, spacing } from "@/theme/tokens";
-import { themed, useScheme } from "@/theme/theme";
+import { useTheme } from "@/theme/theme";
 
 export default function Saved() {
-  useScheme();
+  const { c } = useTheme();
   const viewer = useQuery(api.users.viewer);
   const items = useQuery(api.favorites.list);
   const markSeen = useMutation(api.favorites.markSeen);
   const signedIn = viewer != null && !viewer.isGuest;
+  const back = () => (router.canGoBack() ? router.back() : router.replace("/account"));
 
   // "Back in stock" tags reset after this visit
   useEffect(() => {
@@ -25,20 +30,32 @@ export default function Saved() {
 
   if (viewer !== undefined && !signedIn) {
     return (
-      <StatusScreen
-        icon={Heart}
+      <StateScreen
+        art="102"
+        icon={DHeart}
+        eyebrow="Saved items"
         title="Sign in to save items"
-        message="Keep a list of produce you love, and we'll tell you when sold-out items are back."
-        header={<ScreenHeader title="Saved items" />}
-        actions={<Button label="Sign in" onPress={() => router.push("/sign-in")} />}
+        message="Keep a list of favourites and get notified when they’re back in stock."
+        onBack={back}
+        action={{ label: "Sign in", onPress: () => router.push("/sign-in") }}
       />
     );
   }
 
   return (
-    <SafeAreaView edges={["top"]} style={styles.screen}>
-      <ScreenHeader title="Saved items" />
+    <SafeAreaView edges={["top"]} style={[styles.screen, { backgroundColor: c.canvas }]}>
+      <TopBar brand onBack={back} />
       <ProductGrid
+        header={
+          <Artwork id="024" style={styles.basket}>
+            <View style={styles.copy}>
+              <Eyebrow color="gold">Your shortlist</Eyebrow>
+              <Title size={28} style={styles.title}>
+                {"Saved\nitems"}
+              </Title>
+            </View>
+          </Artwork>
+        }
         items={items?.map((i) => ({
           id: i.id,
           name: i.name,
@@ -64,7 +81,10 @@ export default function Saved() {
   );
 }
 
-const styles = themed(() => (StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.white },
-  empty: { paddingTop: spacing.xxxl },
-})));
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  basket: { marginTop: 27, marginBottom: 23 },
+  copy: { paddingTop: 28, paddingLeft: 17 },
+  title: { marginTop: 12, lineHeight: 33 },
+  empty: { paddingTop: 32 },
+});
