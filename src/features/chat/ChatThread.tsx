@@ -190,6 +190,8 @@ export function ChatThread(props: Props) {
         keyExtractor={(m) => m._id}
         renderItem={renderItem}
         contentContainerStyle={styles.list}
+        // Inverted: a short thread keeps its header at the top and the messages by the composer
+        ListFooterComponentStyle={styles.footerFill}
         onEndReached={props.onLoadMore}
         onEndReachedThreshold={0.3}
         keyboardShouldPersistTaps="handled"
@@ -257,7 +259,8 @@ export function ChatThread(props: Props) {
 
 const styles = themed(() => (StyleSheet.create({
   fill: { flex: 1 },
-  list: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 10 },
+  list: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 10 },
+  footerFill: { flexGrow: 1, justifyContent: "flex-end" },
   headerWrap: { gap: 14 },
   loading: { marginVertical: 16 },
   empty: { paddingVertical: 24, paddingHorizontal: 16 },

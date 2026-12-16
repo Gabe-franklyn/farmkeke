@@ -1,26 +1,26 @@
 // M-91 Contact support (and F-91 for farmers, with ?side=farm): earlier
 // conversations with Farmkeke support, and a new message about an order or
 // anything else, with photos. Replies arrive in the app (and by email).
+// Look: 050.
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Platform, Linking, Pressable, StyleSheet, TextInput, View } from "react-native";
-import { ChevronRight, Headphone, Mail } from "@/components/icons";
-import { Button, Notice, Screen, ScreenHeader, Text } from "@/components/ui";
-import { SUPPORT_EMAIL } from "@/content/help";
+import { Linking, Platform, TextInput, View } from "react-native";
+import { Page } from "@/components/design/Page";
+import { Action, ChoiceChip, Eyebrow, NavRow, PageHead, T, ts } from "@/components/design/primitives";
+import { DArrow, DCamera, DChat, DMail, DPhone } from "@/components/icons/design";
+import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_TEL } from "@/content/help";
 import { AttachmentStrip } from "@/features/chat/AttachmentStrip";
 import { useAttachments } from "@/features/chat/useAttachments";
 import { dayMonth } from "@/features/orders/format";
 import { errorCode } from "@/lib/errors";
 import { useEnsureIdentity } from "@/lib/session";
-import { borders, colors, radii, spacing } from "@/theme/tokens";
-import { fonts } from "@/theme/typography";
-import { themed, useScheme } from "@/theme/theme";
+import { useTheme } from "@/theme/theme";
 
 export default function Support() {
-  useScheme();
+  const { c } = useTheme();
   const params = useLocalSearchParams<{ side?: string; orderId?: string }>();
   const side = params.side === "farm" ? "farm" : "shop";
   const tickets = useQuery(api.support.mine, { side });
@@ -51,58 +51,52 @@ export default function Support() {
   };
 
   return (
-    <Screen
-      scroll
-      background={colors.canvas}
-      contentStyle={styles.content}
-      header={<ScreenHeader title="Contact support" />}
-      footer={<Button label="Send to Farmkeke" variant="dark" size="large" pill fullWidth loading={busy} disabled={photos.uploading} onPress={() => void send()} />}
+    <Page
+      brand
+      onBack={() => (router.canGoBack() ? router.back() : router.replace(side === "farm" ? "/farm" : "/account"))}
+      footer={
+        <>
+          {error ? (
+            <T size={14} lh={19} color="danger">
+              {error}
+            </T>
+          ) : null}
+          <Action label="Send to Farmkeke" icon={DArrow} loading={busy} disabled={photos.uploading} onPress={() => void send()} />
+        </>
+      }
     >
-      <View style={styles.intro}>
-        <View style={styles.icon}>
-          <Headphone size={28} color={colors.forest} variant="solid" />
-        </View>
-        <View style={styles.flex}>
-          <Text variant="heading">How can we help?</Text>
-          <Text variant="caption">A real person replies here, usually within a few hours.</Text>
-        </View>
-      </View>
+      <PageHead title="Contact support" detail="A member of our team usually replies within a few hours." />
 
       {tickets && tickets.length > 0 ? (
-        <View style={styles.card}>
-          <Text variant="overline">Your conversations</Text>
-          {tickets.slice(0, 5).map((t) => (
-            <Pressable key={t._id} accessibilityRole="button" onPress={() => router.push({ pathname: "/support/[ticketId]", params: { ticketId: t._id } })} style={styles.ticket}>
-              <View style={styles.flex}>
-                <Text variant="label" numberOfLines={1} style={t.unread && styles.bold}>
-                  {t.number ?? "Support"}
-                  {t.order ? ` · Order ${t.order.number}` : ""}
-                </Text>
-                <Text variant="small" numberOfLines={1}>
-                  {t.status === "resolved" ? "Resolved · " : ""}
-                  {dayMonth(t.lastMessageAt)} · {t.preview ?? ""}
-                </Text>
-              </View>
-              {t.unread ? <View style={styles.dot} /> : null}
-              <ChevronRight size={18} color={colors.inkMuted} />
-            </Pressable>
-          ))}
+        <View style={{ marginTop: 26, marginHorizontal: 20 }}>
+          <Eyebrow>Your conversations</Eyebrow>
+          <View style={{ marginTop: 6 }}>
+            {tickets.slice(0, 5).map((t) => (
+              <NavRow
+                key={t._id}
+                icon={DChat}
+                iconColor="text"
+                title={`${t.number ?? "Support"}${t.order ? ` · ${t.order.number}` : ""}${t.unread ? " •" : ""}`}
+                subtitle={`${t.status === "resolved" ? "Resolved • " : ""}${dayMonth(t.lastMessageAt)} • ${t.preview ?? ""}`}
+                onPress={() => router.push({ pathname: "/support/[ticketId]", params: { ticketId: t._id } })}
+              />
+            ))}
+          </View>
         </View>
       ) : null}
 
-      <View style={styles.card}>
-        <Text variant="heading">New message</Text>
-        {orders && orders.length > 0 ? (
-          <>
-            <Text variant="label">Is it about an order?</Text>
-            <View style={styles.chips}>
-              <Choice label="Not about an order" on={orderId === null} onPress={() => setOrderId(null)} />
-              {orders.slice(0, 6).map((o) => (
-                <Choice key={o.orderId} label={`${o.number} · ${side === "shop" ? o.farmName : o.consumerFirstName}`} on={orderId === o.orderId} onPress={() => setOrderId(o.orderId)} />
-              ))}
-            </View>
-          </>
-        ) : null}
+      <T size={20} weight={700} lh={26} ls={-3} style={{ marginTop: 22, marginHorizontal: 20 }}>
+        New message
+      </T>
+      {orders && orders.length > 0 ? (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7, marginTop: 14, marginHorizontal: 20 }} accessibilityRole="radiogroup">
+          <ChoiceChip label="Not about an order" on={orderId === null} onPress={() => setOrderId(null)} />
+          {orders.slice(0, 6).map((o) => (
+            <ChoiceChip key={o.orderId} label={`${o.number} · ${side === "shop" ? o.farmName : o.consumerFirstName}`} on={orderId === o.orderId} onPress={() => setOrderId(o.orderId)} />
+          ))}
+        </View>
+      ) : null}
+      <View style={{ marginTop: 14, marginHorizontal: 20, minHeight: 120, borderRadius: 17, borderWidth: 1, borderColor: c.rule, backgroundColor: c.card, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12 }}>
         <TextInput
           value={body}
           onChangeText={(t) => {
@@ -110,64 +104,23 @@ export default function Support() {
             setError(null);
           }}
           placeholder="Tell us what's happening"
-          placeholderTextColor={colors.inkMuted}
+          placeholderTextColor={c.secondary}
           multiline
           maxLength={4000}
-          style={styles.input}
           accessibilityLabel="Message"
+          style={[ts(15, 400, 20), { minHeight: 94, color: c.text, padding: 0, textAlignVertical: "top" }, Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : null]}
         />
-        <AttachmentStrip items={photos.items} onAdd={() => void photos.add()} onRemove={photos.remove} onRetry={photos.retry} full={photos.full} size={64} />
-        {error ? <Notice tone="error">{error}</Notice> : null}
       </View>
-
-      <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} style={[styles.card, styles.email]}>
-        <Mail size={20} color={colors.forest} />
-        <View style={styles.flex}>
-          <Text variant="label">Prefer email?</Text>
-          <Text variant="small">{SUPPORT_EMAIL}</Text>
+      {photos.items.length > 0 ? (
+        <View style={{ marginTop: 12, marginHorizontal: 20 }}>
+          <AttachmentStrip items={photos.items} onRemove={photos.remove} onRetry={photos.retry} full={photos.full} size={64} />
         </View>
-        <ChevronRight size={18} color={colors.inkMuted} />
-      </Pressable>
-    </Screen>
+      ) : null}
+      <View style={{ marginTop: 6, marginHorizontal: 20 }}>
+        <NavRow icon={DCamera} iconColor="text" title={photos.items.length > 0 ? `Add a photo (${photos.items.length} of 4)` : "Add a photo"} onPress={photos.full ? undefined : () => void photos.add()} />
+        <NavRow icon={DMail} iconColor="text" title="Prefer email?" subtitle={SUPPORT_EMAIL} onPress={() => void Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} />
+        <NavRow icon={DPhone} iconColor="text" title="Prefer to call?" subtitle={`${SUPPORT_PHONE} · Mon to Sat, 8am to 8pm`} onPress={() => void Linking.openURL(`tel:${SUPPORT_PHONE_TEL}`)} last />
+      </View>
+    </Page>
   );
 }
-
-function Choice({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
-  useScheme();
-  return (
-    <Pressable accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={onPress} style={[styles.chip, on && styles.chipOn]}>
-      <Text variant="small" color={colors.ink} style={on && styles.bold}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
-const styles = themed(() => (StyleSheet.create({
-  content: { gap: spacing.md },
-  flex: { flex: 1 },
-  bold: { fontFamily: fonts.semibold },
-  intro: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  icon: { width: 56, height: 56, borderRadius: radii.lg, backgroundColor: colors.lime, alignItems: "center", justifyContent: "center" },
-  card: { backgroundColor: colors.white, borderRadius: radii.lg + 4, padding: spacing.lg, gap: spacing.md },
-  ticket: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 48 },
-  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.lime },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  chip: { minHeight: 36, justifyContent: "center", paddingHorizontal: spacing.md, borderRadius: radii.pill, backgroundColor: colors.surfaceSoft, borderWidth: borders.strong, borderColor: colors.surfaceSoft },
-  chipOn: { backgroundColor: colors.tint, borderColor: colors.lime },
-  input: {
-    minHeight: 120,
-    borderRadius: radii.md,
-    backgroundColor: colors.surfaceMuted,
-    borderWidth: 1,
-    borderColor: colors.line,
-    padding: spacing.md,
-    fontFamily: fonts.regular,
-    fontSize: 15,
-    color: colors.ink,
-    textAlignVertical: "top",
-    // The box is the outline; no second browser focus ring on web
-    ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : {}),
-  },
-  email: { flexDirection: "row", alignItems: "center" },
-})));

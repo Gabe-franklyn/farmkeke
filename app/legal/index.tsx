@@ -1,34 +1,22 @@
-// M-93 Legal: every Farmkeke policy, with the website's wording.
+// M-93 Legal (054): every Farmkeke policy, with the website's wording.
 import { router } from "expo-router";
-import { Document, Refresh, ShieldCheck, Truck, Ban, Leaf, Sliders } from "@/components/icons";
-import { ScrollView, StyleSheet } from "react-native";
-import { ListGroup, ListRow, Screen, ScreenHeader } from "@/components/ui";
+import { View } from "react-native";
+import { Page } from "@/components/design/Page";
+import { NavRow, PageHead } from "@/components/design/primitives";
+import { DDoc } from "@/components/icons/design";
 import { LEGAL, type LegalDoc } from "@/content/legal";
-import type { IconComponent } from "@/components/icons";
-import { spacing } from "@/theme/tokens";
 
-const ROWS: Array<{ doc: LegalDoc; icon: IconComponent }> = [
-  { doc: "terms", icon: Document },
-  { doc: "privacy", icon: ShieldCheck },
-  { doc: "refunds", icon: Refresh },
-  { doc: "delivery", icon: Truck },
-  { doc: "acceptable-use", icon: Ban },
-  { doc: "farmer-terms", icon: Leaf },
-  { doc: "cookies", icon: Sliders },
-];
+const DOCS: LegalDoc[] = ["terms", "privacy", "refunds", "delivery", "acceptable-use", "farmer-terms", "cookies"];
 
 export default function Legal() {
   return (
-    <Screen header={<ScreenHeader title="Terms and policies" />}>
-      <ScrollView contentContainerStyle={styles.body}>
-        <ListGroup>
-          {ROWS.map(({ doc, icon }) => (
-            <ListRow key={doc} icon={icon} title={LEGAL[doc].title} subtitle={`Updated ${LEGAL[doc].updated}`} onPress={() => router.push(`/legal/${doc}`)} />
-          ))}
-        </ListGroup>
-      </ScrollView>
-    </Screen>
+    <Page brand onBack={() => (router.canGoBack() ? router.back() : router.replace("/account"))}>
+      <PageHead title="Terms and policies" />
+      <View style={{ marginTop: 18, marginHorizontal: 20 }}>
+        {DOCS.map((doc) => (
+          <NavRow key={doc} icon={DDoc} iconColor="text" title={LEGAL[doc].title} subtitle={`Updated ${LEGAL[doc].updated}`} onPress={() => router.push(`/legal/${doc}`)} />
+        ))}
+      </View>
+    </Page>
   );
 }
-
-const styles = StyleSheet.create({ body: { paddingTop: spacing.sm } });

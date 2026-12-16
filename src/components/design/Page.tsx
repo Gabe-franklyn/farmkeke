@@ -59,6 +59,7 @@ export function HeaderPage({
   art,
   navTitle,
   title,
+  titleNode,
   onBack,
   back = "back",
   footer,
@@ -68,6 +69,8 @@ export function HeaderPage({
   art: ArtworkId;
   navTitle?: string;
   title: string;
+  /** Drawn in place of the title text (the wordmark on 053); title stays the accessible name. */
+  titleNode?: ReactNode;
   onBack?: () => void;
   back?: "back" | "close";
   footer?: ReactNode;
@@ -83,9 +86,15 @@ export function HeaderPage({
           <Artwork id={art}>
             <View style={{ paddingTop: insets.top }}>
               <TopBar title={navTitle} onBack={onBack} back={back} />
-              <Title size={34} style={{ marginTop: 11, marginHorizontal: 19, maxWidth: 230, lineHeight: 36 }}>
-                {title}
-              </Title>
+              {titleNode ? (
+                <View accessible accessibilityRole="header" accessibilityLabel={title}>
+                  {titleNode}
+                </View>
+              ) : (
+                <Title size={34} style={{ marginTop: 11, marginHorizontal: 19, maxWidth: 230, lineHeight: 36 }}>
+                  {title}
+                </Title>
+              )}
             </View>
           </Artwork>
           {children}

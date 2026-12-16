@@ -1,81 +1,81 @@
-// M-97 About.
+// M-97 About (053): the wordmark over the illustrated header, the app
+// version and where it's made, links to the website and email, and the
+// photo credits (the full list with licences opens in a sheet).
 import * as Application from "expo-application";
-import { Camera, External, Mail } from "@/components/icons";
-import { Linking, ScrollView, StyleSheet, View } from "react-native";
-import { ListGroup, ListRow, Screen, ScreenHeader, Text, Wordmark } from "@/components/ui";
+import { router } from "expo-router";
+import { useState } from "react";
+import { Linking, View } from "react-native";
+import { Brand } from "@/components/design/Brand";
+import { Receipt } from "@/components/design/order";
+import { HeaderPage } from "@/components/design/Page";
+import { Link, NavRow, T } from "@/components/design/primitives";
+import { DMail, DStore } from "@/components/icons/design";
+import { BottomSheet } from "@/components/ui";
 import { INFO_EMAIL, WEBSITE } from "@/content/help";
 import { LICENCE_URL, PHOTO_CREDITS, UNSPLASH_URL } from "@/content/photoCredits";
 import { APP_VERSION } from "@/features/system/AppGate";
-import { colors, radii, spacing } from "@/theme/tokens";
-import { fonts } from "@/theme/typography";
-import { themed, useScheme } from "@/theme/theme";
 
 export default function About() {
-  useScheme();
   const build = Application.nativeBuildVersion;
+  const [credits, setCredits] = useState(false);
+  const authors = PHOTO_CREDITS.map((p) => p.author);
+  const names = `${authors.slice(0, -1).join(", ")} and ${authors[authors.length - 1]}`;
   return (
-    <Screen header={<ScreenHeader title="About Farmkeke" />}>
-      <ScrollView contentContainerStyle={styles.body}>
-        <View style={styles.hero}>
-          <Wordmark width={180} />
-          <Text variant="caption" align="center">
-            From the farm directly to your home
-          </Text>
-          <View style={styles.version}>
-            <Text variant="small" color={colors.forest}>
-              Version {APP_VERSION}
-              {build ? ` (build ${build})` : ""}
-            </Text>
-          </View>
-        </View>
-        <ListGroup>
-          <ListRow icon={External} title="Visit farmkeke.com" subtitle="Shop on the web" onPress={() => void Linking.openURL(WEBSITE)} />
-          <ListRow icon={Mail} title="Email us" subtitle={INFO_EMAIL} onPress={() => void Linking.openURL(`mailto:${INFO_EMAIL}`)} />
-        </ListGroup>
-        <View style={styles.credits}>
-          <View style={styles.creditsHead}>
-            <Camera size={18} color={colors.forest} />
-            <Text variant="heading">Photo credits</Text>
-          </View>
-          {PHOTO_CREDITS.map((c) => (
-            <Text key={c.url} variant="small" color={colors.inkSoft} accessibilityRole="link" onPress={() => void Linking.openURL(c.url)}>
-              <Text variant="small" color={colors.ink} style={styles.creditTitle}>
-                {c.title}
-              </Text>
-              {` by ${c.author}, via Wikimedia Commons, `}
-              <Text variant="small" color={colors.forest} style={styles.creditLink} onPress={() => void Linking.openURL(LICENCE_URL)}>
-                {c.licence}
-              </Text>
-            </Text>
-          ))}
-          <Text variant="small" color={colors.inkSoft}>
-            Produce photos from{" "}
-            <Text variant="small" color={colors.forest} style={styles.creditLink} onPress={() => void Linking.openURL(UNSPLASH_URL)}>
-              Unsplash
-            </Text>
-            .
-          </Text>
-        </View>
-        <Text variant="small" align="center">
-          Made in Owerri, Nigeria{"\n"}Farmkeke is a brand of Farmhaul Technologies Ltd (RC 9920885)
-        </Text>
-      </ScrollView>
-    </Screen>
+    <HeaderPage
+      art="053"
+      navTitle="About the app"
+      title="Farmkeke"
+      titleNode={<Brand width={210} style={{ marginTop: 22, marginLeft: 22 }} />}
+      onBack={() => (router.canGoBack() ? router.back() : router.replace("/account"))}
+    >
+      <T size={15} lh={22} color="secondary" style={{ marginTop: 19, marginHorizontal: 20 }}>
+        From the farm, directly to your home.
+      </T>
+      <Receipt
+        rows={[
+          { label: "App version", value: build ? `${APP_VERSION} (${build})` : APP_VERSION },
+          { label: "Made in", value: "Owerri, Nigeria" },
+        ]}
+        style={{ marginTop: 18, marginHorizontal: 20 }}
+      />
+      <View style={{ marginTop: 10, marginHorizontal: 20 }}>
+        <NavRow icon={DStore} iconColor="text" title={`Visit ${WEBSITE.replace("https://", "")}`} subtitle="Shop on the web" onPress={() => void Linking.openURL(WEBSITE)} />
+        <NavRow icon={DMail} iconColor="text" title="Email us" subtitle={INFO_EMAIL} onPress={() => void Linking.openURL(`mailto:${INFO_EMAIL}`)} />
+      </View>
+      <T size={20} weight={700} lh={26} ls={-3} style={{ marginTop: 26, marginHorizontal: 20 }}>
+        Photo credits
+      </T>
+      <T size={14} lh={21} color="secondary" style={{ marginTop: 12, marginHorizontal: 21 }}>
+        {`Original app photography • ${names} via Wikimedia Commons (CC BY-SA 4.0). Produce photos from Unsplash.`}
+      </T>
+      <Link label="View licences and credits" onPress={() => setCredits(true)} style={{ alignSelf: "center", marginTop: 22 }} />
+      <T size={14} lh={21} color="secondary" style={{ marginTop: 16, marginHorizontal: 21 }}>
+        Farmkeke is a brand of Farmhaul Technologies Ltd (RC 9920885).
+      </T>
+
+      <BottomSheet visible={credits} onClose={() => setCredits(false)}>
+        <T size={20} weight={700} lh={26} ls={-3} accessibilityRole="header">
+          Licences and credits
+        </T>
+        {PHOTO_CREDITS.map((p) => (
+          <T key={p.url} size={14} lh={20} color="secondary" accessibilityRole="link" onPress={() => void Linking.openURL(p.url)}>
+            <T size={14} weight={600} lh={20}>
+              {p.title}
+            </T>
+            {` by ${p.author}, via Wikimedia Commons, `}
+            <T size={14} weight={600} lh={20} color="accent" onPress={() => void Linking.openURL(LICENCE_URL)}>
+              {p.licence}
+            </T>
+          </T>
+        ))}
+        <T size={14} lh={20} color="secondary">
+          Produce photos from{" "}
+          <T size={14} weight={600} lh={20} color="accent" onPress={() => void Linking.openURL(UNSPLASH_URL)}>
+            Unsplash
+          </T>
+          .
+        </T>
+      </BottomSheet>
+    </HeaderPage>
   );
 }
-
-const styles = themed(() => (StyleSheet.create({
-  body: { gap: spacing.xl, paddingTop: spacing.xl },
-  hero: { alignItems: "center", gap: spacing.sm },
-  credits: { backgroundColor: colors.surfaceSoft, borderRadius: radii.lg, padding: spacing.lg, gap: spacing.sm, marginHorizontal: spacing.screen },
-  creditsHead: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginBottom: 2 },
-  creditTitle: { fontFamily: fonts.medium },
-  creditLink: { fontFamily: fonts.semibold, textDecorationLine: "underline" },
-  version: {
-    marginTop: spacing.xs,
-    backgroundColor: colors.tint,
-    borderRadius: radii.pill,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xxs,
-  },
-})));

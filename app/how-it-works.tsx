@@ -1,65 +1,34 @@
-// M-92 How Farmkeke works.
+// M-92 How Farmkeke works (052): the illustrated header, the five steps from
+// choosing produce to checking the order, and how the farmer gets paid.
 import { router } from "expo-router";
-import { Bike, Cart, CheckCircle, Lock, Sprout, type IconComponent } from "@/components/icons";
-import { ScrollView, StyleSheet, View } from "react-native";
-import { Button, Screen, ScreenHeader, Text } from "@/components/ui";
-import { HOW_IT_WORKS } from "@/content/help";
-import { colors, spacing } from "@/theme/tokens";
-import { themed, useScheme } from "@/theme/theme";
+import { Stages, type Stage } from "@/components/design/order";
+import { HeaderPage } from "@/components/design/Page";
+import { Action, Guidance, T } from "@/components/design/primitives";
+import { DArrow, DLock } from "@/components/icons/design";
 
-const ICONS: IconComponent[] = [Cart, Lock, Sprout, Bike, CheckCircle];
+const STEPS: Stage[] = [
+  { title: "Choose produce", note: "One cart can include several farms.", state: "done" },
+  { title: "Farmers accept", note: "Within 24 hours. No charge before acceptance.", state: "done" },
+  { title: "Pay your bill", note: "Paystack • Pay within 12 hours of billing.", state: "done" },
+  { title: "Delivery or collection", note: "Meet your rider or bring your pickup code.", state: "done" },
+  { title: "Check your order", note: "Confirm receipt or report issues within a day.", state: "done" },
+];
 
 export default function HowItWorks() {
-  useScheme();
   return (
-    <Screen
-      header={<ScreenHeader title="How Farmkeke works" />}
-      footer={<Button label="Start shopping" fullWidth onPress={() => router.navigate("/home")} />}
+    <HeaderPage
+      art="052"
+      title={"How it\nworks"}
+      onBack={() => (router.canGoBack() ? router.back() : router.replace("/account"))}
+      footer={<Action label="Start shopping" icon={DArrow} onPress={() => router.navigate("/home")} />}
     >
-      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-        <Text variant="displaySmall" accessibilityRole="header">
-          Fresh from the farm, safely paid
-        </Text>
-        <Text variant="caption">Here's what happens from the moment you order.</Text>
-        <View style={styles.steps}>
-          {HOW_IT_WORKS.map((step, i) => {
-            const Icon = ICONS[i];
-            const last = i === HOW_IT_WORKS.length - 1;
-            return (
-              <View key={step.title} style={styles.step} accessible accessibilityLabel={`Step ${i + 1}. ${step.title}. ${step.body}`}>
-                <View style={styles.rail}>
-                  <View style={styles.icon}>
-                    <Icon size={18} color={colors.forest} />
-                  </View>
-                  {!last && <View style={styles.line} />}
-                </View>
-                <View style={styles.copy}>
-                  <Text variant="small">Step {i + 1}</Text>
-                  <Text variant="bodyMedium">{step.title}</Text>
-                  <Text variant="caption">{step.body}</Text>
-                </View>
-              </View>
-            );
-          })}
-        </View>
-      </ScrollView>
-    </Screen>
+      <T size={15} lh={22} color="secondary" style={{ marginTop: 19, marginHorizontal: 20 }}>
+        From the farm, directly to your home.
+      </T>
+      <Stages stages={STEPS} style={{ marginTop: 18, marginHorizontal: 23 }} />
+      <Guidance icon={DLock} style={{ marginTop: 14, marginHorizontal: 20 }}>
+        Once you confirm that everything is in order, we release the farmer's share.
+      </Guidance>
+    </HeaderPage>
   );
 }
-
-const styles = themed(() => (StyleSheet.create({
-  body: { gap: spacing.sm, paddingBottom: spacing.xxl },
-  steps: { marginTop: spacing.xl },
-  step: { flexDirection: "row", gap: spacing.md },
-  rail: { alignItems: "center", width: 36 },
-  icon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: colors.tint,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  line: { flex: 1, width: 2, backgroundColor: colors.tint, marginVertical: 4 },
-  copy: { flex: 1, gap: 2, paddingBottom: spacing.xl },
-})));

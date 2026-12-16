@@ -1,151 +1,108 @@
-// M-90 Help and FAQ.
-import { Basket, BoxRemove, Call, ChevronDown, ChevronUp, Help as HelpIcon, Lock, Mail, Search, Truck } from "@/components/icons";
+// M-90 Help and FAQ (049): the illustrated header, a search pill, topic
+// chips, then the questions. The open question shows as a heading with its
+// answer in a soft note; the rest are rows with a plus. Contact support at
+// the end.
+import { router } from "expo-router";
 import { useMemo, useState } from "react";
-import { Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
-import { Button, EmptyState, Screen, ScreenHeader, Text } from "@/components/ui";
-import { FAQ, HELP_TOPICS, SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_TEL, type HelpTopic } from "@/content/help";
-import { fonts } from "@/theme/typography";
-import { borders, colors, radii, spacing } from "@/theme/tokens";
-import { themed, useScheme } from "@/theme/theme";
+import { Platform, Pressable, TextInput, View } from "react-native";
+import { HeaderPage } from "@/components/design/Page";
+import { ChoiceChip, Guidance, Link, T, ts } from "@/components/design/primitives";
+import { DClose, DFilter, DHelp, DInfo, DMinus, DPlus, DSearch } from "@/components/icons/design";
+import { FAQ, type HelpTopic } from "@/content/help";
+import { useTheme } from "@/theme/theme";
 
-const TOPIC_ICONS = { ordering: Basket, delivery: Truck, payment: Lock, problem: BoxRemove } as const;
+type Chip = { key: string; label: string; match: (q: (typeof FAQ)[number]) => boolean };
+const PROTECTION = /protect|hold|held|report/i;
+const CHIPS: Chip[] = [
+  { key: "ordering", label: "Ordering", match: (q) => q.topic === "ordering" },
+  { key: "delivery", label: "Delivery & pickup", match: (q) => q.topic === "delivery" },
+  { key: "payment", label: "Payment", match: (q) => q.topic === "payment" && !PROTECTION.test(q.question) },
+  { key: "protection", label: "Buyer protection", match: (q) => q.topic === "payment" && PROTECTION.test(q.question) },
+  { key: "problem", label: "Order problems", match: (q) => q.topic === ("problem" satisfies HelpTopic) },
+];
 
 export default function Help() {
-  useScheme();
+  const { c } = useTheme();
   const [search, setSearch] = useState("");
-  const [topic, setTopic] = useState<HelpTopic | null>(null);
+  const [chip, setChip] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(FAQ[0].question);
 
   const questions = useMemo(() => {
     const term = search.trim().toLowerCase();
-    return FAQ.filter(
-      (q) =>
-        (topic === null || q.topic === topic) &&
-        (term === "" || q.question.toLowerCase().includes(term) || q.answer.toLowerCase().includes(term)),
-    );
-  }, [search, topic]);
+    const filter = CHIPS.find((x) => x.key === chip);
+    return FAQ.filter((q) => (!filter || filter.match(q)) && (term === "" || q.question.toLowerCase().includes(term) || q.answer.toLowerCase().includes(term)));
+  }, [search, chip]);
 
   return (
-    <Screen header={<ScreenHeader title="Help and FAQ" />}>
-      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <View style={styles.search}>
-          <Search size={18} color={colors.inkMuted} />
-          <TextInput
-            value={search}
-            onChangeText={setSearch}
-            placeholder="Search help"
-            placeholderTextColor={colors.inkMuted}
-            selectionColor={colors.forest}
-            accessibilityLabel="Search help"
-            style={styles.searchInput}
-          />
-        </View>
+    <HeaderPage art="049" navTitle="Shopper support" title={"Help and\nFAQ"} onBack={() => (router.canGoBack() ? router.back() : router.replace("/account"))}>
+      <View style={{ marginTop: 20, marginHorizontal: 20, height: 54, borderRadius: 27, backgroundColor: c.soft, flexDirection: "row", alignItems: "center", paddingLeft: 17, paddingRight: 19 }}>
+        <DSearch size={20} color={c.secondary} />
+        <TextInput
+          value={search}
+          onChangeText={setSearch}
+          placeholder="Search help"
+          placeholderTextColor={c.secondary}
+          selectionColor={c.accent}
+          accessibilityLabel="Search help"
+          returnKeyType="search"
+          style={[ts(15, 500, 20), { flex: 1, minWidth: 0, marginLeft: 13, color: c.text, paddingVertical: 0 }, Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : null]}
+        />
+        {search ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={8} onPress={() => setSearch("")}>
+            <DClose size={20} color={c.secondary} />
+          </Pressable>
+        ) : (
+          <DFilter size={20} color={c.secondary} />
+        )}
+      </View>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7, marginTop: 14, marginHorizontal: 20 }}>
+        {CHIPS.map((x) => (
+          <ChoiceChip key={x.key} role="checkbox" label={x.label} on={chip === x.key} onPress={() => setChip(chip === x.key ? null : x.key)} />
+        ))}
+      </View>
 
-        <View style={styles.topics}>
-          {HELP_TOPICS.map(({ key, title }) => {
-            const Icon = TOPIC_ICONS[key];
-            const selected = topic === key;
-            return (
+      {questions.length === 0 ? (
+        <Guidance icon={DHelp} style={{ marginTop: 26, marginHorizontal: 20 }}>
+          No answers found. Try other words, or contact our team.
+        </Guidance>
+      ) : (
+        <View style={{ marginTop: 20, marginHorizontal: 20 }}>
+          {questions.map((q) => {
+            const expanded = open === q.question;
+            return expanded ? (
+              <View key={q.question} style={{ marginTop: 7, marginBottom: 16 }}>
+                <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setOpen(null)} style={{ flexDirection: "row", alignItems: "center" }}>
+                  <T size={20} weight={700} lh={26} ls={-3} style={{ flex: 1 }}>
+                    {q.question}
+                  </T>
+                  <View style={{ marginRight: 10 }}>
+                    <DMinus size={20} color={c.text} />
+                  </View>
+                </Pressable>
+                <Guidance icon={DInfo} style={{ marginTop: 16 }}>
+                  {q.answer}
+                </Guidance>
+              </View>
+            ) : (
               <Pressable
-                key={key}
+                key={q.question}
                 accessibilityRole="button"
-                accessibilityState={{ selected }}
-                onPress={() => setTopic(selected ? null : key)}
-                style={[styles.topic, selected && styles.topicOn]}
+                accessibilityState={{ expanded }}
+                onPress={() => setOpen(q.question)}
+                style={({ pressed }) => ({ minHeight: 64, flexDirection: "row", alignItems: "center", marginLeft: 6, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: c.rule, opacity: pressed ? 0.7 : 1 })}
               >
-                <View style={styles.topicIcon}>
-                  <Icon size={18} color={colors.forest} />
+                <T size={16} weight={600} lh={21} style={{ flex: 1 }}>
+                  {q.question}
+                </T>
+                <View style={{ marginLeft: 12, marginRight: 10 }}>
+                  <DPlus size={20} color={c.text} />
                 </View>
-                <Text variant="label">{title}</Text>
               </Pressable>
             );
           })}
         </View>
-
-        <Text variant="overline">{topic ? HELP_TOPICS.find((t) => t.key === topic)?.title : "Popular questions"}</Text>
-        {questions.length === 0 ? (
-          <EmptyState icon={HelpIcon} title="No answers found" message="Try other words, or email our team." />
-        ) : (
-          <View style={styles.faq}>
-            {questions.map((q, i) => {
-              const expanded = open === q.question;
-              return (
-                <View key={q.question} style={i > 0 && styles.divider}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ expanded }}
-                    onPress={() => setOpen(expanded ? null : q.question)}
-                    style={styles.question}
-                  >
-                    <Text variant="label" style={styles.flex}>
-                      {q.question}
-                    </Text>
-                    {expanded ? <ChevronUp size={18} color={colors.inkMuted} /> : <ChevronDown size={18} color={colors.inkMuted} />}
-                  </Pressable>
-                  {expanded && (
-                    <Text variant="caption" style={styles.answer}>
-                      {q.answer}
-                    </Text>
-                  )}
-                </View>
-              );
-            })}
-          </View>
-        )}
-
-        <View style={styles.contact}>
-          <Text variant="heading">Still need help?</Text>
-          <Text variant="caption">Our team usually replies within a few hours, Monday to Saturday, 8am to 8pm.</Text>
-          <Button
-            label={`Email ${SUPPORT_EMAIL}`}
-            icon={Mail}
-            variant="secondary"
-            onPress={() => void Linking.openURL(`mailto:${SUPPORT_EMAIL}`)}
-          />
-          <Button label={`Call ${SUPPORT_PHONE}`} icon={Call} variant="secondary" onPress={() => void Linking.openURL(`tel:${SUPPORT_PHONE_TEL}`)} />
-        </View>
-      </ScrollView>
-    </Screen>
+      )}
+      <Link label="Contact support" onPress={() => router.push("/support")} style={{ alignSelf: "center", marginTop: 20 }} />
+    </HeaderPage>
   );
 }
-
-const styles = themed(() => (StyleSheet.create({
-  body: { gap: spacing.lg, paddingBottom: spacing.xxxl },
-  search: {
-    height: 50,
-    borderRadius: radii.pill,
-    borderWidth: borders.hairline,
-    borderColor: colors.lineStrong,
-    paddingHorizontal: spacing.lg,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-  },
-  searchInput: { flex: 1, fontFamily: fonts.regular, fontSize: 15, color: colors.ink },
-  topics: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  topic: {
-    width: "48.5%",
-    minHeight: 84,
-    borderRadius: radii.lg,
-    borderWidth: borders.hairline,
-    borderColor: colors.line,
-    padding: spacing.md,
-    gap: spacing.sm,
-    justifyContent: "space-between",
-  },
-  topicOn: { borderColor: colors.lime, backgroundColor: colors.tint },
-  topicIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: radii.sm,
-    backgroundColor: colors.tint,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  faq: { borderRadius: radii.lg, borderWidth: borders.hairline, borderColor: colors.lime },
-  divider: { borderTopWidth: borders.hairline, borderTopColor: colors.line },
-  question: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, minHeight: 52 },
-  answer: { paddingHorizontal: spacing.md, paddingBottom: spacing.md },
-  flex: { flex: 1 },
-  contact: { gap: spacing.sm, alignItems: "flex-start", marginTop: spacing.md },
-})));
