@@ -1,18 +1,21 @@
-// F-70 Business profile: what buyers see on the farm page.
+// F-70 Business profile (085): what buyers see on the farm page.
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { useMutation } from "convex/react";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
-import { Avatar, Button, Notice, Screen, ScreenHeader, Skeleton, Text, TextField } from "@/components/ui";
-import { AddPhotoButtons, CameraPrimer, PendingTile } from "@/features/farmer/PhotoTiles";
+import { View } from "react-native";
+import { Page } from "@/components/design/Page";
+import { Action, Field, Guidance, NoteField, PageHead, Spinner, T } from "@/components/design/primitives";
+import { DArrow, DPin, DStore } from "@/components/icons/design";
+import { CameraPrimer, PendingTile } from "@/features/farmer/PhotoTiles";
 import { useFarm } from "@/features/farmer/useFarm";
 import { usePhotoUploads } from "@/features/farmer/usePhotoUploads";
 import { errorMessage } from "@/lib/errors";
 import { pickPhotos, shouldExplainCamera } from "@/lib/upload";
-import { radii, spacing } from "@/theme/tokens";
+
+const HOMESTEAD = require("../../assets/redesign/photos/Homestead.webp");
 
 export default function BusinessProfile() {
   const farm = useFarm();
@@ -70,50 +73,59 @@ export default function BusinessProfile() {
   const uploading = uploads.pending.length > 0;
   const shownPhoto = photo?.uri || farm?.photoUrl;
 
+  const back = () => (router.canGoBack() ? router.back() : router.replace("/farm"));
   return (
-    <Screen
-      header={<ScreenHeader title="Business profile" />}
-      footer={<Button label="Save profile" fullWidth loading={busy} disabled={farm === undefined || uploading} onPress={() => void save()} />}
+    <Page
+      brand
+      onBack={back}
+      footer={
+        <>
+          {banner !== null || uploads.error ? (
+            <T size={14} lh={19} color="danger">
+              {banner ?? uploads.error}
+            </T>
+          ) : null}
+          <Action label="Save profile" icon={DArrow} loading={busy} disabled={farm === undefined || uploading} onPress={() => void save()} />
+        </>
+      }
     >
+      <PageHead title="Business profile" />
       {farm === undefined ? (
-        <Skeleton height={300} radius={radii.lg} />
+        <Spinner style={{ marginTop: 40 }} />
       ) : (
-        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          {banner !== null && <Notice tone="error">{banner}</Notice>}
-          {banner === null && uploads.error ? <Notice tone="error">{uploads.error}</Notice> : null}
-          <View style={styles.photoRow}>
-            {uploads.pending[0] ? (
-              <PendingTile item={uploads.pending[0]} onRetry={() => uploads.retry(uploads.pending[0])} onDiscard={() => uploads.discard(uploads.pending[0].key)} />
-            ) : shownPhoto ? (
-              <Image source={{ uri: shownPhoto }} style={styles.photo} contentFit="cover" accessibilityLabel="Farm photo" />
-            ) : (
-              <Avatar name={name || farm.name} size={96} />
-            )}
-            <View style={styles.flex}>
-              <Text variant="label">Farm photo</Text>
-              <Text variant="small">A clear photo of your farm or your stall. Buyers see it on your farm page.</Text>
-              <AddPhotoButtons
-                compact
-                onCamera={() => void shouldExplainCamera().then((explain) => (explain ? setPrimer(true) : void pick("camera")))}
-                onLibrary={() => void pick("library")}
-              />
-            </View>
+        <View style={{ marginTop: 26, marginHorizontal: 20, gap: 14 }}>
+          {uploads.pending[0] ? (
+            <PendingTile item={uploads.pending[0]} onRetry={() => uploads.retry(uploads.pending[0])} onDiscard={() => uploads.discard(uploads.pending[0].key)} />
+          ) : shownPhoto ? (
+            <Image source={{ uri: shownPhoto }} style={{ height: 149, borderRadius: 22 }} contentFit="cover" accessibilityLabel="Farm photo" />
+          ) : (
+            <Image source={HOMESTEAD} style={{ height: 149, borderRadius: 22, opacity: 0.35 }} contentFit="cover" accessibilityLabel="No farm photo yet" />
+          )}
+          <View style={{ flexDirection: "row", gap: 10 }}>
+            <Action
+              label="Take a photo"
+              height={48}
+              onPress={() => void shouldExplainCamera().then((explain) => (explain ? setPrimer(true) : void pick("camera")))}
+              style={{ flex: 181, alignSelf: "auto", paddingHorizontal: 8 }}
+            />
+            <Action label="Choose from gallery" variant="soft" height={48} onPress={() => void pick("library")} style={{ flex: 199, alignSelf: "auto", paddingHorizontal: 8 }} />
           </View>
-          <TextField label="Farm name" value={name} onChangeText={setName} error={errors.name} />
-          <TextField
-            label="About your farm"
-            value={description}
-            onChangeText={setDescription}
-            multiline
-            placeholder="e.g. A family farm on 6 hectares outside New Owerri, growing tomatoes and leafy greens without chemical sprays."
-            helper={`${description.length}/600`}
-            maxLength={600}
-          />
-          <TextField label="Farm address" value={address} onChangeText={setAddress} multiline error={errors.address} />
-          <Text variant="small">
-            Location: {farm.lga}, {farm.state}. To change the state or LGA, contact support.
-          </Text>
-        </ScrollView>
+          <Field label="Farm name" icon={DStore} value={name} onChangeText={setName} error={errors.name} />
+          <View>
+            <NoteField
+              label="About your farm"
+              value={description}
+              onChangeText={setDescription}
+              placeholder="Tell buyers what you grow and how."
+              maxLength={600}
+            />
+            <T size={13} lh={17} color="secondary" style={{ marginTop: 8, marginLeft: 9 }}>
+              {`${description.length} / 600`}
+            </T>
+          </View>
+          <Field label="Farm address" icon={DPin} value={address} onChangeText={setAddress} error={errors.address} />
+          <Guidance icon={DPin}>{`${farm.lga}, ${farm.state} • Contact support to change your state or LGA.`}</Guidance>
+        </View>
       )}
       <CameraPrimer
         visible={primer}
@@ -127,13 +139,6 @@ export default function BusinessProfile() {
           void pick("library");
         }}
       />
-    </Screen>
+    </Page>
   );
 }
-
-const styles = StyleSheet.create({
-  body: { gap: spacing.lg, paddingBottom: spacing.xxl },
-  photoRow: { flexDirection: "row", gap: spacing.md, alignItems: "flex-start" },
-  photo: { width: 96, height: 96, borderRadius: radii.md },
-  flex: { flex: 1, gap: spacing.xs },
-});

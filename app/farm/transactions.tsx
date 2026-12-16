@@ -1,46 +1,45 @@
 // F-61 Activity: every money movement on the farm's orders, newest first.
+// With none yet, the 094 state.
 import { api } from "@convex/_generated/api";
 import { usePaginatedQuery } from "convex/react";
-import { FlatList, StyleSheet, View } from "react-native";
+import { router } from "expo-router";
+import { FlatList } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Receipt } from "@/components/icons";
-import { ScreenHeader, Skeleton } from "@/components/ui";
-import { EmptyCard } from "@/features/farm/ui";
+import { PageHead, Spinner, TopBar } from "@/components/design/primitives";
+import { StateScreen } from "@/components/design/StateScreen";
+import { DOrders } from "@/components/icons/design";
 import { TxRow } from "@/features/farm/money";
-import { colors, radii, spacing } from "@/theme/tokens";
-import { themed, useScheme } from "@/theme/theme";
+import { useTheme } from "@/theme/theme";
 
 export default function Transactions() {
-  useScheme();
+  const { c } = useTheme();
   const { results, status, loadMore } = usePaginatedQuery(api.earnings.transactions, {}, { initialNumItems: 40 });
+  const back = () => (router.canGoBack() ? router.back() : router.replace("/farm"));
+  if (status !== "LoadingFirstPage" && results.length === 0) {
+    return (
+      <StateScreen
+        art="094"
+        icon={DOrders}
+        eyebrow="Account activity"
+        title="No transactions yet"
+        message="Your payments, platform fees and refunds will appear here when money moves."
+        onBack={back}
+        action={{ label: "Back to farm", onPress: () => router.navigate("/farm") }}
+      />
+    );
+  }
   return (
-    <SafeAreaView style={styles.screen}>
-      <ScreenHeader title="Activity" />
-      {status === "LoadingFirstPage" ? (
-        <View style={styles.pad}>
-          <Skeleton height={320} radius={radii.lg + 4} />
-        </View>
-      ) : results.length === 0 ? (
-        <View style={styles.pad}>
-          <EmptyCard icon={Receipt} title="No money moved yet" note="Payments, Farmkeke's fee and any refunds you owe show here." />
-        </View>
-      ) : (
-        <FlatList
-          data={results}
-          keyExtractor={(t) => t._id}
-          style={styles.list}
-          contentContainerStyle={styles.card}
-          onEndReached={() => status === "CanLoadMore" && loadMore(40)}
-          renderItem={({ item, index }) => <TxRow t={item} last={index === results.length - 1} />}
-        />
-      )}
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.canvas }}>
+      <TopBar brand onBack={back} />
+      <FlatList
+        data={status === "LoadingFirstPage" ? [] : results}
+        keyExtractor={(t) => t._id}
+        ListHeaderComponent={<PageHead title="Activity" detail="Every payment, fee and refund on your orders." style={{ marginHorizontal: 0, marginBottom: 14 }} />}
+        ListEmptyComponent={<Spinner style={{ marginTop: 40 }} />}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
+        onEndReached={() => status === "CanLoadMore" && loadMore(40)}
+        renderItem={({ item, index }) => <TxRow t={item} last={index === results.length - 1} />}
+      />
     </SafeAreaView>
   );
 }
-
-const styles = themed(() => (StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.canvas },
-  pad: { paddingHorizontal: spacing.screen },
-  list: { marginHorizontal: spacing.screen, marginBottom: spacing.lg },
-  card: { backgroundColor: colors.white, borderRadius: radii.lg + 4, overflow: "hidden" },
-})));

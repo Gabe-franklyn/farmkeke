@@ -294,4 +294,42 @@ const styles = StyleSheet.create({
   round: { width: 45, height: 45, borderRadius: 23, alignItems: "center", justifyContent: "center" },
   roundDot: { position: "absolute", top: 9, right: 10, width: 9, height: 9, borderRadius: 5, borderWidth: 2 },
   fact: { flex: 1, gap: 2, minWidth: "40%" },
+  days: { flexDirection: "row", justifyContent: "space-between", gap: 6 },
+  day: { flex: 1, height: 40, borderRadius: 12, borderWidth: 1, alignItems: "center", justifyContent: "center" },
 });
+
+/** Seven day chips, Monday first (087, 088): action fill when chosen. */
+export const WEEK = [
+  { value: 1, label: "Mon" },
+  { value: 2, label: "Tue" },
+  { value: 3, label: "Wed" },
+  { value: 4, label: "Thu" },
+  { value: 5, label: "Fri" },
+  { value: 6, label: "Sat" },
+  { value: 0, label: "Sun" },
+] as const;
+
+export function DayChips({ value, onChange, multiple = true }: { value: number[]; onChange: (days: number[]) => void; multiple?: boolean }) {
+  const { c } = useTheme();
+  return (
+    <View style={styles.days} accessibilityRole={multiple ? undefined : "radiogroup"}>
+      {WEEK.map((d) => {
+        const on = value.includes(d.value);
+        return (
+          <Pressable
+            key={d.value}
+            accessibilityRole={multiple ? "checkbox" : "radio"}
+            accessibilityState={{ checked: on }}
+            accessibilityLabel={d.label}
+            onPress={() => onChange(multiple ? (on ? value.filter((x) => x !== d.value) : [...value, d.value]) : [d.value])}
+            style={({ pressed }) => [styles.day, { backgroundColor: on ? c.action : c.canvas, borderColor: on ? c.action : c.rule, opacity: pressed ? 0.8 : 1 }]}
+          >
+            <T size={13} weight={600} lh={17} color={on ? c.onAction : "text"}>
+              {d.label}
+            </T>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}

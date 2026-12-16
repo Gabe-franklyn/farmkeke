@@ -1,29 +1,29 @@
 // F-62 Payout account: where the farm's money goes. The account is checked
 // with the bank before it's saved (live payments), saving asks for the
 // farmer's PIN (or password), and the farmer gets a text whenever it changes.
+// Look: 093.
 import { api } from "@convex/_generated/api";
 import { BANKS } from "@convex/lib/banks";
 import { useAction, useQuery } from "convex/react";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, ScrollView, StyleSheet, View } from "react-native";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { Bank, CheckCircle, Lock } from "@/components/icons";
+import { View } from "react-native";
+import { OrderTicket } from "@/components/design/order";
+import { Page } from "@/components/design/Page";
+import { Action, Field, Guidance, PageHead, Spinner, T } from "@/components/design/primitives";
+import { DAccount, DCard, DCheck, DLock } from "@/components/icons/design";
 import { PinPad } from "@/components/premium";
-import { BottomSheet, Button, ScreenHeader, SelectField, Skeleton, Text, TextField } from "@/components/ui";
-import { Card } from "@/features/farm/ui";
+import { BottomSheet, SelectField } from "@/components/ui";
 import { errorCode, errorData, errorMessage } from "@/lib/errors";
 import { showToast } from "@/store/toast";
-import { colors, radii, spacing } from "@/theme/tokens";
-import { themed, useScheme } from "@/theme/theme";
+import { useTheme } from "@/theme/theme";
 
 const BANK_OPTIONS = BANKS.map((b) => ({ value: b.code, label: b.name }));
 
 type Check = { state: "idle" } | { state: "checking" } | { state: "found"; name: string } | { state: "manual" } | { state: "error"; message: string };
 
 export default function PayoutAccount() {
-  useScheme();
-  const insets = useSafeAreaInsets();
+  const { c } = useTheme();
   const farm = useQuery(api.farms.mine);
   const resolve = useAction(api.payments.bank.resolveAccount);
   const save = useAction(api.payments.bank.savePayoutAccount);
@@ -97,113 +97,68 @@ export default function PayoutAccount() {
   };
 
   return (
-    <SafeAreaView style={styles.screen} edges={["top"]}>
-      <ScreenHeader title="Payout account" />
-      {/* "padding" on Android too: edge to edge (SDK 57) the window no longer shrinks for the keyboard */}
-      <KeyboardAvoidingView behavior="padding" style={styles.flex}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          {farm === undefined ? (
-            <Skeleton height={86} radius={radii.lg + 4} />
-          ) : farm ? (
-            <View style={styles.current}>
-              <View style={styles.bankIcon}>
-                <Bank size={22} color={colors.lime} />
-              </View>
-              <View style={styles.flex}>
-                <Text variant="small" color="rgba(255,255,255,0.65)">
-                  Paying into
-                </Text>
-                <Text variant="heading" color={colors.white}>
-                  {farm.bankName} ••{farm.accountLast4}
-                </Text>
-                <Text variant="small" color="rgba(255,255,255,0.8)">
-                  {farm.accountName}
-                </Text>
-              </View>
-            </View>
-          ) : null}
-
-          <Text variant="overline">New account</Text>
-          <Card>
-            <SelectField label="Bank" placeholder="Choose your bank" options={BANK_OPTIONS} value={bankCode} onChange={setBankCode} searchable />
-            <TextField label="Account number" value={number} onChangeText={(t) => setNumber(t.replace(/\D/g, "").slice(0, 10))} keyboardType="number-pad" placeholder="10 digits" />
-            {check.state === "checking" ? (
-              <View style={styles.status}>
-                <ActivityIndicator size="small" color={colors.forest} />
-                <Text variant="caption">Checking with the bank…</Text>
-              </View>
-            ) : check.state === "found" ? (
-              <View style={[styles.status, styles.found]}>
-                <CheckCircle size={18} color={colors.forest} variant="solid" />
-                <Text variant="label" color={colors.forest} style={styles.flex}>
-                  {check.name}
-                </Text>
-              </View>
-            ) : check.state === "error" ? (
-              <Text variant="small" color={colors.error}>
-                {check.message}
-              </Text>
-            ) : check.state === "manual" ? (
-              <TextField label="Account name" value={name} onChangeText={setName} autoCapitalize="words" placeholder="As it appears at the bank" />
-            ) : null}
-          </Card>
-
-          <View style={styles.note}>
-            <Lock size={16} color={colors.inkMuted} />
-            <Text variant="small" style={styles.flex}>
-              We'll text you whenever this changes. Only Farmkeke's finance team sees it.
-            </Text>
-          </View>
+    <Page
+      brand
+      onBack={() => (router.canGoBack() ? router.back() : router.replace("/farm"))}
+      footer={
+        <>
           {error ? (
-            <Text variant="small" color={colors.error}>
+            <T size={14} lh={19} color="danger">
               {error}
-            </Text>
+            </T>
           ) : null}
-        </ScrollView>
-        <View style={[styles.dock, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
-          <Button label="Save account" variant="dark" size="large" pill fullWidth disabled={!ready} onPress={askToConfirm} />
-        </View>
-      </KeyboardAvoidingView>
+          <Action label="Save account" disabled={!ready} onPress={askToConfirm} />
+        </>
+      }
+    >
+      <PageHead title="Payout account" />
+      <View style={{ marginTop: 26, marginHorizontal: 20, gap: 14 }}>
+        {farm === undefined ? (
+          <Spinner />
+        ) : farm ? (
+          <OrderTicket art="093" eyebrow="CURRENT ACCOUNT" title={farm.bankName} detail={`•••• ${farm.accountLast4} · ${farm.accountName}`} />
+        ) : null}
+        <SelectField label="Bank" icon={DCard} placeholder="Choose your bank" options={BANK_OPTIONS} value={bankCode} onChange={setBankCode} searchable />
+        <Field
+          label="Account number"
+          icon={DCard}
+          value={number}
+          onChangeText={(t) => setNumber(t.replace(/\D/g, "").slice(0, 10))}
+          keyboardType="number-pad"
+          placeholder="10 digits"
+          error={check.state === "error" ? check.message : undefined}
+          helper={check.state === "found" ? check.name : check.state === "checking" ? "Checking with the bank…" : undefined}
+          trailing={check.state === "checking" ? <Spinner /> : check.state === "found" ? <DCheck size={20} color={c.accent} /> : undefined}
+        />
+        {check.state === "manual" ? <Field label="Account name" icon={DAccount} value={name} onChangeText={setName} autoCapitalize="words" placeholder="As it appears at the bank" /> : null}
+        <Guidance icon={DLock}>Only the finance team can see these details. We text you when the account changes.</Guidance>
+      </View>
 
       <BottomSheet visible={confirming} onClose={() => setConfirming(false)} dismissible={!busy}>
-        <View style={styles.sheetHead}>
-          <View style={styles.lockIcon}>
-            <Lock size={20} color={colors.forest} />
+        <View style={{ alignItems: "center", gap: 6, paddingTop: 4 }}>
+          <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.selection, alignItems: "center", justifyContent: "center", marginBottom: 4 }}>
+            <DLock size={20} color={c.accent} />
           </View>
-          <Text variant="heading" accessibilityRole="header">
+          <T size={20} weight={700} lh={26} ls={-3} accessibilityRole="header">
             Confirm it's you
-          </Text>
-          <Text variant="caption" align="center">
+          </T>
+          <T size={14} lh={19} color="secondary" align="center">
             {usesPin ? "Enter your 4-digit PIN to change where your money goes." : "Enter your password to change where your money goes."}
-          </Text>
+          </T>
         </View>
         {usesPin ? (
           // Farmkeke's own keypad: the phone's keyboard doesn't open for a hidden input inside a sheet on Android
-          <PinPad tone="light" length={4} value={secret} onChange={(v) => { setSecret(v); setConfirmError(null); }} onFilled={(v) => void submit(v)} error={confirmError !== null} disabled={busy} label="PIN" />
+          <PinPad tone="design" length={4} value={secret} onChange={(v) => { setSecret(v); setConfirmError(null); }} onFilled={(v) => void submit(v)} error={confirmError !== null} disabled={busy} label="PIN" />
         ) : (
-          <TextField label="Password" value={secret} onChangeText={(v) => { setSecret(v); setConfirmError(null); }} secureTextEntry autoComplete="current-password" autoFocus error={confirmError ?? undefined} />
+          <Field label="Password" icon={DLock} password value={secret} onChangeText={(v) => { setSecret(v); setConfirmError(null); }} autoComplete="current-password" autoFocus error={confirmError ?? undefined} />
         )}
         {usesPin && confirmError ? (
-          <Text variant="small" color={colors.error} align="center" accessibilityLiveRegion="polite">
+          <T size={14} lh={19} color="danger" align="center" accessibilityLiveRegion="polite">
             {confirmError}
-          </Text>
+          </T>
         ) : null}
-        <Button label="Confirm and save" variant="dark" size="large" pill fullWidth loading={busy} disabled={usesPin ? secret.length !== 4 : secret.length === 0} onPress={() => void submit()} />
+        <Action label="Confirm and save" loading={busy} disabled={usesPin ? secret.length !== 4 : secret.length === 0} onPress={() => void submit()} />
       </BottomSheet>
-    </SafeAreaView>
+    </Page>
   );
 }
-
-const styles = themed(() => (StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.canvas },
-  flex: { flex: 1 },
-  content: { paddingHorizontal: spacing.screen, paddingBottom: spacing.xl, gap: spacing.md },
-  current: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.forest, borderRadius: radii.lg + 8, padding: spacing.lg },
-  bankIcon: { width: 46, height: 46, borderRadius: 23, backgroundColor: "rgba(169,214,84,0.16)", alignItems: "center", justifyContent: "center" },
-  status: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 40 },
-  found: { backgroundColor: colors.tint, borderRadius: radii.md, paddingHorizontal: spacing.md },
-  note: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm, paddingHorizontal: spacing.xs },
-  sheetHead: { alignItems: "center", gap: spacing.xs, paddingTop: spacing.xs },
-  lockIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.tint, alignItems: "center", justifyContent: "center", marginBottom: spacing.xs },
-  dock: { paddingHorizontal: spacing.screen, paddingTop: spacing.md, backgroundColor: colors.canvas },
-})));

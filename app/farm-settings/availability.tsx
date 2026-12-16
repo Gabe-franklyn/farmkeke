@@ -1,29 +1,20 @@
-// F-72 Availability: weekly open days and holiday mode (hides listings).
+// F-72 Availability (087): weekly open days and holiday mode (hides listings).
 import { api } from "@convex/_generated/api";
 import { useMutation } from "convex/react";
 import { router } from "expo-router";
-import { Break } from "@/components/icons";
+import { Image } from "expo-image";
 import { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Switch, View } from "react-native";
-import { Button, ChipGroup, Notice, Screen, ScreenHeader, Skeleton, Text } from "@/components/ui";
+import { View } from "react-native";
+import { Page } from "@/components/design/Page";
+import { Action, NavRow, PageHead, Spinner, Switch, T } from "@/components/design/primitives";
+import { DArrow, DClock } from "@/components/icons/design";
+import { DayChips } from "@/features/farm/ui";
 import { useFarm } from "@/features/farmer/useFarm";
 import { errorMessage } from "@/lib/errors";
-import { androidUi } from "@/theme/platform";
-import { borders, colors, radii, spacing } from "@/theme/tokens";
-import { themed, useScheme } from "@/theme/theme";
 
-const DAYS = [
-  { value: 1, label: "Mon" },
-  { value: 2, label: "Tue" },
-  { value: 3, label: "Wed" },
-  { value: 4, label: "Thu" },
-  { value: 5, label: "Fri" },
-  { value: 6, label: "Sat" },
-  { value: 0, label: "Sun" },
-];
+const HOMESTEAD = require("../../assets/redesign/photos/Homestead.webp");
 
 export default function Availability() {
-  useScheme();
   const farm = useFarm();
   const update = useMutation(api.farms.updateAvailability);
   const [days, setDays] = useState<number[]>([]);
@@ -57,61 +48,53 @@ export default function Availability() {
   };
 
   return (
-    <Screen
-      header={<ScreenHeader title="Availability" />}
-      footer={<Button label="Save availability" fullWidth loading={busy} disabled={farm === undefined} onPress={() => void save()} />}
+    <Page
+      brand
+      onBack={() => (router.canGoBack() ? router.back() : router.replace("/farm"))}
+      footer={
+        <>
+          {banner !== null ? (
+            <T size={14} lh={19} color="danger">
+              {banner}
+            </T>
+          ) : null}
+          <Action label="Save availability" icon={DArrow} loading={busy} disabled={farm === undefined} onPress={() => void save()} />
+        </>
+      }
     >
+      <PageHead title="Availability" />
       {farm === undefined ? (
-        <Skeleton height={240} radius={radii.lg} />
+        <Spinner style={{ marginTop: 40 }} />
       ) : (
-        <ScrollView contentContainerStyle={styles.body}>
-          {banner !== null && <Notice tone="error">{banner}</Notice>}
-          <ChipGroup
-            label="Days you take orders"
-            multiple
-            options={DAYS}
-            value={days}
-            onChange={(d) => {
-              setDays(d);
-              setError(null);
-            }}
-            error={error}
-          />
-          <View style={styles.holiday}>
-            <View style={styles.icon}>
-              <Break size={20} color={colors.forest} />
-            </View>
-            <View style={styles.flex}>
-              <Text variant="bodyMedium">Holiday mode</Text>
-              <Text variant="small">Hides all your listings from buyers. Orders already placed still need to be completed.</Text>
-            </View>
-            <Switch
-              value={holiday}
-              onValueChange={setHoliday}
-              // iPhone: a lime track and white knob; Android (Material): forest track, lime knob
-              trackColor={{ true: androidUi ? colors.forest : colors.lime, false: colors.line }}
-              thumbColor={androidUi ? (holiday ? colors.lime : "#F4F4F4") : colors.white}
-              ios_backgroundColor={colors.line}
-              accessibilityLabel="Holiday mode"
+        <View style={{ marginTop: 26, marginHorizontal: 20 }}>
+          <Image source={farm.photoUrl ? { uri: farm.photoUrl } : HOMESTEAD} style={{ height: 164, borderRadius: 22 }} contentFit="cover" accessible={false} />
+          <T size={20} weight={700} lh={26} ls={-3} style={{ marginTop: 28 }}>
+            Days you take orders
+          </T>
+          <View style={{ marginTop: 16 }}>
+            <DayChips
+              value={days}
+              onChange={(d) => {
+                setDays(d);
+                setError(null);
+              }}
             />
           </View>
-        </ScrollView>
+          {error ? (
+            <T size={13} lh={18} color="danger" style={{ marginTop: 8 }}>
+              {error}
+            </T>
+          ) : null}
+          <View style={{ marginTop: 10 }}>
+            <NavRow
+              icon={DClock}
+              title="Holiday mode"
+              subtitle="Hide listings from buyers. Complete any orders already placed."
+              right={<Switch value={holiday} label="Holiday mode" onChange={setHoliday} />}
+            />
+          </View>
+        </View>
       )}
-    </Screen>
+    </Page>
   );
 }
-
-const styles = themed(() => (StyleSheet.create({
-  body: { gap: spacing.xl, paddingBottom: spacing.xxl },
-  holiday: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radii.lg,
-    borderWidth: borders.hairline,
-    borderColor: colors.lime,
-  },
-  icon: { width: 40, height: 40, borderRadius: radii.md, backgroundColor: colors.tint, alignItems: "center", justifyContent: "center" },
-  flex: { flex: 1, gap: 2 },
-})));

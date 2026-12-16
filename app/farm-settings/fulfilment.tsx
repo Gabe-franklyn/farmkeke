@@ -1,17 +1,16 @@
-// F-71 Fulfilment settings: when and where Farmkeke riders collect.
+// F-71 Fulfilment settings (088): when and where Farmkeke riders collect.
 import { api } from "@convex/_generated/api";
 import { useMutation } from "convex/react";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { ScrollView, StyleSheet } from "react-native";
-import { Button, ChipGroup, Notice, Screen, ScreenHeader, Skeleton, TextField } from "@/components/ui";
+import { View } from "react-native";
+import { Page } from "@/components/design/Page";
+import { Action, ChoiceChip, Field, Guidance, PageHead, Spinner, T } from "@/components/design/primitives";
+import { DArrow, DPin, DTruck } from "@/components/icons/design";
 import { LEAD_TIMES } from "@/features/farmer/constants";
 import { HoursEditor, type Hours } from "@/features/farmer/HoursEditor";
 import { useFarm } from "@/features/farmer/useFarm";
 import { errorMessage } from "@/lib/errors";
-import { radii, spacing } from "@/theme/tokens";
-
-const LEAD_OPTIONS = LEAD_TIMES.map((l) => ({ value: l.value, label: l.label }));
 
 export default function FulfilmentSettings() {
   const farm = useFarm();
@@ -52,30 +51,41 @@ export default function FulfilmentSettings() {
   };
 
   return (
-    <Screen
-      header={<ScreenHeader title="Fulfilment settings" />}
-      footer={<Button label="Save settings" fullWidth loading={busy} disabled={farm === undefined} onPress={() => void save()} />}
+    <Page
+      brand
+      onBack={() => (router.canGoBack() ? router.back() : router.replace("/farm"))}
+      footer={
+        <>
+          {banner !== null ? (
+            <T size={14} lh={19} color="danger">
+              {banner}
+            </T>
+          ) : null}
+          <Action label="Save settings" icon={DArrow} loading={busy} disabled={farm === undefined} onPress={() => void save()} />
+        </>
+      }
     >
+      <PageHead title="Fulfilment settings" />
       {farm === undefined ? (
-        <Skeleton height={320} radius={radii.lg} />
+        <Spinner style={{ marginTop: 40 }} />
       ) : (
-        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          {banner !== null && <Notice tone="error">{banner}</Notice>}
-          <Notice>Farmkeke riders collect every order from you. New orders are scheduled around these hours.</Notice>
-          <TextField label="Collection address" value={address} onChangeText={setAddress} multiline error={errors.address} />
+        <View style={{ marginTop: 26, marginHorizontal: 20, gap: 14 }}>
+          <Guidance icon={DTruck}>Riders collect from your farm during these hours. New orders follow your updated schedule.</Guidance>
+          <Field label="Collection address" icon={DPin} value={address} onChangeText={setAddress} error={errors.address} />
           <HoursEditor value={hours} onChange={setHours} error={errors.hours} />
-          <ChipGroup
-            label="Preparation time"
-            helper="From when you accept an order to when it's ready for the rider."
-            options={LEAD_OPTIONS}
-            value={leadTime}
-            onChange={setLeadTime}
-            error={errors.leadTime}
-          />
-        </ScrollView>
+          <T size={20} weight={700} lh={26} ls={-3} style={{ marginTop: 8 }}>
+            Preparation time
+          </T>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }} accessibilityRole="radiogroup">
+            {LEAD_TIMES.map((l) => (
+              <ChoiceChip key={l.value} label={l.label} on={leadTime === l.value} onPress={() => setLeadTime(l.value)} />
+            ))}
+          </View>
+          <T size={13} lh={18} color={errors.leadTime ? "danger" : "secondary"}>
+            {errors.leadTime || "From when you accept an order to when it's ready for the rider."}
+          </T>
+        </View>
       )}
-    </Screen>
+    </Page>
   );
 }
-
-const styles = StyleSheet.create({ body: { gap: spacing.xl, paddingBottom: spacing.xxl } });

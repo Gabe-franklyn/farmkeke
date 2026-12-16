@@ -1,54 +1,54 @@
-// F-90 Help and guides (articles; video guides later).
-import { ChevronDown, ChevronUp } from "@/components/icons";
+// F-90 Help and guides (090): the illustrated header and the farmer guides;
+// the open one as a heading over its text, the rest as rows with a plus.
+import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { Screen, ScreenHeader, Text } from "@/components/ui";
+import { Pressable, View } from "react-native";
+import { HeaderPage } from "@/components/design/Page";
+import { Guidance, Link, T } from "@/components/design/primitives";
+import { DCamera, DMinus, DPlus } from "@/components/icons/design";
 import { FARMER_GUIDES } from "@/content/farmerHelp";
-import { borders, colors, radii, spacing } from "@/theme/tokens";
-import { themed, useScheme } from "@/theme/theme";
+import { useTheme } from "@/theme/theme";
 
 export default function FarmerHelp() {
-  useScheme();
+  const { c } = useTheme();
   const [open, setOpen] = useState<string | null>(FARMER_GUIDES[0].title);
   return (
-    <Screen header={<ScreenHeader title="Help and guides" />}>
-      <ScrollView contentContainerStyle={styles.body}>
-        <Text variant="caption">How to sell well on Farmkeke.</Text>
-        <View style={styles.list}>
-          {FARMER_GUIDES.map((g, i) => {
-            const expanded = open === g.title;
-            return (
-              <View key={g.title} style={i > 0 && styles.divider}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ expanded }}
-                  onPress={() => setOpen(expanded ? null : g.title)}
-                  style={styles.row}
-                >
-                  <Text variant="label" style={styles.flex}>
-                    {g.title}
-                  </Text>
-                  {expanded ? <ChevronUp size={18} color={colors.inkMuted} /> : <ChevronDown size={18} color={colors.inkMuted} />}
-                </Pressable>
-                {expanded && (
-                  <Text variant="caption" style={styles.answer}>
-                    {g.body}
-                  </Text>
-                )}
+    <HeaderPage art="090" navTitle="Grower resources" title={"Farmer\nguides"} onBack={() => (router.canGoBack() ? router.back() : router.replace("/farm"))}>
+      <View style={{ marginTop: 26, marginHorizontal: 20 }}>
+        {FARMER_GUIDES.map((g) =>
+          open === g.title ? (
+            <View key={g.title} style={{ marginBottom: 16 }}>
+              <Pressable accessibilityRole="button" accessibilityState={{ expanded: true }} onPress={() => setOpen(null)} style={{ flexDirection: "row", alignItems: "center" }}>
+                <T size={20} weight={700} lh={26} ls={-3} style={{ flex: 1 }}>
+                  {g.title}
+                </T>
+                <View style={{ marginRight: 10 }}>
+                  <DMinus size={20} color={c.text} />
+                </View>
+              </Pressable>
+              <Guidance icon={DCamera} style={{ marginTop: 16 }}>
+                {g.body}
+              </Guidance>
+            </View>
+          ) : (
+            <Pressable
+              key={g.title}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: false }}
+              onPress={() => setOpen(g.title)}
+              style={({ pressed }) => ({ minHeight: 64, flexDirection: "row", alignItems: "center", marginLeft: 6, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: c.rule, opacity: pressed ? 0.7 : 1 })}
+            >
+              <T size={16} weight={600} lh={21} style={{ flex: 1 }}>
+                {g.title}
+              </T>
+              <View style={{ marginLeft: 12, marginRight: 10 }}>
+                <DPlus size={20} color={c.text} />
               </View>
-            );
-          })}
-        </View>
-      </ScrollView>
-    </Screen>
+            </Pressable>
+          ),
+        )}
+      </View>
+      <Link label="Contact support" onPress={() => router.push("/farm-settings/support")} style={{ alignSelf: "center", marginTop: 20 }} />
+    </HeaderPage>
   );
 }
-
-const styles = themed(() => (StyleSheet.create({
-  body: { gap: spacing.md, paddingBottom: spacing.xxl },
-  list: { borderRadius: radii.lg, borderWidth: borders.hairline, borderColor: colors.lime },
-  divider: { borderTopWidth: borders.hairline, borderTopColor: colors.line },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, minHeight: 52 },
-  answer: { paddingHorizontal: spacing.md, paddingBottom: spacing.md },
-  flex: { flex: 1 },
-})));
