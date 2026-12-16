@@ -34,6 +34,7 @@ import type * as admin_payments from "../admin/payments.js";
 import type * as admin_payouts from "../admin/payouts.js";
 import type * as admin_platform from "../admin/platform.js";
 import type * as admin_reports from "../admin/reports.js";
+import type * as admin_reviewAccounts from "../admin/reviewAccounts.js";
 import type * as admin_riders from "../admin/riders.js";
 import type * as admin_search from "../admin/search.js";
 import type * as admin_setup from "../admin/setup.js";
@@ -162,6 +163,7 @@ declare const fullApi: ApiFromModules<{
   "admin/payouts": typeof admin_payouts;
   "admin/platform": typeof admin_platform;
   "admin/reports": typeof admin_reports;
+  "admin/reviewAccounts": typeof admin_reviewAccounts;
   "admin/riders": typeof admin_riders;
   "admin/search": typeof admin_search;
   "admin/setup": typeof admin_setup;
