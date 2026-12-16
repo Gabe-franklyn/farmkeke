@@ -1,6 +1,5 @@
-// M-30 / M-31 Cart, from the "My Cart" design: one white card per farm with
-// its items, steppers, Remove and the farm's subtotal; the items total and
-// Checkout pinned at the bottom. The cart is checked against the server
+// M-30 / M-31 Cart (designs 016 and 099): each farm with its items, steppers,
+// Remove and the farm's subtotal, then the checkout with the items total. The cart is checked against the server
 // (api.checkout.quote); anything that changed shows in M-32 before checkout.
 import { api } from "@convex/_generated/api";
 import { useQuery } from "convex/react";
@@ -9,22 +8,21 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ArrowRightCircle, Cart as CartIcon, Trash } from "@/components/icons";
-import { Avatar, Button, EmptyState, QuantityStepper, ScreenHeader, Text } from "@/components/ui";
+import { Action, IconWell, Link, RoundButton, Rule, T, TabHeader } from "@/components/design/primitives";
+import { IllustratedState } from "@/components/design/StateScreen";
+import { DArrow, DCart, DHelp, DMinus, DPlus, DStore, DTruck } from "@/components/icons/design";
 import { CartChangesSheet, type CartChange } from "@/features/cart/CartChangesSheet";
 import { useShopContext } from "@/features/shop/useShopContext";
 import { formatNaira } from "@/lib/money";
 import { quoteItems, useCart, type CartLine } from "@/store/cart";
 import { showToast } from "@/store/toast";
-import { borders, colors, radii, spacing } from "@/theme/tokens";
-import { fonts } from "@/theme/typography";
-import { themed, useScheme } from "@/theme/theme";
+import { useTheme } from "@/theme/theme";
 
 type Key = { listingId: string; unitId: string };
 const keyOf = (l: Key) => `${l.listingId}:${l.unitId}`;
 
 export default function Cart() {
-  useScheme();
+  const { c } = useTheme();
   const lines = useCart((s) => s.lines);
   const setQuantity = useCart((s) => s.setQuantity);
   const remove = useCart((s) => s.remove);
@@ -38,17 +36,23 @@ export default function Cart() {
 
   if (lines.length === 0) {
     return (
-      <SafeAreaView edges={["top"]} style={styles.screen}>
-        <ScreenHeader title="My Cart" onBack={back} />
-        <View style={styles.center}>
-          <EmptyState
-            icon={CartIcon}
-            title="Your cart is empty"
-            message="Fresh produce from farms near you is a few taps away"
-            actionLabel="Start shopping"
-            onAction={back}
+      <SafeAreaView edges={["top"]} style={[styles.screen, { backgroundColor: c.canvas }]}>
+        <ScrollView contentContainerStyle={styles.emptyBody} showsVerticalScrollIndicator={false}>
+          <TabHeader
+            brandWidth={120}
+            right={<RoundButton icon={DHelp} size={42} iconSize={21} surface="soft" label="Help" onPress={() => router.push("/help")} />}
+            style={styles.emptyHeader}
           />
-        </View>
+          <IllustratedState
+            art="099"
+            artTop={25}
+            icon={DCart}
+            eyebrow="Your cart"
+            title="Your cart is empty"
+            message="Fresh produce from nearby farms is just a few taps away."
+          />
+          <Action label="Start shopping" icon={DArrow} onPress={back} style={styles.emptyAction} />
+        </ScrollView>
       </SafeAreaView>
     );
   }
@@ -84,121 +88,136 @@ export default function Cart() {
     else router.push("/checkout");
   };
 
+  const itemCount = lines.reduce((n, l) => n + l.quantity, 0);
+
   return (
-    <SafeAreaView edges={["top"]} style={styles.screen}>
-      <ScreenHeader title="My Cart" onBack={back} />
+    <SafeAreaView edges={["top"]} style={[styles.screen, { backgroundColor: c.canvas }]}>
       <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
+        <TabHeader
+          title="Shopping cart"
+          brandWidth={125}
+          titleGap={35}
+          right={
+            <T size={14} weight={600} lh={19} color="secondary">
+              {`${itemCount} ${itemCount === 1 ? "item" : "items"}`}
+            </T>
+          }
+          style={styles.header}
+        />
         {changes.length > 0 && (
-          <Pressable accessibilityRole="button" onPress={() => setShowChanges(true)} style={styles.changed}>
-            <Text variant="label" color={colors.pendingInk} style={styles.flex}>
+          <Pressable accessibilityRole="button" onPress={() => setShowChanges(true)} style={[styles.changed, { backgroundColor: c.warning }]}>
+            <T size={14} weight={500} lh={19} color="gold" style={styles.flex}>
               {changes.length === 1 ? "1 item has" : `${changes.length} items have`} changed since you added {changes.length === 1 ? "it" : "them"}
-            </Text>
-            <Text variant="label" color={colors.pendingInk} style={styles.bold}>
+            </T>
+            <T size={14} weight={700} lh={19} color="gold">
               Review
-            </Text>
+            </T>
           </Pressable>
         )}
         {groups.map((g) => {
           const info = farmInfo.get(g.farmId);
-          const count = g.lines.length;
           const subtotal = g.lines.reduce((s, l) => s + priceOf(l) * l.quantity, 0);
           return (
-            <View key={g.farmId} style={styles.card}>
-              <View style={styles.farmHead}>
-                <View style={styles.farmRing}>
-                  {info?.farmPhotoUrl ? (
-                    <Image source={{ uri: info.farmPhotoUrl }} style={styles.farmPhoto} contentFit="cover" />
-                  ) : (
-                    <Avatar name={g.farmName} size={42} />
-                  )}
-                </View>
+            <View key={g.farmId} style={styles.group}>
+              <View style={styles.farm}>
+                <IconWell icon={DStore} size={42} tone="soft" iconColor="accent" iconSize={20} />
                 <View style={styles.flex}>
-                  <Text variant="bodyMedium" numberOfLines={1} style={styles.semibold}>
+                  <T size={16} weight={600} lh={21} numberOfLines={1}>
                     {g.farmName}
-                  </Text>
-                  <Text variant="small" color={colors.limeInk}>
-                    {info ? `${info.farmArea} • ` : ""}
-                    {count} {count === 1 ? "item" : "items"}
-                  </Text>
+                  </T>
+                  {info ? (
+                    <T size={13} lh={17} color="secondary" numberOfLines={1} style={styles.farmArea}>
+                      {info.farmArea}
+                    </T>
+                  ) : null}
                 </View>
+                <Link label="View farm" size={13} onPress={() => router.push(`/farm/${g.farmId}`)} style={styles.viewFarm} />
+                <Rule style={styles.farmRule} />
               </View>
-              <View style={styles.items}>
-                {g.lines.map((l, i) => {
-                  const price = priceOf(l);
-                  return (
-                    <View key={keyOf(l)} style={[styles.item, i > 0 && styles.divider]}>
-                      {l.imageUrl ? (
-                        <Image source={{ uri: l.imageUrl }} style={styles.thumb} contentFit="cover" />
-                      ) : (
-                        <View style={styles.thumb} />
-                      )}
-                      <View style={styles.flex}>
-                        <Text variant="label" numberOfLines={1} style={styles.semibold}>
-                          {l.name}
-                        </Text>
-                        <Text variant="small">
-                          {formatNaira(price)} per {l.unitSingular}
-                        </Text>
-                        <View style={styles.stepper}>
-                          <QuantityStepper
-                            value={l.quantity}
-                            min={Math.max(1, l.minOrder)}
-                            max={Math.max(l.stock, l.quantity)}
-                            onChange={(q) => setQuantity(l, q)}
-                          />
+              {g.lines.map((l) => {
+                const price = priceOf(l);
+                const photo = serverLine.get(keyOf(l))?.imageUrl ?? l.imageUrl;
+                const min = Math.max(1, l.minOrder);
+                const max = Math.max(l.stock, l.quantity);
+                return (
+                  <View key={keyOf(l)} style={styles.item}>
+                    {photo ? (
+                      <Image source={{ uri: photo }} style={[styles.thumb, { backgroundColor: c.soft }]} contentFit="cover" />
+                    ) : (
+                      <View style={[styles.thumb, { backgroundColor: c.soft }]} />
+                    )}
+                    <View style={styles.flex}>
+                      <T size={18} weight={600} lh={24} numberOfLines={1} style={styles.itemName}>
+                        {l.name}
+                      </T>
+                      <T size={15} weight={500} lh={20} color="secondary" style={styles.itemPrice}>
+                        {`${formatNaira(price)} / ${l.unitSingular}`}
+                      </T>
+                      <View style={styles.controls}>
+                        <View style={[styles.stepper, { backgroundColor: c.soft }]}>
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={`Fewer ${l.name}`}
+                            disabled={l.quantity <= min}
+                            hitSlop={6}
+                            onPress={() => setQuantity(l, l.quantity - 1)}
+                            style={[styles.step, l.quantity <= min && styles.stepOff]}
+                          >
+                            <DMinus size={20} color={c.text} />
+                          </Pressable>
+                          <T size={16} weight={600} lh={21} align="center" style={styles.qty} accessibilityLabel={`${l.quantity} ${l.unitSingular}`}>
+                            {String(l.quantity)}
+                          </T>
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={`More ${l.name}`}
+                            disabled={l.quantity >= max}
+                            hitSlop={6}
+                            onPress={() => setQuantity(l, l.quantity + 1)}
+                            style={[styles.step, l.quantity >= max && styles.stepOff]}
+                          >
+                            <DPlus size={20} color={c.text} />
+                          </Pressable>
                         </View>
-                      </View>
-                      <View style={styles.right}>
-                        <Text variant="heading" style={styles.lineTotal}>
-                          {formatNaira(price * l.quantity)}
-                        </Text>
                         <Pressable
                           accessibilityRole="button"
                           accessibilityLabel={`Remove ${l.name}`}
-                          hitSlop={8}
+                          hitSlop={10}
                           onPress={() => {
                             const index = lines.indexOf(l);
                             remove(l);
                             showToast({ message: `${l.name} removed`, tone: "info", action: { label: "Undo", onPress: () => restore(l, index) } });
                           }}
-                          style={styles.remove}
                         >
-                          <View style={styles.trash}>
-                            <Trash size={14} color={colors.white} />
-                          </View>
-                          <Text variant="label" color={colors.danger}>
+                          <T size={13} weight={500} lh={17} color="danger">
                             Remove
-                          </Text>
+                          </T>
                         </Pressable>
                       </View>
                     </View>
-                  );
-                })}
-              </View>
-              <View style={styles.subtotal}>
-                <Text variant="caption" style={styles.flex} numberOfLines={1}>
-                  {g.farmName} subtotal
-                </Text>
-                <Text variant="bodyMedium" style={styles.bold}>
+                    <Rule style={styles.itemRule} />
+                  </View>
+                );
+              })}
+              <View style={[styles.receipt, { backgroundColor: c.soft }]}>
+                <T size={14} weight={600} lh={19} style={styles.flex} numberOfLines={1}>
+                  {groups.length > 1 ? `${g.farmName} subtotal` : "Farm subtotal"}
+                </T>
+                <T size={18} weight={700} lh={24}>
                   {formatNaira(subtotal)}
-                </Text>
+                </T>
               </View>
             </View>
           );
         })}
-      </ScrollView>
-
-      <View style={styles.bar}>
-        <View style={styles.flex}>
-          <Text variant="small" color={colors.inkSoft}>
-            Items Total
-          </Text>
-          <Text variant="title" style={styles.total} numberOfLines={1} adjustsFontSizeToFit>
-            {formatNaira(itemsTotal)}
-          </Text>
+        <View style={[styles.guidance, { backgroundColor: c.soft }]}>
+          <DTruck size={19} color={c.accent} />
+          <T size={14} lh={19} style={styles.flex}>
+            You’ll choose delivery or pickup at checkout.
+          </T>
         </View>
-        <Button label="Checkout" iconRight={ArrowRightCircle} variant="dark" size="large" pill onPress={checkout} style={styles.checkout} />
-      </View>
+        <Action label={`Checkout   ·   ${formatNaira(itemsTotal)}`} icon={DArrow} onPress={checkout} style={styles.checkout} />
+      </ScrollView>
 
       <CartChangesSheet
         visible={showChanges}
@@ -211,51 +230,31 @@ export default function Cart() {
   );
 }
 
-const styles = themed(() => (StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.canvas },
-  center: { flex: 1, justifyContent: "center", paddingBottom: spacing.xxxl * 2 },
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
   flex: { flex: 1 },
-  bold: { fontFamily: fonts.bold },
-  semibold: { fontFamily: fonts.semibold },
-  list: { paddingHorizontal: spacing.screen, paddingBottom: spacing.xxl, gap: spacing.lg },
-  changed: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radii.lg,
-    backgroundColor: colors.pendingSoft,
-  },
-  card: { backgroundColor: colors.white, borderRadius: radii.lg + 8, padding: spacing.md, gap: spacing.md },
-  farmHead: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  farmRing: { padding: 2, borderRadius: 26, borderWidth: borders.strong, borderColor: colors.forest },
-  farmPhoto: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.placeholder },
-  items: { backgroundColor: colors.canvas, borderRadius: radii.lg, paddingHorizontal: spacing.md },
-  item: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md },
-  divider: { borderTopWidth: 1, borderTopColor: colors.line },
-  thumb: { width: 60, height: 60, borderRadius: radii.md, backgroundColor: colors.placeholder },
-  stepper: { marginTop: spacing.xs },
-  right: { alignSelf: "stretch", alignItems: "flex-end", justifyContent: "space-between" },
-  lineTotal: { fontFamily: fonts.medium, fontSize: 17, lineHeight: 22 },
-  remove: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  trash: { width: 24, height: 24, borderRadius: 7, backgroundColor: colors.danger, alignItems: "center", justifyContent: "center" },
-  subtotal: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    backgroundColor: colors.tint,
-    borderRadius: radii.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm + 2,
-  },
-  bar: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.lg,
-    paddingHorizontal: spacing.screen,
-    paddingVertical: spacing.md,
-    backgroundColor: colors.canvas,
-  },
-  total: { fontFamily: fonts.bold },
-  checkout: { minWidth: 168 },
-})));
+  emptyBody: { paddingHorizontal: 20, paddingBottom: 24 },
+  emptyHeader: { marginHorizontal: 0, marginTop: 4 },
+  emptyAction: { marginTop: 37 },
+  header: { marginHorizontal: 0, marginTop: 15 },
+  list: { paddingHorizontal: 20, paddingBottom: 24 },
+  changed: { marginTop: 16, flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 15 },
+  group: { marginTop: 26 },
+  viewFarm: { alignSelf: "center" },
+  farm: { minHeight: 70, flexDirection: "row", alignItems: "center", gap: 13 },
+  farmArea: { marginTop: 3 },
+  farmRule: { position: "absolute", left: 55, right: 0, bottom: 0 },
+  item: { flexDirection: "row", gap: 16, paddingTop: 19, paddingBottom: 18 },
+  thumb: { width: 110, height: 123, borderRadius: 18 },
+  itemName: { marginTop: 5 },
+  itemPrice: { marginTop: 6 },
+  controls: { marginTop: 21, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingRight: 5 },
+  stepper: { width: 126, height: 42, borderRadius: 21, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12 },
+  step: { width: 24, height: 42, alignItems: "center", justifyContent: "center" },
+  stepOff: { opacity: 0.35 },
+  qty: { flex: 1 },
+  itemRule: { position: "absolute", left: 0, right: 0, bottom: 0 },
+  receipt: { marginTop: 22, height: 60, borderRadius: 17, flexDirection: "row", alignItems: "center", paddingLeft: 16, paddingRight: 17, gap: 12 },
+  guidance: { marginTop: 14, minHeight: 46, borderRadius: 15, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
+  checkout: { marginTop: 25 },
+});

@@ -18,7 +18,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import type { IconComponent } from "@/components/icons";
-import { DBack, DClose, DEye, DInfo } from "@/components/icons/design";
+import { DBack, DClose, DEye, DFilter, DInfo, DSearch } from "@/components/icons/design";
 import { PressableScale } from "@/components/ui/PressableScale";
 import { fonts } from "@/theme/typography";
 import { palettes, useTheme, type Palette } from "@/theme/theme";
@@ -510,3 +510,61 @@ export function Spinner({ style }: { style?: StyleProp<ViewStyle> }) {
 
 /** Colours outside React (navigation options): the palette for a scheme. */
 export const paletteFor = (dark: boolean) => palettes[dark ? "dark" : "light"];
+
+/**
+ * The top of a tab (015–018, 068–071): the wordmark at the top left 16pt
+ * under the safe area, an optional element on the right, then the large title.
+ */
+export function TabHeader({
+  title,
+  right,
+  brandWidth = 116,
+  titleGap = 31,
+  style,
+}: {
+  title?: string;
+  right?: ReactNode;
+  brandWidth?: number;
+  /** Space between the wordmark row and the title (31pt on 015 and 017). */
+  titleGap?: number;
+  style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <View style={[{ marginHorizontal: 20, marginTop: 16 }, style]}>
+      <View style={{ flexDirection: "row", alignItems: "center", minHeight: 21 }}>
+        <View style={{ flex: 1 }}>
+          <Brand width={brandWidth} />
+        </View>
+        {right}
+      </View>
+      {title !== undefined && (
+        <Title size={32} style={{ marginTop: titleGap, lineHeight: 35 }}>
+          {title}
+        </Title>
+      )}
+    </View>
+  );
+}
+
+/** The search pill (014, 015, 023): soft fill, 54pt, round ends. */
+export function SearchPill({ label, onPress, style }: { label: string; onPress?: () => void; style?: StyleProp<ViewStyle> }) {
+  const { c } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="search"
+      accessibilityLabel={label}
+      disabled={onPress === undefined}
+      onPress={onPress}
+      style={({ pressed }) => [
+        { height: 54, borderRadius: 27, backgroundColor: c.soft, flexDirection: "row", alignItems: "center", gap: 13, paddingLeft: 17, paddingRight: 19, opacity: pressed ? 0.8 : 1 },
+        style,
+      ]}
+    >
+      <DSearch size={20} color={c.secondary} />
+      <T size={15} weight={500} lh={20} color="secondary" numberOfLines={1} style={{ flex: 1 }}>
+        {label}
+      </T>
+      <DFilter size={20} color={c.secondary} />
+    </Pressable>
+  );
+}
