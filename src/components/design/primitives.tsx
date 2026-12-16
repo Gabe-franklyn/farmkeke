@@ -171,7 +171,7 @@ export function TopBar({
   );
 }
 
-export type ActionVariant = "primary" | "soft" | "outline" | "quiet" | "danger";
+export type ActionVariant = "primary" | "soft" | "outline" | "quiet" | "danger" | "destructive";
 
 /**
  * The 57pt full-width action: primary fill (forest, or lime in dark), soft,
@@ -211,6 +211,8 @@ export function Action({
     outline: { bg: c.card, fg: c.accent, border: c.rule },
     quiet: { bg: "transparent", fg: c.accent },
     danger: { bg: c.dangerSoft, fg: c.danger },
+    // The filled red of 047, the same in both themes
+    destructive: { bg: "#A93528", fg: "#FFFFFF" },
   };
   const { bg, fg, border } = disabled && variant === "primary" ? { bg: c.rule, fg: c.secondary, border: undefined } : look[variant];
   return (
@@ -586,6 +588,7 @@ export function NavRow({
   tone = "text",
   last = false,
   well = "soft",
+  iconColor,
 }: {
   icon?: IconComponent;
   title: string;
@@ -597,20 +600,17 @@ export function NavRow({
   /** No rule under the last row. */
   last?: boolean;
   well?: ToneName;
+  /** Icon colour (accent by default; text in 044). */
+  iconColor?: ToneName;
 }) {
   const { c } = useTheme();
   const map = c as Record<string, string>;
-  return (
-    <Pressable
-      accessibilityRole={onPress ? "button" : undefined}
-      accessibilityLabel={subtitle ? `${title}. ${subtitle}` : title}
-      disabled={onPress === undefined}
-      onPress={onPress}
-      style={({ pressed }) => [{ minHeight: 74, flexDirection: "row", alignItems: "center", gap: 13, opacity: pressed ? 0.7 : 1 }]}
-    >
+  const row = { minHeight: 74, flexDirection: "row", alignItems: "center", gap: 13 } as const;
+  const content = (
+    <>
       {Icon !== undefined && (
         <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: map[well] ?? well, alignItems: "center", justifyContent: "center" }}>
-          <Icon size={20} color={tone === "danger" ? c.danger : c.accent} />
+          <Icon size={20} color={tone === "danger" ? c.danger : iconColor ? map[iconColor] : c.accent} />
         </View>
       )}
       <View style={{ flex: 1, paddingVertical: 12 }}>
@@ -625,6 +625,18 @@ export function NavRow({
       </View>
       {right ?? (onPress !== undefined ? <DRight size={18} color={c.secondary} /> : null)}
       {!last && <View style={{ position: "absolute", left: Icon !== undefined ? 55 : 0, right: 0, bottom: 0, height: 1, backgroundColor: c.rule }} />}
+    </>
+  );
+  // Without an action it's a plain row, so a switch inside stays enabled for assistive tech
+  if (onPress === undefined) return <View style={row}>{content}</View>;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={subtitle ? `${title}. ${subtitle}` : title}
+      onPress={onPress}
+      style={({ pressed }) => [row, { opacity: pressed ? 0.7 : 1 }]}
+    >
+      {content}
     </Pressable>
   );
 }
@@ -832,5 +844,23 @@ export function PageHead({ title, detail, style }: { title: string; detail?: str
         </T>
       ) : null}
     </View>
+  );
+}
+
+/** The 46×26 switch: accent track when on, rule when off, white knob. */
+export function Switch({ value, onChange, label, disabled = false }: { value: boolean; onChange: (next: boolean) => void; label: string; disabled?: boolean }) {
+  const { c } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: value, disabled }}
+      disabled={disabled}
+      hitSlop={8}
+      onPress={() => onChange(!value)}
+      style={{ width: 46, height: 26, borderRadius: 14, backgroundColor: value ? c.accent : c.rule, opacity: disabled ? 0.5 : 1, justifyContent: "center" }}
+    >
+      <View style={{ position: "absolute", left: value ? 22 : 2, width: 22, height: 22, borderRadius: 11, backgroundColor: "#FFFFFF" }} />
+    </Pressable>
   );
 }

@@ -1,8 +1,6 @@
-// M-82 Edit profile. Premium redesign (APK #10, Nov 2026): the deep green
-// header of the Account screen with a large avatar (your photo or initials)
-// and Change photo (take, choose or remove), then white cards: your name
-// (the only thing edited here), your email and phone with links to Login
-// details, and when you joined. Photo changes save at once; Save is for the
+// M-82 Edit profile (042): the basket header with your name, a profile photo
+// row (take, choose or remove), your name (the only thing edited here), your
+// email and phone with links to Login details, and when you joined. Photo changes save at once; Save is for the
 // name and only lights up when it changed.
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
@@ -11,23 +9,20 @@ import { Image } from "expo-image";
 import * as ImageManipulator from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
-import { useEffect, useState, type ReactNode } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Calendar, Camera, Check, Image as GalleryIcon, Mail, Phone, Trash, type IconComponent } from "@/components/icons";
-import { Stagger } from "@/components/motion/reveal";
-import { ForestBackdrop, Glass } from "@/components/premium";
-import { BackIcon, BottomSheet, Button, ListGroup, ListRow, Notice, Skeleton, Text, TextField } from "@/components/ui";
-import { initials } from "@/components/ui/Avatar";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, Platform, Pressable, View } from "react-native";
+import { Artwork } from "@/components/design/Artwork";
+import { Receipt } from "@/components/design/order";
+import { Page } from "@/components/design/Page";
+import { Action, Eyebrow, Field, Spinner, T, Title } from "@/components/design/primitives";
+import { Camera, Image as GalleryIcon, Trash, type IconComponent } from "@/components/icons";
+import { DAccount, DCamera, DMail, DRight } from "@/components/icons/design";
+import { BottomSheet, ListGroup, ListRow } from "@/components/ui";
 import { useAccount } from "@/features/account/useAccount";
 import { errorCode, errorMessage } from "@/lib/errors";
 import { preparePhoto, uploadFile } from "@/lib/upload";
-import { borders, colors, radii, spacing } from "@/theme/tokens";
-import { fonts } from "@/theme/typography";
-import { useLightStatusBar } from "@/theme/useLightStatusBar";
-import { themed, useScheme } from "@/theme/theme";
+import { useTheme } from "@/theme/theme";
 
-const AVATAR = 104;
 // A profile photo is shown small, so 640px square is plenty
 const PHOTO_SIZE = 640;
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -73,9 +68,7 @@ async function shrink(uri: string): Promise<string> {
 }
 
 export default function EditProfile() {
-  useScheme();
-  useLightStatusBar();
-  const insets = useSafeAreaInsets();
+  const { c } = useTheme();
   const viewer = useAccount();
   const updateProfile = useMutation(api.account.updateProfile);
   const generateUploadUrl = useMutation(api.profilePhoto.generateUploadUrl);
@@ -164,251 +157,147 @@ export default function EditProfile() {
   const shownPhoto = pending?.uri ?? (removing ? null : (viewer?.photoUrl ?? null));
   const displayName = name.trim() || viewer?.name || "Your account";
 
-  return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
-          <ForestBackdrop />
-          <View style={styles.topRow}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Back"
-              hitSlop={8}
-              onPress={() => (router.canGoBack() ? router.back() : router.replace("/account"))}
-            >
-              <Glass style={styles.back}>
-                <BackIcon color={colors.white} />
-              </Glass>
-            </Pressable>
-            <Text accessibilityRole="header" style={styles.title}>
-              Edit profile
-            </Text>
-          </View>
+  const [first, ...rest] = displayName.split(" ");
+  const back = () => (router.canGoBack() ? router.back() : router.replace("/account"));
 
-          {viewer === undefined ? (
-            <View style={styles.identity}>
-              <View style={[styles.avatar, styles.avatarLoading]} />
-              <View style={styles.loadingBar} />
-              <View style={[styles.loadingBar, styles.loadingBarShort]} />
-            </View>
-          ) : (
-            <View style={styles.identity}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={viewer.photoUrl ? "Change profile photo" : "Add a profile photo"}
-                disabled={photoBusy}
-                onPress={() => setSheet(true)}
-                style={({ pressed }) => pressed && styles.pressed}
-              >
-                <View style={styles.avatar}>
-                  {shownPhoto ? (
-                    <Image source={{ uri: shownPhoto }} style={styles.avatarPhoto} contentFit="cover" transition={150} accessibilityIgnoresInvertColors />
-                  ) : (
-                    <Text style={styles.avatarText}>{initials(displayName)}</Text>
-                  )}
-                  {photoBusy ? (
-                    <View style={styles.avatarBusy}>
-                      <ActivityIndicator color={colors.white} />
-                      {pending !== null && pending.progress > 0 ? <Text style={styles.avatarBusyText}>{Math.round(pending.progress * 100)}%</Text> : null}
-                    </View>
-                  ) : null}
+  return (
+    <Page
+      brand
+      onBack={back}
+      footer={
+        <>
+          {saveError !== null ? (
+            <T size={14} lh={19} color="danger">
+              {saveError}
+            </T>
+          ) : null}
+          <Action label="Save changes" loading={busy} disabled={!changed || photoBusy} onPress={() => void save()} />
+        </>
+      }
+    >
+      <Artwork id="042" style={{ marginTop: 27, marginHorizontal: 20 }}>
+        <View style={{ paddingTop: 26, paddingLeft: 17, maxWidth: 220 }}>
+          <Eyebrow color="gold">Your profile</Eyebrow>
+          <Title size={28} style={{ marginTop: 13, lineHeight: 33 }}>
+            {viewer === undefined ? " " : rest.length > 0 ? `${first}\n${rest.join(" ")}` : first}
+          </Title>
+        </View>
+      </Artwork>
+
+      {viewer === undefined ? (
+        <Spinner style={{ marginTop: 40 }} />
+      ) : (
+        <>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={viewer.photoUrl ? "Change profile photo" : "Add a profile photo"}
+            disabled={photoBusy}
+            onPress={() => setSheet(true)}
+            style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", minHeight: 70, marginTop: 23, marginHorizontal: 20, opacity: pressed ? 0.7 : 1 })}
+          >
+            <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+              {shownPhoto ? (
+                <Image source={{ uri: shownPhoto }} style={{ width: 42, height: 42 }} contentFit="cover" transition={150} accessibilityIgnoresInvertColors />
+              ) : (
+                <DCamera size={20} color={c.text} />
+              )}
+              {photoBusy ? (
+                <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(8,24,16,0.55)", alignItems: "center", justifyContent: "center" }}>
+                  <ActivityIndicator color="#FFFFFF" size="small" />
                 </View>
-                <View style={styles.badge}>
-                  <Camera size={15} color={colors.forestDeep} />
-                </View>
-              </Pressable>
-              <Pressable accessibilityRole="button" disabled={photoBusy} hitSlop={6} onPress={() => setSheet(true)} style={({ pressed }) => [styles.changePill, pressed && styles.pressed]}>
-                <Text style={styles.changeText}>{pending !== null ? "Uploading…" : removing ? "Removing…" : viewer.photoUrl ? "Change photo" : "Add photo"}</Text>
-              </Pressable>
-              <Text numberOfLines={1} style={styles.name}>
-                {displayName}
-              </Text>
-              {viewer.email || viewer.phone ? (
-                <Text numberOfLines={1} style={styles.contact}>
-                  {[viewer.email, viewer.phone].filter(Boolean).join("  ·  ")}
-                </Text>
               ) : null}
             </View>
-          )}
-        </View>
+            <View style={{ flex: 1, marginLeft: 13, alignSelf: "stretch", flexDirection: "row", alignItems: "center", borderBottomWidth: 1, borderBottomColor: c.rule }}>
+              <View style={{ flex: 1 }}>
+                <T size={16} weight={600} lh={21}>
+                  {pending !== null ? "Uploading photo…" : removing ? "Removing photo…" : viewer.photoUrl ? "Change profile photo" : "Add profile photo"}
+                </T>
+                <T size={13} lh={17} color="secondary" style={{ marginTop: 3 }}>
+                  {pending !== null && pending.progress > 0 ? `${Math.round(pending.progress * 100)}% uploaded` : "Choose a clear photo of yourself"}
+                </T>
+              </View>
+              <DRight size={18} color={c.text} />
+            </View>
+          </Pressable>
+          {photoNote !== null ? (
+            <T size={13} lh={18} color={photoNote.tone === "error" ? "danger" : "accent"} style={{ marginTop: 8, marginHorizontal: 20 }}>
+              {photoNote.text}
+            </T>
+          ) : null}
 
-        <View style={styles.content}>
-          {viewer === undefined ? (
-            <>
-              <Skeleton height={120} radius={radii.lg + 2} />
-              <Skeleton height={130} radius={radii.lg + 2} />
-            </>
-          ) : (
-            <Stagger>
-              {photoNote !== null ? <Notice tone={photoNote.tone === "error" ? "error" : "brand"} icon={photoNote.tone === "error" ? undefined : Check}>{photoNote.text}</Notice> : null}
+          <Field
+            label="Full name"
+            icon={DAccount}
+            value={name}
+            onChangeText={(t) => {
+              setName(t);
+              setNameError(null);
+              setSaveError(null);
+            }}
+            error={nameError}
+            helper="This name appears on your account and orders."
+            autoCapitalize="words"
+            autoComplete="name"
+            textContentType="name"
+            maxLength={80}
+            returnKeyType="done"
+            style={{ marginTop: 4, marginHorizontal: 20 }}
+          />
 
-              <Section title="Personal details">
-                <View style={styles.card}>
-                  <TextField
-                    label="Full name"
-                    value={name}
-                    onChangeText={(t) => {
-                      setName(t);
-                      setNameError(null);
-                      setSaveError(null);
-                    }}
-                    error={nameError}
-                    helper="Your name on your account and your orders."
-                    autoCapitalize="words"
-                    autoComplete="name"
-                    textContentType="name"
-                    maxLength={80}
-                    returnKeyType="done"
-                  />
-                </View>
-              </Section>
-
-              <Section title="Contact and sign-in">
-                <View style={styles.card0}>
-                  <InfoRow icon={Mail} label="Email" value={viewer.email} empty="No email added" link />
-                  <View style={styles.divider} />
-                  <InfoRow icon={Phone} label="Phone" value={viewer.phone} empty="No phone number added" link />
-                </View>
-              </Section>
-
-              <Section title="Account">
-                <View style={styles.card0}>
-                  <InfoRow icon={Calendar} label="Member since" value={memberSince(viewer.memberSince)} />
-                </View>
-              </Section>
-
-              {saveError !== null ? <Notice tone="error">{saveError}</Notice> : null}
-            </Stagger>
-          )}
-        </View>
-      </ScrollView>
-
-      <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.md }]}>
-        <Button label="Save changes" fullWidth loading={busy} disabled={!changed || photoBusy} onPress={() => void save()} />
-      </View>
+          <T size={20} weight={700} lh={26} ls={-3} style={{ marginTop: 26, marginHorizontal: 20 }}>
+            Contact and sign-in
+          </T>
+          <View style={{ height: 12 }} />
+          <ContactRow icon={DMail} label="Email" value={viewer.email} empty="No email added" />
+          <ContactRow icon={DAccount} label="Phone" value={viewer.phone} empty="No phone number added" />
+          <Receipt rows={[{ label: "Member since", value: memberSince(viewer.memberSince) }]} style={{ marginTop: 4, marginHorizontal: 20 }} />
+        </>
+      )}
 
       <BottomSheet visible={sheet} onClose={() => setSheet(false)}>
-        <Text variant="heading">Profile photo</Text>
-        <Text variant="caption">Farmers you order from can see it in your chats.</Text>
+        <T size={20} weight={700} lh={26} ls={-3}>
+          Profile photo
+        </T>
+        <T size={14} lh={19} color="secondary">
+          Farmers you order from can see it in your chats.
+        </T>
         <ListGroup>
           <ListRow icon={Camera} title="Take photo" onPress={() => void choose("camera")} />
           <ListRow icon={GalleryIcon} title="Choose from library" onPress={() => void choose("library")} />
           {viewer?.photoUrl ? <ListRow icon={Trash} title="Remove photo" tone="danger" onPress={() => void remove()} /> : null}
         </ListGroup>
-        <Button label="Cancel" variant="ghost" fullWidth onPress={() => setSheet(false)} />
+        <Action label="Cancel" variant="quiet" onPress={() => setSheet(false)} />
       </BottomSheet>
-    </KeyboardAvoidingView>
+    </Page>
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  useScheme();
-  return (
-    <View style={styles.section}>
-      <Text variant="small" color={colors.inkMuted} style={styles.sectionTitle}>
-        {title}
-      </Text>
-      {children}
-    </View>
-  );
-}
-
-/** A read-only line in a card: tint icon square, label and value, and optionally "Change in Login details". */
-function InfoRow({ icon: Icon, label, value, empty, link = false }: { icon: IconComponent; label: string; value: string | null; empty?: string; link?: boolean }) {
-  useScheme();
-  const body = (
-    <>
-      <View style={styles.icon}>
-        <Icon size={17} color={colors.forest} />
-      </View>
-      <View style={styles.flex}>
-        <Text variant="small">{label}</Text>
-        <Text variant="bodyMedium" color={value ? colors.ink : colors.inkMuted} numberOfLines={1}>
-          {value ?? empty ?? ""}
-        </Text>
-        {link ? <Text style={styles.link}>Change in Login details</Text> : null}
-      </View>
-    </>
-  );
-  if (!link) return <View style={styles.row}>{body}</View>;
+/** Email or phone, read-only here, with a link to Login details. */
+function ContactRow({ icon: Icon, label, value, empty }: { icon: IconComponent; label: string; value: string | null; empty: string }) {
+  const { c } = useTheme();
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={`${label}: ${value ?? empty ?? ""}. Change in Login details`}
+      accessibilityLabel={`${label}: ${value ?? empty}. Change in Login details`}
       onPress={() => router.push("/settings/login-details")}
-      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+      style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", minHeight: 74, marginHorizontal: 20, opacity: pressed ? 0.7 : 1 })}
     >
-      {body}
+      <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}>
+        <Icon size={20} color={c.text} />
+      </View>
+      <View style={{ flex: 1, marginLeft: 13, alignSelf: "stretch", flexDirection: "row", alignItems: "center", borderBottomWidth: 1, borderBottomColor: c.rule }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <T size={16} weight={600} lh={21}>
+            {label}
+          </T>
+          <T size={13} lh={17} color="secondary" numberOfLines={1} style={{ marginTop: 3 }}>
+            {value ?? empty}
+          </T>
+        </View>
+        <T size={13} weight={600} lh={17} color="accent" style={{ marginLeft: 12 }}>
+          Login details
+        </T>
+      </View>
     </Pressable>
   );
 }
-
-
-const styles = themed(() => (StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.canvas },
-  scroll: { paddingBottom: spacing.xxl },
-  flex: { flex: 1, minWidth: 0, gap: 2 },
-  pressed: { opacity: 0.85 },
-  // Header
-  header: { paddingHorizontal: spacing.screen, paddingBottom: spacing.xxl, borderBottomLeftRadius: 26, borderBottomRightRadius: 26, overflow: "hidden", gap: spacing.lg },
-  topRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  back: { width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center" },
-  title: { fontFamily: fonts.displayBold, fontSize: 20, lineHeight: 26, letterSpacing: -0.4, color: colors.white },
-  identity: { alignItems: "center", gap: spacing.xs },
-  avatar: {
-    width: AVATAR,
-    height: AVATAR,
-    borderRadius: AVATAR / 2,
-    backgroundColor: "rgba(169, 214, 84, 0.16)",
-    borderWidth: 2,
-    borderColor: colors.lime,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-  },
-  avatarLoading: { borderColor: "rgba(255,255,255,0.15)", backgroundColor: "rgba(255,255,255,0.08)" },
-  avatarPhoto: { width: "100%", height: "100%" },
-  avatarText: { fontFamily: fonts.bold, fontSize: 36, lineHeight: 44, color: colors.lime },
-  avatarBusy: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(11, 26, 7, 0.55)", alignItems: "center", justifyContent: "center", gap: 2 },
-  avatarBusyText: { fontFamily: fonts.semibold, fontSize: 11, lineHeight: 14, color: colors.white },
-  badge: {
-    position: "absolute",
-    right: 2,
-    bottom: 2,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: colors.lime,
-    borderWidth: 3,
-    borderColor: colors.forestMid,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  changePill: {
-    marginTop: spacing.xs,
-    paddingHorizontal: spacing.md + 2,
-    height: 30,
-    borderRadius: radii.pill,
-    backgroundColor: "rgba(255,255,255,0.1)",
-    borderWidth: borders.hairline,
-    borderColor: "rgba(255,255,255,0.2)",
-    justifyContent: "center",
-  },
-  changeText: { fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 16, color: colors.lime },
-  name: { marginTop: spacing.xs, fontFamily: fonts.displayBold, fontSize: 20, lineHeight: 26, letterSpacing: -0.4, color: colors.white, maxWidth: "100%" },
-  contact: { fontFamily: fonts.regular, fontSize: 12.5, lineHeight: 17, color: colors.onForest, maxWidth: "100%" },
-  loadingBar: { width: 160, height: 18, borderRadius: 8, backgroundColor: "rgba(255,255,255,0.1)", marginTop: spacing.xs },
-  loadingBarShort: { width: 110, height: 12 },
-  // Body
-  content: { paddingHorizontal: spacing.screen, paddingTop: spacing.xl, gap: spacing.xl },
-  section: { gap: spacing.sm },
-  sectionTitle: { fontFamily: fonts.medium, paddingHorizontal: 2 },
-  card: { borderRadius: radii.lg + 2, backgroundColor: colors.white, padding: spacing.md + 2 },
-  card0: { borderRadius: radii.lg + 2, backgroundColor: colors.white, overflow: "hidden", paddingVertical: 2 },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.md + 2, paddingVertical: spacing.md, minHeight: 58 },
-  rowPressed: { backgroundColor: "rgba(0,0,0,0.035)" },
-  divider: { height: borders.hairline, backgroundColor: "#F0F1EE", marginLeft: spacing.md + 2 + 34 + spacing.md },
-  icon: { width: 34, height: 34, borderRadius: 11, backgroundColor: colors.tint, alignItems: "center", justifyContent: "center" },
-  link: { marginTop: 2, fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16, color: colors.limeInk },
-  footer: { paddingHorizontal: spacing.screen, paddingTop: spacing.md, backgroundColor: colors.canvas },
-})));

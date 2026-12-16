@@ -1,15 +1,18 @@
-// M-96 Account deleted.
+// M-96 Account deleted (048).
 import { router } from "expo-router";
-import { CheckCircle } from "@/components/icons";
-import { Button, StatusScreen } from "@/components/ui";
+import { StateScreen } from "@/components/design/StateScreen";
+import { DCheck } from "@/components/icons/design";
 
 export default function AccountDeleted() {
   return (
-    <StatusScreen
-      icon={CheckCircle}
-      title="Your account is deleted"
-      message="Thank you for shopping with Farmkeke. You can still buy as a guest any time."
-      actions={<Button label="Continue as a guest" fullWidth onPress={() => router.replace("/home")} />}
+    <StateScreen
+      art="048"
+      icon={DCheck}
+      eyebrow="Account"
+      title="Account deleted"
+      message="Thank you for shopping with Farmkeke. You can still shop as a guest."
+      onBack={() => router.replace("/home")}
+      action={{ label: "Continue as guest", onPress: () => router.replace("/home") }}
     />
   );
 }

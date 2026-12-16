@@ -1,39 +1,27 @@
 // M-85 Add or edit address (/settings/addresses/new or /settings/addresses/<id>).
-// The drop-off pin (M-35) is set on a map, as at checkout.
+// The drop-off pin (M-35) is set on a map, as at checkout. Look: 046.
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
 import { router, useLocalSearchParams } from "expo-router";
-import { ChevronDown, Pin, Trash } from "@/components/icons";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import {
-  BottomSheet,
-  Button,
-  Checkbox,
-  Chip,
-  ListGroup,
-  Notice,
-  RadioRow,
-  Screen,
-  ScreenHeader,
-  Skeleton,
-  Text,
-  TextField,
-} from "@/components/ui";
-import { ADDRESS_ICONS, ADDRESS_LABELS, type AddressLabel } from "@/features/account/addressLabels";
+import { Pressable, ScrollView, View } from "react-native";
+import { Page } from "@/components/design/Page";
+import { Action, ChoiceChip, Eyebrow, Field, Link, NavRow, PageHead, Spinner, Switch, T } from "@/components/design/primitives";
+import { DArrow, DDown, DHome, DPin } from "@/components/icons/design";
+import { BottomSheet, ListGroup, RadioRow } from "@/components/ui";
+import { ADDRESS_LABELS, type AddressLabel } from "@/features/account/addressLabels";
 import { useAccount } from "@/features/account/useAccount";
 import { PinPicker } from "@/features/maps/PinPicker";
 import type { Coords } from "@/features/maps/pin";
 import { errorCode, errorMessage } from "@/lib/errors";
 import { usePrefs } from "@/store/prefs";
-import { colors, radii, spacing } from "@/theme/tokens";
-import { themed, useScheme } from "@/theme/theme";
+import { useTheme } from "@/theme/theme";
 
 type Area = { _id: Id<"serviceAreas">; name: string; state: string };
 
 export default function AddressForm() {
-  useScheme();
+  const { c } = useTheme();
   useAccount();
   const { id } = useLocalSearchParams<{ id: string }>();
   const isNew = id === "new";
@@ -118,34 +106,34 @@ export default function AddressForm() {
 
   const loading = !isNew && existing === undefined;
 
+  const back = () => (router.canGoBack() ? router.back() : router.replace("/settings/addresses"));
   return (
-    <Screen
-      header={<ScreenHeader title={isNew ? "Add address" : "Edit address"} />}
-      footer={<Button label="Save address" fullWidth loading={busy} disabled={loading} onPress={() => void save()} />}
-    >
+    <Page brand onBack={back} footer={<Action label="Save address" icon={DArrow} loading={busy} disabled={loading} onPress={() => void save()} />}>
+      <PageHead title={isNew ? "Add address" : "Edit address"} />
       {loading ? (
-        <Skeleton height={320} radius={radii.lg} />
+        <Spinner style={{ marginTop: 40 }} />
       ) : existing === null ? (
-        <Notice tone="error">This address isn't available any more.</Notice>
+        <T size={15} lh={21} color="danger" style={{ marginTop: 26, marginHorizontal: 20 }}>
+          This address isn't available any more.
+        </T>
       ) : (
-        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          {banner !== null && <Notice tone="error">{banner}</Notice>}
-          <View style={styles.field}>
-            <Text variant="label">Label</Text>
-            <View style={styles.chips}>
-              {(Object.keys(ADDRESS_LABELS) as AddressLabel[]).map((key) => (
-                <Chip
-                  key={key}
-                  label={ADDRESS_LABELS[key]}
-                  icon={ADDRESS_ICONS[key]}
-                  selected={label === key}
-                  onPress={() => setLabel(key)}
-                />
-              ))}
-            </View>
+        <View style={{ marginHorizontal: 20 }}>
+          {banner !== null && (
+            <T size={14} lh={19} color="danger" style={{ marginTop: 14 }}>
+              {banner}
+            </T>
+          )}
+          <Eyebrow color="secondary" style={{ marginTop: 26 }}>
+            Label
+          </Eyebrow>
+          <View style={{ flexDirection: "row", gap: 7, marginTop: 13 }} accessibilityRole="radiogroup">
+            {(Object.keys(ADDRESS_LABELS) as AddressLabel[]).map((key) => (
+              <ChoiceChip key={key} label={ADDRESS_LABELS[key]} on={label === key} onPress={() => setLabel(key)} />
+            ))}
           </View>
-          <TextField
+          <Field
             label="Street address"
+            icon={DPin}
             placeholder="House number and street"
             value={street}
             onChangeText={(t) => {
@@ -155,9 +143,11 @@ export default function AddressForm() {
             error={errors.street}
             autoComplete="street-address"
             textContentType="fullStreetAddress"
+            style={{ marginTop: 14 }}
           />
-          <TextField
+          <Field
             label="Nearest landmark"
+            icon={DPin}
             placeholder="A church, school or junction nearby"
             value={landmark}
             onChangeText={(t) => {
@@ -165,46 +155,51 @@ export default function AddressForm() {
               setErrors((e) => ({ ...e, landmark: undefined }));
             }}
             error={errors.landmark}
-            helper="Riders use this to find you quickly."
+            style={{ marginTop: 14 }}
           />
-          <View style={styles.field}>
-            <Text variant="label">Area</Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Area: ${area ? `${area.name}, ${area.state}` : "not chosen"}. Change area`}
-              onPress={() => setPicking(true)}
-              style={[styles.select, errors.area !== undefined && styles.selectError]}
-            >
-              <Pin size={18} color={colors.inkMuted} />
-              <Text variant="body" style={styles.flex} color={area ? colors.ink : colors.inkMuted}>
-                {area ? `${area.name}, ${area.state}` : "Choose the area"}
-              </Text>
-              <ChevronDown size={18} color={colors.inkMuted} />
-            </Pressable>
-            {errors.area !== undefined && (
-              <Text variant="small" color={colors.error}>
-                {errors.area}
-              </Text>
-            )}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Area: ${area ? `${area.name}, ${area.state}` : "not chosen"}. Change area`}
+            onPress={() => setPicking(true)}
+            style={{ marginTop: 14 }}
+          >
+            <View pointerEvents="none">
+              <Field
+                label="Area"
+                icon={DPin}
+                value={area ? `${area.name}, ${area.state}` : ""}
+                placeholder="Choose the area"
+                editable={false}
+                error={errors.area}
+                trailing={<DDown size={20} color={c.text} />}
+              />
+            </View>
+          </Pressable>
+          <View style={{ marginTop: 8 }}>
+            <PinPicker value={pin} onChange={setPin} />
           </View>
-          <PinPicker value={pin} onChange={setPin} />
-          <Checkbox label="Make this my default address" checked={isDefault} onChange={setIsDefault} />
-          {!isNew && (
-            <Button label="Delete address" icon={Trash} variant="ghost" onPress={() => setConfirmDelete(true)} />
-          )}
-        </ScrollView>
+          <NavRow
+            icon={DHome}
+            iconColor="text"
+            title="Make this my default address"
+            right={<Switch value={isDefault} label="Make this my default address" onChange={setIsDefault} />}
+          />
+          {!isNew && <Link label="Delete address" color="danger" onPress={() => setConfirmDelete(true)} style={{ alignSelf: "center", marginTop: 20 }} />}
+        </View>
       )}
 
       <BottomSheet visible={picking} onClose={() => setPicking(false)}>
-        <Text variant="heading">Choose the area</Text>
+        <T size={20} weight={700} lh={26} ls={-3}>
+          Choose the area
+        </T>
         {states !== undefined && states.length > 1 && (
-          <View style={styles.chips}>
-            {states.map((s) => (
-              <Chip key={s} label={s} selected={s === pickerState} onPress={() => setPickerState(s)} />
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
+            {states.map((st) => (
+              <ChoiceChip key={st} label={st} on={st === pickerState} onPress={() => setPickerState(st)} />
             ))}
           </View>
         )}
-        <ScrollView style={styles.sheetList}>
+        <ScrollView style={{ maxHeight: 360 }}>
           <ListGroup>
             {(pickerAreas ?? []).map((a) => (
               <RadioRow
@@ -224,29 +219,15 @@ export default function AddressForm() {
       </BottomSheet>
 
       <BottomSheet visible={confirmDelete} onClose={() => setConfirmDelete(false)}>
-        <Text variant="heading">Delete this address?</Text>
-        <Text variant="caption">Orders already on their way still go to this address.</Text>
-        <Button label="Delete address" variant="danger" fullWidth onPress={() => void deleteAddress()} />
-        <Button label="Keep it" variant="ghost" fullWidth onPress={() => setConfirmDelete(false)} />
+        <T size={20} weight={700} lh={26} ls={-3}>
+          Delete this address?
+        </T>
+        <T size={14} lh={19} color="secondary">
+          Orders already on their way still go to this address.
+        </T>
+        <Action label="Delete address" variant="danger" onPress={() => void deleteAddress()} />
+        <Action label="Keep it" variant="quiet" onPress={() => setConfirmDelete(false)} />
       </BottomSheet>
-    </Screen>
+    </Page>
   );
 }
-
-const styles = themed(() => (StyleSheet.create({
-  body: { gap: spacing.lg, paddingBottom: spacing.xxl },
-  field: { gap: spacing.sm },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  select: {
-    minHeight: 56,
-    borderRadius: radii.control,
-    backgroundColor: colors.surfaceMuted,
-    paddingHorizontal: spacing.lg,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-  },
-  selectError: { borderWidth: 1, borderColor: colors.error },
-  flex: { flex: 1 },
-  sheetList: { maxHeight: 360 },
-})));

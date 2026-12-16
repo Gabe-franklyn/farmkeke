@@ -1,4 +1,5 @@
-// M-87 Notifications (and F-11 for farmers, ?side=farm): newest first, unread marked with
+// M-87 Notifications (041; F-11 for farmers, ?side=farm): newest first under
+// day eyebrows, with All updates / Orders / Payments tabs; unread marked with
 // a dot. Tapping one marks it read and opens what it's about. Messages staff
 // send from Admin → Messages (kinds "broadcast" and "offer") get a megaphone,
 // a "From Farmkeke" or "Offer" label, and their full text.
@@ -6,24 +7,52 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { useMutation, usePaginatedQuery } from "convex/react";
 import { router, useLocalSearchParams, type Href } from "expo-router";
-import { FlatList, Pressable, StyleSheet, View } from "react-native";
+import { useState } from "react";
+import { FlatList, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Bell, Megaphone, Sliders } from "@/components/icons";
-import { EmptyState, ScreenHeader, Skeleton, Text } from "@/components/ui";
-import { colors, radii, spacing } from "@/theme/tokens";
-import { fonts } from "@/theme/typography";
-import { themed, useScheme } from "@/theme/theme";
+import { Eyebrow, Link, PageHead, Spinner, T, TopBar, UnderlineTabs } from "@/components/design/primitives";
+import { Bell, Megaphone, type IconComponent } from "@/components/icons";
+import { DBell, DCard, DChat, DFilter, DHelp, DOrders, DPin, DRight, DStar, DTruck } from "@/components/icons/design";
+import { EmptyState } from "@/components/ui";
+import { dayLabel, lagosDay } from "@/features/orders/format";
+import { useTheme } from "@/theme/theme";
 
 const PAGE = 20;
 
+type Tab = "all" | "orders" | "payments";
+const PAYMENT = /pay|bill|refund|payout|transfer|money|earning/;
+
+function tabOf(n: { kind: string; orderId: string | null; title: string }): Exclude<Tab, "all"> | null {
+  const k = `${n.kind} ${n.title}`.toLowerCase();
+  if (PAYMENT.test(k)) return "payments";
+  if (n.orderId || /order|pickup|collect|deliver|ready|accept|rider|dispute|report|code/.test(k)) return "orders";
+  return null;
+}
+
+/** The icon for a notification, from what it's about. */
+function iconFor(n: { kind: string; title: string }, fromFarmkeke: boolean): IconComponent {
+  const k = `${n.kind} ${n.title}`.toLowerCase();
+  if (fromFarmkeke) return Megaphone;
+  if (/dispute|report|problem|support|help/.test(k)) return DHelp;
+  if (/pickup|collect|ready/.test(k)) return DPin;
+  if (PAYMENT.test(k)) return DCard;
+  if (/chat|message/.test(k)) return DChat;
+  if (/review|rating/.test(k)) return DStar;
+  if (/deliver|rider|way/.test(k)) return DTruck;
+  if (/order|accept/.test(k)) return DOrders;
+  return DBell;
+}
+
 export default function Notifications() {
-  useScheme();
+  const { c } = useTheme();
   const params = useLocalSearchParams<{ side?: string }>();
   const side = params.side === "farm" ? "farm" : "shop";
   const { results, status, loadMore } = usePaginatedQuery(api.notifications.list, { side }, { initialNumItems: PAGE });
   const markRead = useMutation(api.notifications.markRead);
   const markAllRead = useMutation(api.notifications.markAllRead);
   const anyUnread = results.some((n) => !n.read);
+  const [tab, setTab] = useState<Tab>("all");
+  const shown = tab === "all" ? results : results.filter((n) => tabOf(n) === tab);
 
   const open = (n: { _id: Id<"notifications">; href: string; read: boolean }) => {
     if (!n.read) void markRead({ notificationId: n._id });
@@ -31,76 +60,108 @@ export default function Notifications() {
     if (n.href && !n.href.startsWith("/notifications")) router.push(n.href as Href);
   };
 
-  return (
-    <SafeAreaView style={styles.screen}>
-      <ScreenHeader
-        title="Notifications"
-        right={
-          <View style={styles.actions}>
-            {anyUnread ? (
-              <Pressable accessibilityRole="button" hitSlop={8} onPress={() => void markAllRead({ side })}>
-                <Text variant="label" color={colors.limeInk}>
-                  Mark all read
-                </Text>
-              </Pressable>
-            ) : null}
-            <Pressable accessibilityRole="button" accessibilityLabel="Notification settings" hitSlop={8} onPress={() => router.push({ pathname: "/settings/notifications", params: { side } })} style={styles.gear}>
-              <Sliders size={20} color={colors.forest} />
-            </Pressable>
-          </View>
-        }
+  const header = (
+    <View>
+      <PageHead title="Notifications" />
+      <UnderlineTabs
+        tabs={[
+          { key: "all", label: "All updates" },
+          { key: "orders", label: "Orders" },
+          { key: "payments", label: "Payments" },
+        ]}
+        value={tab}
+        onChange={setTab}
+        style={{ marginTop: 26, marginHorizontal: 20 }}
       />
-      {status === "LoadingFirstPage" ? (
-        <View style={styles.list}>
-          {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} height={76} radius={radii.lg} />
-          ))}
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push({ pathname: "/settings/notifications", params: { side } })}
+        style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", height: 60, marginTop: 12, marginHorizontal: 20, opacity: pressed ? 0.7 : 1 })}
+      >
+        <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}>
+          <DFilter size={20} color={c.text} />
         </View>
-      ) : (
-        <FlatList
-          data={results}
-          keyExtractor={(n) => n._id}
-          contentContainerStyle={[styles.list, results.length === 0 && styles.emptyWrap]}
-          onEndReached={() => status === "CanLoadMore" && loadMore(PAGE)}
-          onEndReachedThreshold={0.5}
-          ListEmptyComponent={
+        <View style={{ flex: 1, marginLeft: 13, alignSelf: "stretch", flexDirection: "row", alignItems: "center", borderBottomWidth: 1, borderBottomColor: c.rule }}>
+          <T size={16} weight={600} lh={21} style={{ flex: 1 }}>
+            Notification settings
+          </T>
+          <DRight size={18} color={c.text} />
+        </View>
+      </Pressable>
+    </View>
+  );
+
+  // A day eyebrow above the first notification of each day
+  const DAY = 24 * 60 * 60 * 1000;
+  const dayName = (at: number) => (lagosDay(at) === lagosDay(Date.now()) ? "Today" : lagosDay(at) === lagosDay(Date.now() - DAY) ? "Yesterday" : dayLabel(at));
+
+  return (
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.canvas }}>
+      <TopBar
+        brand
+        onBack={() => (router.canGoBack() ? router.back() : router.replace(side === "farm" ? "/dashboard" : "/home"))}
+        right={anyUnread ? <Link label="Mark all read" onPress={() => void markAllRead({ side })} /> : undefined}
+      />
+      <FlatList
+        data={status === "LoadingFirstPage" ? [] : shown}
+        keyExtractor={(n) => n._id}
+        ListHeaderComponent={header}
+        contentContainerStyle={{ paddingBottom: 40, flexGrow: 1 }}
+        onEndReached={() => status === "CanLoadMore" && loadMore(PAGE)}
+        onEndReachedThreshold={0.5}
+        showsVerticalScrollIndicator={false}
+        ListEmptyComponent={
+          status === "LoadingFirstPage" ? (
+            <Spinner style={{ marginTop: 40 }} />
+          ) : results.length > 0 ? (
+            <T size={15} lh={21} color="secondary" align="center" style={{ marginTop: 40, marginHorizontal: 20 }}>
+              {tab === "orders" ? "No order updates yet." : "No payment updates yet."}
+            </T>
+          ) : (
             <EmptyState icon={Bell} title="Nothing new yet" message={side === "farm" ? "New orders, payments and reviews will show up here." : "Order updates, bills and pickup codes will show up here."} />
-          }
-          renderItem={({ item: n }) => {
-            const fromFarmkeke = FROM_FARMKEKE[n.kind];
-            return (
+          )
+        }
+        renderItem={({ item: n, index }) => {
+          const fromFarmkeke = FROM_FARMKEKE[n.kind];
+          const Icon = iconFor(n, !!fromFarmkeke);
+          const prev = shown[index - 1];
+          const newDay = !prev || lagosDay(prev.createdAt) !== lagosDay(n.createdAt);
+          return (
+            <View>
+              {newDay ? <Eyebrow style={{ marginTop: 16, marginBottom: 2, marginLeft: 21 }}>{dayName(n.createdAt)}</Eyebrow> : null}
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`${n.read ? "" : "Unread. "}${n.title}. ${n.body}`}
                 onPress={() => open(n)}
-                style={({ pressed }) => [styles.row, !n.read && styles.unread, pressed && styles.pressed]}
+                style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", minHeight: 70, marginHorizontal: 20, opacity: pressed ? 0.7 : 1 })}
               >
-                <View style={[styles.icon, !n.read && styles.iconUnread]}>
-                  {fromFarmkeke ? <Megaphone size={20} color={colors.forest} strokeWidth={1.75} /> : <Bell size={20} color={colors.forest} variant={n.read ? "line" : "solid"} />}
+                <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}>
+                  <Icon size={20} color={c.text} />
+                  {!n.read ? <View style={{ position: "absolute", top: 3, right: 0, width: 8, height: 8, borderRadius: 4, backgroundColor: c.accent }} /> : null}
                 </View>
-                <View style={styles.copy}>
-                  {fromFarmkeke ? (
-                    <View style={styles.tag}>
-                      <Text variant="small" color={colors.forest} style={styles.bold}>
+                <View style={{ flex: 1, marginLeft: 13, alignSelf: "stretch", flexDirection: "row", alignItems: "center", paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: c.rule }}>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    {fromFarmkeke ? (
+                      <T size={11} weight={700} lh={14} color="accent" style={{ marginBottom: 2 }}>
                         {fromFarmkeke}
-                      </Text>
-                    </View>
-                  ) : null}
-                  <View style={styles.titleRow}>
-                    <Text variant="bodyMedium" numberOfLines={1} style={[styles.title, !n.read && styles.bold]}>
+                      </T>
+                    ) : null}
+                    <T size={16} weight={600} lh={21} numberOfLines={1}>
                       {n.title}
-                    </Text>
-                    <Text variant="small">{timeAgo(n.createdAt)}</Text>
+                    </T>
+                    <T size={13} lh={17} color="secondary" numberOfLines={fromFarmkeke ? undefined : 2} style={{ marginTop: 3 }}>
+                      {n.body}
+                    </T>
                   </View>
-                  <Text variant="caption" numberOfLines={fromFarmkeke ? undefined : 2}>
-                    {n.body}
-                  </Text>
+                  <T size={13} weight={600} lh={17} color="accent" style={{ marginLeft: 12 }}>
+                    {timeAgo(n.createdAt)}
+                  </T>
                 </View>
               </Pressable>
-            );
-          }}
-        />
-      )}
+            </View>
+          );
+        }}
+      />
     </SafeAreaView>
   );
 }
@@ -118,21 +179,3 @@ function timeAgo(at: number) {
   if (days < 7) return `${days}d`;
   return new Date(at).toLocaleDateString("en-NG", { day: "numeric", month: "short" });
 }
-
-const styles = themed(() => (StyleSheet.create({
-  actions: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  gear: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.tint, alignItems: "center", justifyContent: "center" },
-  screen: { flex: 1, backgroundColor: colors.canvas },
-  list: { paddingHorizontal: spacing.screen, paddingBottom: spacing.xxl, gap: spacing.sm },
-  emptyWrap: { flexGrow: 1, justifyContent: "center" },
-  row: { flexDirection: "row", gap: spacing.md, padding: spacing.md, borderRadius: radii.lg, backgroundColor: colors.surfaceSoft },
-  unread: { backgroundColor: colors.tint },
-  pressed: { opacity: 0.8 },
-  icon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.white, alignItems: "center", justifyContent: "center" },
-  iconUnread: { backgroundColor: colors.lime },
-  copy: { flex: 1, gap: 2 },
-  titleRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  title: { flex: 1 },
-  bold: { fontFamily: fonts.semibold },
-  tag: { alignSelf: "flex-start", paddingHorizontal: 6, paddingVertical: 1, borderRadius: radii.sm, backgroundColor: colors.white, marginBottom: 2 },
-})));

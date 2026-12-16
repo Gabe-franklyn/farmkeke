@@ -1,177 +1,155 @@
-// M-75 Messages (and F-83 for the farm), premium redesign (Nov 2026): a deep
-// green header with the unread count, then every order chat in one white
-// list, latest first, divided by crisp inset lines. Tapping one opens the
-// order's chat.
+// M-75 Messages (040) and F-83 for the farm (076): every order chat, latest
+// first, under the page title and a search pill. The shopper's list sits
+// under a FARMERS eyebrow with rows split by inset rules; the farm's has All
+// messages / Unread tabs. Chats with unread messages sit on the selection
+// tint. Tapping one opens the order's chat.
 import { api } from "@convex/_generated/api";
 import { usePaginatedQuery } from "convex/react";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { FlatList, Pressable, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useMemo, useState } from "react";
+import { FlatList, Platform, Pressable, TextInput, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Eyebrow, PageHead, Spinner, T, TopBar, ts, UnderlineTabs } from "@/components/design/primitives";
+import { DClose, DFilter, DSearch } from "@/components/icons/design";
 import { Messages as MessagesIcon } from "@/components/icons";
-import { ForestBackdrop, Glass } from "@/components/premium";
-import { Avatar, BackIcon, EmptyState, Skeleton, Text } from "@/components/ui";
+import { EmptyState } from "@/components/ui";
 import { dayMonth, hm, lagosDay } from "@/features/orders/format";
-import { androidUi, ripple } from "@/theme/platform";
-import { borders, colors, radii, spacing } from "@/theme/tokens";
-import { fonts } from "@/theme/typography";
-import { useLightStatusBar } from "@/theme/useLightStatusBar";
-import { themed, useScheme } from "@/theme/theme";
-
-const PHOTO = 46;
+import { useTheme } from "@/theme/theme";
 
 export function MessagesScreen({ side }: { side: "shop" | "farm" }) {
-  useScheme();
-  useLightStatusBar();
-  const insets = useSafeAreaInsets();
+  const { c } = useTheme();
   const shop = usePaginatedQuery(api.chat.listMine, side === "shop" ? {} : "skip", { initialNumItems: 30 });
   const farm = usePaginatedQuery(api.chat.listForFarm, side === "farm" ? {} : "skip", { initialNumItems: 30 });
   const { results, status, loadMore } = side === "farm" ? farm : shop;
-  const unread = results.reduce((n, c) => n + (c.unread > 0 ? 1 : 0), 0);
+  const [text, setText] = useState("");
+  const [tab, setTab] = useState<"all" | "unread">("all");
+  const unread = results.filter((r) => r.unread > 0).length;
+  const shown = useMemo(() => {
+    const words = text.trim().toLowerCase();
+    return results.filter(
+      (r) => (tab === "all" || r.unread > 0) && (words === "" || [r.name, r.number, r.preview ?? ""].some((s) => s.toLowerCase().includes(words))),
+    );
+  }, [results, text, tab]);
 
-  return (
-    <View style={styles.screen}>
-      <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
-        <ForestBackdrop />
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" hitSlop={8} onPress={() => (router.canGoBack() ? router.back() : router.replace(side === "farm" ? "/dashboard" : "/home"))} style={styles.backWrap}>
-          <Glass style={styles.back}>
-            <BackIcon color={colors.white} />
-          </Glass>
-        </Pressable>
-        <View style={styles.titleRow}>
-          <View style={styles.flex}>
-            <Text accessibilityRole="header" style={styles.title}>
-              Messages
-            </Text>
-            <Text style={styles.subtitle}>{side === "farm" ? "Buyers' questions about their orders" : "Your chats with farmers about orders"}</Text>
-          </View>
-          {unread > 0 ? (
-            <View style={styles.unreadPill}>
-              <Text style={styles.unreadPillText}>{unread} unread</Text>
-            </View>
-          ) : null}
-        </View>
-      </View>
+  const subtitle =
+    side === "farm"
+      ? unread > 0
+        ? `${unread} unread ${unread === 1 ? "conversation" : "conversations"} with buyers`
+        : "Buyers' questions about their orders"
+      : "Your conversations with farmers";
 
-      {status === "LoadingFirstPage" ? (
-        <View style={[styles.list, styles.group]}>
-          {[0, 1, 2].map((i) => (
-            <View key={i} style={[styles.row, i > 0 && styles.divider]}>
-              <Skeleton width={PHOTO} height={PHOTO} radius={PHOTO / 2} />
-              {/* Name and time, order number, preview: the loaded row's three lines at their heights */}
-              <View style={styles.flex}>
-                <View style={[styles.line, styles.skeletonName]}>
-                  <Skeleton width="50%" height={11} radius={5} />
-                  <View style={styles.flex} />
-                  <Skeleton width={34} height={8} radius={4} />
-                </View>
-                <View style={styles.skeletonOrder}>
-                  <Skeleton width={70} height={8} radius={4} />
-                </View>
-                <View style={styles.skeletonPreview}>
-                  <Skeleton width="80%" height={10} radius={5} />
-                </View>
-              </View>
-            </View>
-          ))}
-        </View>
-      ) : (
-        <FlatList
-          data={results}
-          keyExtractor={(c) => c.conversationId}
-          contentContainerStyle={[styles.list, results.length === 0 && styles.emptyWrap, { paddingBottom: insets.bottom + spacing.xxl }]}
-          showsVerticalScrollIndicator={false}
-          onEndReached={() => status === "CanLoadMore" && loadMore(30)}
-          ListEmptyComponent={
-            side === "farm" ? (
-              <EmptyState icon={MessagesIcon} title="No messages yet" message="Buyers' questions about their orders show here." />
-            ) : (
-              <EmptyState
-                icon={MessagesIcon}
-                title="No messages yet"
-                message="Questions about an order? Open the order and tap Message the farmer."
-                actionLabel="See my orders"
-                onAction={() => router.navigate("/orders")}
-              />
-            )
-          }
-          renderItem={({ item: c, index }) => {
-            const first = index === 0;
-            const last = index === results.length - 1;
-            const today = lagosDay(c.lastMessageAt) === lagosDay(Date.now());
-            return (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`${c.name}, order ${c.number}${c.unread ? `, ${c.unread} unread` : ""}`}
-                onPress={() => router.push({ pathname: side === "farm" ? "/farm-order/[id]/chat" : "/order/[id]/chat", params: { id: c.orderId } })}
-                android_ripple={ripple}
-                style={({ pressed }) => [styles.row, styles.rowBg, first && styles.rowFirst, last && styles.rowLast, !first && styles.divider, pressed && !androidUi && styles.pressed]}
-              >
-                {c.photoUrl ? <Image source={{ uri: c.photoUrl }} style={styles.photo} contentFit="cover" /> : <Avatar name={c.name} size={PHOTO} />}
-                <View style={styles.flex}>
-                  <View style={styles.line}>
-                    <Text numberOfLines={1} style={[styles.name, c.unread > 0 && styles.nameUnread]}>
-                      {c.name}
-                    </Text>
-                    <Text style={[styles.time, c.unread > 0 && styles.timeUnread]}>{today ? hm(c.lastMessageAt) : dayMonth(c.lastMessageAt)}</Text>
-                  </View>
-                  <Text numberOfLines={1} style={styles.order}>
-                    Order {c.number}
-                  </Text>
-                  <View style={styles.line}>
-                    <Text numberOfLines={1} style={[styles.preview, c.unread > 0 && styles.previewUnread]}>
-                      {c.preview ?? "No messages yet"}
-                    </Text>
-                    {c.unread > 0 ? (
-                      <View style={styles.badge}>
-                        <Text style={styles.badgeText}>{c.unread > 9 ? "9+" : c.unread}</Text>
-                      </View>
-                    ) : null}
-                  </View>
-                </View>
-              </Pressable>
-            );
-          }}
+  const header = (
+    <View>
+      <PageHead title="Messages" detail={subtitle} />
+      <View style={{ marginTop: 25, marginHorizontal: 20, height: 54, borderRadius: 27, backgroundColor: c.soft, flexDirection: "row", alignItems: "center", paddingLeft: 17, paddingRight: 19 }}>
+        <DSearch size={20} color={c.secondary} />
+        <TextInput
+          value={text}
+          onChangeText={setText}
+          placeholder="Search conversations"
+          placeholderTextColor={c.secondary}
+          selectionColor={c.accent}
+          accessibilityLabel="Search conversations"
+          returnKeyType="search"
+          style={[ts(15, 500, 20), { flex: 1, minWidth: 0, marginLeft: 13, color: c.text, paddingVertical: 0 }, Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : null]}
         />
-      )}
+        {text ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={8} onPress={() => setText("")}>
+            <DClose size={20} color={c.secondary} />
+          </Pressable>
+        ) : (
+          <DFilter size={20} color={c.secondary} />
+        )}
+      </View>
+      {side === "farm" ? (
+        <UnderlineTabs
+          tabs={[
+            { key: "all", label: "All messages" },
+            { key: "unread", label: unread > 0 ? `Unread  ${unread}` : "Unread" },
+          ]}
+          value={tab}
+          onChange={setTab}
+          style={{ marginTop: 14, marginHorizontal: 20, marginBottom: 12 }}
+        />
+      ) : results.length > 0 ? (
+        <Eyebrow style={{ marginTop: 18, marginLeft: 21, marginBottom: 2 }}>Farmers</Eyebrow>
+      ) : null}
     </View>
   );
-}
 
-const styles = themed(() => (StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.canvas },
-  flex: { flex: 1, minWidth: 0 },
-  // Header
-  header: { paddingHorizontal: spacing.screen, paddingBottom: spacing.xl, borderBottomLeftRadius: 26, borderBottomRightRadius: 26, overflow: "hidden", gap: spacing.md },
-  backWrap: { alignSelf: "flex-start" },
-  back: { width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center" },
-  titleRow: { flexDirection: "row", alignItems: "flex-end", gap: spacing.md },
-  title: { fontFamily: fonts.displayBold, fontSize: 22, lineHeight: 28, letterSpacing: -0.5, color: colors.white },
-  subtitle: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16, color: colors.onForest },
-  unreadPill: { height: 26, borderRadius: 13, paddingHorizontal: spacing.sm + 2, backgroundColor: colors.lime, justifyContent: "center" },
-  unreadPillText: { fontFamily: fonts.bold, fontSize: 11, lineHeight: 14, color: colors.forestDeep },
-  // List
-  list: { paddingHorizontal: spacing.screen, paddingTop: spacing.lg },
-  group: { marginHorizontal: spacing.screen, paddingHorizontal: 0, marginTop: spacing.lg, paddingTop: 0, backgroundColor: colors.white, borderRadius: radii.lg + 2, overflow: "hidden" },
-  emptyWrap: { flexGrow: 1, justifyContent: "center" },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md, paddingHorizontal: spacing.md + 2 },
-  rowBg: { backgroundColor: colors.white, overflow: "hidden" },
-  rowFirst: { borderTopLeftRadius: radii.lg + 2, borderTopRightRadius: radii.lg + 2 },
-  rowLast: { borderBottomLeftRadius: radii.lg + 2, borderBottomRightRadius: radii.lg + 2 },
-  divider: { borderTopWidth: borders.hairline, borderTopColor: "#F0F0EE" },
-  pressed: { backgroundColor: colors.surfaceSoft },
-  skeletonName: { height: 18 },
-  skeletonOrder: { height: 14, marginTop: 1, justifyContent: "center" },
-  skeletonPreview: { height: 17, marginTop: 1, justifyContent: "center" },
-  photo: { width: PHOTO, height: PHOTO, borderRadius: PHOTO / 2, backgroundColor: colors.placeholder },
-  line: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  name: { flex: 1, fontFamily: fonts.medium, fontSize: 14, lineHeight: 18, color: colors.ink },
-  nameUnread: { fontFamily: fonts.bold },
-  time: { fontFamily: fonts.regular, fontSize: 11, lineHeight: 14, color: colors.inkMuted },
-  timeUnread: { fontFamily: fonts.semibold, color: colors.limeInk },
-  order: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 14, color: colors.limeInk, marginTop: 1 },
-  preview: { flex: 1, fontFamily: fonts.regular, fontSize: 12.5, lineHeight: 17, color: colors.inkSoft, marginTop: 1 },
-  previewUnread: { fontFamily: fonts.medium, color: colors.ink },
-  badge: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, backgroundColor: colors.forest, alignItems: "center", justifyContent: "center" },
-  badgeText: { fontFamily: fonts.bold, fontSize: 10.5, lineHeight: 13, color: colors.lime },
-})));
+  return (
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.canvas }}>
+      <TopBar brand onBack={() => (router.canGoBack() ? router.back() : router.replace(side === "farm" ? "/dashboard" : "/home"))} />
+      <FlatList
+        data={status === "LoadingFirstPage" ? [] : shown}
+        keyExtractor={(r) => r.conversationId}
+        ListHeaderComponent={header}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        contentContainerStyle={{ paddingBottom: 40, flexGrow: 1 }}
+        showsVerticalScrollIndicator={false}
+        onEndReached={() => status === "CanLoadMore" && loadMore(30)}
+        ListEmptyComponent={
+          status === "LoadingFirstPage" ? (
+            <Spinner style={{ marginTop: 40 }} />
+          ) : results.length > 0 ? (
+            <T size={15} lh={21} color="secondary" align="center" style={{ marginTop: 40, marginHorizontal: 20 }}>
+              {tab === "unread" && !text ? "You're all caught up." : "No conversations match your search."}
+            </T>
+          ) : side === "farm" ? (
+            <EmptyState icon={MessagesIcon} title="No messages yet" message="Buyers' questions about their orders show here." />
+          ) : (
+            <EmptyState
+              icon={MessagesIcon}
+              title="No messages yet"
+              message="Questions about an order? Open the order and tap Message the farmer."
+              actionLabel="See my orders"
+              onAction={() => router.navigate("/orders")}
+            />
+          )
+        }
+        renderItem={({ item: r, index }) => {
+          const fresh = r.unread > 0;
+          const when = lagosDay(r.lastMessageAt) === lagosDay(Date.now()) ? hm(r.lastMessageAt) : dayMonth(r.lastMessageAt);
+          const card = side === "farm" || fresh;
+          const last = index === shown.length - 1;
+          return (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${r.name}, order ${r.number}${fresh ? `, ${r.unread} unread` : ""}`}
+              onPress={() => router.push({ pathname: side === "farm" ? "/farm-order/[id]/chat" : "/order/[id]/chat", params: { id: r.orderId } })}
+              style={({ pressed }) => [
+                { flexDirection: "row", alignItems: "center", marginHorizontal: 20, opacity: pressed ? 0.75 : 1 },
+                card ? { minHeight: 70, marginBottom: 10, borderRadius: 16, backgroundColor: fresh ? c.selection : c.soft, paddingRight: 17 } : { minHeight: 89 },
+              ]}
+            >
+              {r.photoUrl ? (
+                <Image source={{ uri: r.photoUrl }} style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: c.soft }} contentFit="cover" />
+              ) : (
+                <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: card ? c.canvas : c.soft, alignItems: "center", justifyContent: "center", opacity: card ? 0.9 : 1 }}>
+                  <T size={17} weight={600} lh={23} color="accent">
+                    {r.name.trim().charAt(0).toUpperCase() || "?"}
+                  </T>
+                </View>
+              )}
+              <View style={[{ flex: 1, marginLeft: 13, flexDirection: "row", alignItems: "center", alignSelf: "stretch", paddingVertical: 12 }, !card && !last && { borderBottomWidth: 1, borderBottomColor: c.rule }]}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <T size={16} weight={600} lh={21} numberOfLines={1}>
+                    {side === "farm" ? `${r.name}  ·  ${r.number}` : r.name}
+                  </T>
+                  <T size={13} lh={17} color="secondary" numberOfLines={2} style={{ marginTop: 3 }}>
+                    {side === "farm" ? (r.preview ?? "No messages yet") : `${r.number} • ${r.preview ?? "No messages yet"}`}
+                  </T>
+                </View>
+                <T size={13} weight={600} lh={17} color="accent" style={{ marginLeft: 12 }}>
+                  {when}
+                </T>
+              </View>
+            </Pressable>
+          );
+        }}
+      />
+    </SafeAreaView>
+  );
+}

@@ -1,40 +1,42 @@
-// M-95 Delete account (required by both app stores).
+// M-95 Delete account (required by both app stores). Look: 047.
 import { api } from "@convex/_generated/api";
 import { useAction, useQuery } from "convex/react";
 import { router, useLocalSearchParams } from "expo-router";
-import { CloseCircle, Document, Lock, Shop, Trash, type IconComponent } from "@/components/icons";
 import { useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
-import { Button, Notice, Screen, ScreenHeader, Text, TextField } from "@/components/ui";
+import { View } from "react-native";
+import { Stages, type Stage } from "@/components/design/order";
+import { Page } from "@/components/design/Page";
+import { Action, Field, Link, PageHead, T } from "@/components/design/primitives";
+import { DDelete, DLock } from "@/components/icons/design";
 import { errorCode, errorMessage } from "@/lib/errors";
 import { useSignOut } from "@/lib/session";
 import { usePrefs } from "@/store/prefs";
-import { borders, colors, radii, spacing } from "@/theme/tokens";
-import { themed, useScheme } from "@/theme/theme";
+import { useTheme } from "@/theme/theme";
 
-const CONSEQUENCES: { icon: IconComponent; text: string }[] = [
-  { icon: CloseCircle, text: "Your name, addresses and saved items are deleted." },
-  { icon: Document, text: "Order records are kept only as long as the law requires, and no longer linked to you." },
-  { icon: Lock, text: "Orders still on their way are finished first; we'll delete the account once they're complete." },
+const CONSEQUENCES: Stage[] = [
+  { title: "Your details are removed", note: "Name, addresses and saved items", state: "current" },
+  { title: "Required records are retained", note: "Anonymised for the legally required period", state: "todo" },
+  { title: "Open orders finish first", note: "We delete your account after completion", state: "todo" },
 ];
 
 // Farmers (audit STORE-01): their farm closes too
-const FARM_CONSEQUENCE = {
-  icon: Shop,
-  text: "Your farm stops taking orders now, finishes the ones it has, then closes. Its order and payment records are kept as the law requires.",
+const FARM_CONSEQUENCE: Stage = {
+  title: "Your farm closes",
+  note: "It stops taking orders now and finishes the ones it has",
+  state: "current",
 };
 
 // No useAccount() guard here: it would redirect away mid-deletion. The
 // server action checks the session and password (or a farmer's PIN) itself.
 export default function DeleteAccount() {
-  useScheme();
+  const { c } = useTheme();
   const deleteAccount = useAction(api.account.deleteAccount);
   const viewer = useQuery(api.users.viewer);
   const { farm } = useLocalSearchParams<{ farm?: string }>();
   // Farmers sign in with phone and PIN; an account without an email confirms with its PIN
   const pinOnly = viewer != null && viewer.email === null;
   const isFarmer = farm === "1" || pinOnly;
-  const consequences = isFarmer ? [FARM_CONSEQUENCE, ...CONSEQUENCES] : CONSEQUENCES;
+  const stages: Stage[] = isFarmer ? [FARM_CONSEQUENCE, ...CONSEQUENCES.map((x) => ({ ...x, state: "todo" as const }))] : CONSEQUENCES;
   const secretName = pinOnly ? "PIN" : farm === "1" ? "PIN or password" : "password";
   const signOut = useSignOut();
   const setAccountSignedIn = usePrefs((s) => s.setAccountSignedIn);
@@ -70,65 +72,46 @@ export default function DeleteAccount() {
   };
 
   return (
-    <Screen
-      header={<ScreenHeader title="Delete account" />}
+    <Page
+      brand
+      onBack={() => router.back()}
       footer={
         <>
-          <Button label="Delete my account" variant="danger" fullWidth loading={busy} onPress={() => void confirm()} />
-          <Button label="Keep my account" variant="ghost" fullWidth onPress={() => router.back()} />
+          {banner !== null && (
+            <T size={14} lh={19} color="danger">
+              {banner}
+            </T>
+          )}
+          <Action label="Delete my account" variant="destructive" loading={busy} onPress={() => void confirm()} />
+          <Link label="Keep my account" onPress={() => router.back()} style={{ alignSelf: "center", marginTop: 8 }} />
         </>
       }
     >
-      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        <View style={styles.icon}>
-          <Trash size={26} color={colors.error} />
-        </View>
-        <Text variant="displaySmall" accessibilityRole="header">
-          Delete your account?
-        </Text>
-        <Text variant="caption">This can't be undone. Here's what happens:</Text>
-        <View style={styles.list}>
-          {consequences.map(({ icon: Icon, text }, i) => (
-            <View key={text} style={[styles.item, i > 0 && styles.itemDivider]}>
-              <Icon size={18} color={i === 0 ? colors.error : colors.inkSoft} />
-              <Text variant="caption" color={colors.ink} style={styles.flex}>
-                {text}
-              </Text>
-            </View>
-          ))}
-        </View>
-        {banner !== null && <Notice tone="error">{banner}</Notice>}
-        <TextField
-          label={`Enter your ${secretName} to confirm`}
-          password
-          value={password}
-          onChangeText={(t) => {
-            setPassword(pinOnly ? t.replace(/\D/g, "").slice(0, 4) : t);
-            setError(null);
-          }}
-          error={error}
-          keyboardType={pinOnly ? "number-pad" : "default"}
-          maxLength={pinOnly ? 4 : undefined}
-          autoComplete={pinOnly ? "off" : "current-password"}
-          textContentType={pinOnly ? "none" : "password"}
-        />
-      </ScrollView>
-    </Screen>
+      <PageHead title="Delete account" />
+      <View style={{ flexDirection: "row", alignItems: "center", marginTop: 26, marginHorizontal: 20, minHeight: 46, borderRadius: 15, backgroundColor: c.warning, paddingHorizontal: 15 }}>
+        <DDelete size={19} color={c.gold} />
+        <T size={14} lh={19} color="gold" style={{ flex: 1, marginLeft: 12 }}>
+          Deleting your account is permanent.
+        </T>
+      </View>
+      <Stages stages={stages} style={{ marginTop: 24, marginHorizontal: 20 }} />
+      <Field
+        label={`Confirm your ${secretName}`}
+        icon={DLock}
+        password
+        value={password}
+        placeholder={`Enter your ${secretName}`}
+        onChangeText={(t) => {
+          setPassword(pinOnly ? t.replace(/\D/g, "").slice(0, 4) : t);
+          setError(null);
+        }}
+        error={error}
+        keyboardType={pinOnly ? "number-pad" : "default"}
+        maxLength={pinOnly ? 4 : undefined}
+        autoComplete={pinOnly ? "off" : "current-password"}
+        textContentType={pinOnly ? "none" : "password"}
+        style={{ marginTop: 14, marginHorizontal: 20 }}
+      />
+    </Page>
   );
 }
-
-const styles = themed(() => (StyleSheet.create({
-  body: { gap: spacing.lg, paddingBottom: spacing.xxl },
-  icon: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: colors.errorSoft,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  list: { borderRadius: radii.lg, borderWidth: borders.hairline, borderColor: colors.line },
-  item: { flexDirection: "row", gap: spacing.md, padding: spacing.md, alignItems: "flex-start" },
-  itemDivider: { borderTopWidth: borders.hairline, borderTopColor: colors.line },
-  flex: { flex: 1 },
-})));

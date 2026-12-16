@@ -1,6 +1,7 @@
 // M-80 Account (design 018) and M-81 Account as a guest (097), with M-94
 // Sign out: the basket header with who you are, shortcuts, settings rows,
 // the help cards and rows, Sell on Farmkeke, then sign out and delete.
+import { AppearanceRow } from "@/features/settings/Appearance";
 import { api } from "@convex/_generated/api";
 import { useQuery } from "convex/react";
 import { Image } from "expo-image";
@@ -197,6 +198,7 @@ export function SignedInAccount({
           <NavRow icon={DAccount} title="Profile" subtitle="Photo, email and phone" onPress={() => router.push("/settings/edit-profile")} />
           <NavRow icon={DLock} title="Login details" subtitle="Password and sign-in" onPress={() => router.push("/settings/login-details")} />
           <NavRow icon={DBell} title="Notifications" subtitle="Choose what we send" onPress={() => router.push("/settings/notifications")} />
+          <AppearanceRow last />
         </View>
 
         <SectionHead title="Help and support" style={styles.helpHead} />
@@ -258,6 +260,9 @@ function GuestAccount() {
           <Action label="Sign in" height={47} onPress={() => router.push("/sign-in")} style={styles.guestButton} />
           <Action label="Create account" variant="soft" height={47} onPress={() => router.push("/create-account")} style={styles.guestButton} />
         </View>
+        <View style={styles.guestAppearance}>
+          <AppearanceRow last />
+        </View>
         <SectionHead title="Help and support" style={styles.guestHelpHead} />
         <HelpCards />
         <HelpRows />
@@ -270,6 +275,7 @@ function GuestAccount() {
 }
 
 const styles = StyleSheet.create({
+  guestAppearance: { marginTop: 14, marginHorizontal: 20 },
   screen: { flex: 1 },
   scroll: { paddingBottom: 24 },
   top: { marginTop: 3 },

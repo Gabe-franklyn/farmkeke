@@ -1,16 +1,17 @@
 // M-83 Login details: change email and/or password (current password required).
-// Farmers' phone number shows here from Phase 3.
+// Farmers' phone number shows here from Phase 3. Look: 043.
 import { api } from "@convex/_generated/api";
 import { useAction } from "convex/react";
 import { router } from "expo-router";
-import { CheckCircle, Trash } from "@/components/icons";
 import { useEffect, useState } from "react";
-import { StyleSheet, View } from "react-native";
-import { Button, ListGroup, ListRow, Notice, PasswordRules, Screen, ScreenHeader, Skeleton, Text, TextField } from "@/components/ui";
+import { View } from "react-native";
+import { Page } from "@/components/design/Page";
+import { Action, Field, Link, PageHead, Spinner, T } from "@/components/design/primitives";
+import { DLock, DMail, DPhone } from "@/components/icons/design";
+import { PasswordRules } from "@/components/ui";
 import { useAccount } from "@/features/account/useAccount";
 import { errorCode, errorMessage } from "@/lib/errors";
 import { isEmail, passwordRules } from "@/lib/session";
-import { radii, spacing } from "@/theme/tokens";
 
 export default function LoginDetails() {
   const viewer = useAccount();
@@ -65,66 +66,61 @@ export default function LoginDetails() {
   };
 
   return (
-    <Screen
-      scroll
-      header={<ScreenHeader title="Login details" />}
-      footer={
-        <Button
-          label="Save changes"
-          fullWidth
-          loading={busy}
-          disabled={!emailChanged && !passwordChanging}
-          onPress={() => void save()}
-        />
-      }
+    <Page
+      brand
+      onBack={() => (router.canGoBack() ? router.back() : router.replace("/account"))}
+      footer={<Action label="Save changes" loading={busy} disabled={!emailChanged && !passwordChanging} onPress={() => void save()} />}
     >
+      <PageHead title="Login details" />
       {viewer === undefined ? (
-        <Skeleton height={200} radius={radii.lg} />
+        <Spinner style={{ marginTop: 40 }} />
       ) : (
-        <View style={styles.body}>
+        <View style={{ marginHorizontal: 20 }}>
           {banner !== null && (
-            <Notice tone={banner.tone} icon={banner.tone === "brand" ? CheckCircle : undefined}>
+            <T size={14} lh={19} color={banner.tone === "error" ? "danger" : "accent"} style={{ marginTop: 14 }}>
               {banner.text}
-            </Notice>
+            </T>
           )}
-          <TextField
+          <Field
             label="Email"
+            icon={DMail}
             value={email}
             onChangeText={(t) => {
               setEmail(t);
               setErrors((e) => ({ ...e, email: undefined }));
             }}
             error={errors.email}
-            helper="Used to sign in and reset your password. Farmers can also sign in with the phone number on their farm profile."
+            helper="Use this for sign-in and password resets. Farmers can also use their registered number."
             autoCapitalize="none"
             autoComplete="email"
             keyboardType="email-address"
             textContentType="emailAddress"
+            style={{ marginTop: 26 }}
           />
-          {viewer.phone && <TextField label="Phone number" value={viewer.phone} editable={false} />}
+          {viewer.phone ? <Field label="Phone number" icon={DPhone} value={viewer.phone} editable={false} style={{ marginTop: 14 }} /> : null}
 
-          <Text variant="overline" style={styles.overline}>
+          <T size={20} weight={700} lh={26} ls={-3} style={{ marginTop: 28 }}>
             Change password
-          </Text>
-          <View style={styles.group}>
-            <TextField
-              label="New password"
-              password
-              value={next}
-              onChangeText={(t) => {
-                setNext(t);
-                setErrors((e) => ({ ...e, next: undefined }));
-              }}
-              error={errors.next}
-              placeholder="Leave empty to keep your password"
-              autoComplete="new-password"
-              textContentType="newPassword"
-            />
-            {passwordChanging && <PasswordRules password={next} />}
-          </View>
-
-          <TextField
+          </T>
+          <Field
+            label="New password"
+            icon={DLock}
+            password
+            value={next}
+            onChangeText={(t) => {
+              setNext(t);
+              setErrors((e) => ({ ...e, next: undefined }));
+            }}
+            error={errors.next}
+            placeholder="Leave blank to keep your password"
+            autoComplete="new-password"
+            textContentType="newPassword"
+            style={{ marginTop: 14 }}
+          />
+          {passwordChanging && <PasswordRules password={next} />}
+          <Field
             label="Current password"
+            icon={DLock}
             password
             value={current}
             onChangeText={(t) => {
@@ -132,22 +128,14 @@ export default function LoginDetails() {
               setErrors((e) => ({ ...e, current: undefined }));
             }}
             error={errors.current}
-            helper="Needed to save any change here."
+            placeholder="Required to save changes"
             autoComplete="current-password"
             textContentType="password"
+            style={{ marginTop: 14 }}
           />
-
-          <ListGroup>
-            <ListRow icon={Trash} title="Delete account" tone="danger" onPress={() => router.push("/settings/delete-account")} />
-          </ListGroup>
+          <Link label="Delete account" color="danger" onPress={() => router.push("/settings/delete-account")} style={{ alignSelf: "center", marginTop: 22 }} />
         </View>
       )}
-    </Screen>
+    </Page>
   );
 }
-
-const styles = StyleSheet.create({
-  body: { gap: spacing.lg, paddingTop: spacing.sm },
-  overline: { marginTop: spacing.md },
-  group: { gap: spacing.md },
-});

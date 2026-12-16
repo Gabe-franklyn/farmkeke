@@ -1,110 +1,90 @@
-// M-84 Saved addresses.
+// M-84 Saved addresses (045): each address as a soft card with its label
+// icon, an Edit button, the label eyebrow, the street and the area and
+// landmark; the default first. With none saved, the 115 state.
 import { api } from "@convex/_generated/api";
 import { useQuery } from "convex/react";
 import { router } from "expo-router";
-import { Edit, Offline, Pin, Plus } from "@/components/icons";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { Button, EmptyState, Screen, ScreenHeader, Skeleton, StatusBadge, Text, useIsOffline } from "@/components/ui";
-import { ADDRESS_ICONS, ADDRESS_LABELS } from "@/features/account/addressLabels";
+import { Pressable, View } from "react-native";
+import { Page } from "@/components/design/Page";
+import { Action, Eyebrow, PageHead, Spinner, T } from "@/components/design/primitives";
+import { StateScreen } from "@/components/design/StateScreen";
+import { DHome, DPin } from "@/components/icons/design";
+import { useIsOffline } from "@/components/ui";
+import { ADDRESS_LABELS } from "@/features/account/addressLabels";
 import { useAccount } from "@/features/account/useAccount";
-import { borders, colors, radii, spacing } from "@/theme/tokens";
-import { themed, useScheme } from "@/theme/theme";
-
+import { useTheme } from "@/theme/theme";
 
 export default function SavedAddresses() {
-  useScheme();
+  const { c } = useTheme();
   useAccount();
   const addresses = useQuery(api.addresses.list);
   const offline = useIsOffline();
   const add = () => router.push("/settings/addresses/new");
+  const back = () => (router.canGoBack() ? router.back() : router.replace("/account"));
 
+  if (addresses !== undefined && addresses.length === 0) {
+    return (
+      <StateScreen
+        art="115"
+        icon={DPin}
+        eyebrow="Addresses"
+        title="No saved addresses"
+        message="Save your delivery locations for a faster checkout."
+        onBack={back}
+        action={{ label: "Add address", onPress: add }}
+      />
+    );
+  }
+
+  const sorted = addresses ? [...addresses].sort((a, b) => Number(b.isDefault) - Number(a.isDefault)) : [];
   return (
-    <Screen
-      header={<ScreenHeader title="Saved addresses" />}
-      footer={addresses && addresses.length > 0 ? <Button label="Add address" icon={Plus} fullWidth onPress={add} /> : undefined}
-    >
+    <Page brand onBack={back}>
+      <PageHead title="Saved addresses" />
       {addresses === undefined ? (
         offline ? (
-          <EmptyState icon={Offline} title="Can't load your addresses" message="Check your mobile data or Wi-Fi, then try again." />
+          <T size={15} lh={21} color="secondary" style={{ marginTop: 26, marginHorizontal: 20 }}>
+            Can't load your addresses. Check your mobile data or Wi-Fi, then try again.
+          </T>
         ) : (
-          <View style={styles.list}>
-            <Skeleton height={96} radius={radii.lg} />
-            <Skeleton height={96} radius={radii.lg} />
-          </View>
+          <Spinner style={{ marginTop: 40 }} />
         )
-      ) : addresses.length === 0 ? (
-        <View style={styles.center}>
-          <EmptyState
-            icon={Pin}
-            title="No saved addresses"
-            message="Save where you'd like deliveries to go, and checkout gets faster."
-            actionLabel="Add address"
-            onAction={add}
-          />
-        </View>
       ) : (
-        <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
-          {addresses.map((address) => {
-            const Icon = ADDRESS_ICONS[address.label];
+        <View style={{ marginTop: 26, marginHorizontal: 20, gap: 14 }}>
+          {sorted.map((address) => {
+            const label = ADDRESS_LABELS[address.label];
+            const where = [address.area?.name, address.landmark].filter(Boolean).join(" • ");
             return (
-              <Pressable
-                key={address._id}
-                accessibilityRole="button"
-                accessibilityLabel={`${ADDRESS_LABELS[address.label]}${address.isDefault ? ", default" : ""}. ${address.street}. Edit`}
-                onPress={() => router.push(`/settings/addresses/${address._id}`)}
-                style={[styles.card, address.isDefault && styles.cardDefault]}
-              >
-                <View style={styles.icon}>
-                  <Icon size={18} color={colors.forest} />
-                </View>
-                <View style={styles.copy}>
-                  <View style={styles.titleRow}>
-                    <Text variant="bodyMedium">{ADDRESS_LABELS[address.label]}</Text>
-                    {address.isDefault && <StatusBadge label="Default" tone="brand" />}
+              <View key={address._id} style={{ borderRadius: 24, backgroundColor: c.soft, paddingTop: 17, paddingHorizontal: 17, paddingBottom: 42 }}>
+                <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between" }}>
+                  <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: address.isDefault ? c.action : c.card, alignItems: "center", justifyContent: "center" }}>
+                    <DHome size={21} color={address.isDefault ? c.onAction : c.accent} />
                   </View>
-                  <Text variant="body">{address.street}</Text>
-                  <Text variant="small">
-                    {address.landmark}
-                    {address.area ? ` · ${address.area.name}` : ""}
-                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Edit ${label}${address.isDefault ? ", default" : ""}: ${address.street}`}
+                    onPress={() => router.push(`/settings/addresses/${address._id}`)}
+                    style={({ pressed }) => ({ width: 84, height: 43, borderRadius: 17, backgroundColor: c.card, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.7 : 1 })}
+                  >
+                    <T size={15} weight={600} lh={20} color="accent">
+                      Edit
+                    </T>
+                  </Pressable>
                 </View>
-                <View style={styles.edit}>
-                  <Edit size={14} color={colors.forest} />
-                  <Text variant="label" color={colors.forest}>
-                    Edit
-                  </Text>
-                </View>
-              </Pressable>
+                <Eyebrow style={{ marginTop: 26, marginLeft: 2 }}>{address.isDefault ? `${label} / Default` : label}</Eyebrow>
+                <T size={23} weight={700} lh={30} ls={-3} style={{ marginTop: 13, marginLeft: 1 }}>
+                  {address.street}
+                </T>
+                {where ? (
+                  <T size={15} lh={20} color="secondary" style={{ marginTop: 12, marginLeft: 2 }}>
+                    {where}
+                  </T>
+                ) : null}
+              </View>
             );
           })}
-        </ScrollView>
+          <Action label="Add address" variant="soft" onPress={add} />
+        </View>
       )}
-    </Screen>
+    </Page>
   );
 }
-
-const styles = themed(() => (StyleSheet.create({
-  center: { flex: 1, justifyContent: "center" },
-  list: { gap: spacing.md, paddingBottom: spacing.xl },
-  card: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radii.lg,
-    borderWidth: borders.hairline,
-    borderColor: colors.line,
-  },
-  cardDefault: { borderColor: colors.forest, borderWidth: 1 },
-  icon: {
-    width: 36,
-    height: 36,
-    borderRadius: radii.sm,
-    backgroundColor: colors.tint,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  copy: { flex: 1, gap: 2 },
-  titleRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  edit: { flexDirection: "row", alignItems: "center", gap: spacing.xxs },
-})));

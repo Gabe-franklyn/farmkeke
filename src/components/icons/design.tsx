@@ -81,3 +81,6 @@ export const DLocate = memo(function DLocate({ size = 24, color, strokeWidth = 1
     </Svg>
   );
 }) as unknown as IconComponent;
+
+/** Appearance: a circle split light and dark (not in the v3 master set; drawn to match its 1.8 line). */
+export const DAppearance = line(["M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0M12 3V21M12 7.5H16.5M12 12H19.5M12 16.5H16.5"], "DAppearance");
