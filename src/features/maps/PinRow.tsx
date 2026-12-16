@@ -1,6 +1,7 @@
 import { StyleSheet, View } from "react-native";
 import { Pin, PinCheck } from "@/components/icons";
-import { Button, Text } from "@/components/ui";
+import { Link, Spinner, T } from "@/components/design/primitives";
+import { DPin } from "@/components/icons/design";
 import { colors, spacing } from "@/theme/tokens";
 import { themed, useScheme } from "@/theme/theme";
 
@@ -22,20 +23,26 @@ export function PinRow({
   return (
     <View style={styles.row}>
       <View style={[styles.icon, set && styles.iconOn]}>
-        {set ? <PinCheck size={22} color={colors.forest} variant="solid" /> : <Pin size={22} color={colors.forest} />}
+        {set ? <PinCheck size={21} color={colors.forest} variant="solid" /> : <DPin size={21} color={colors.limeInk} />}
       </View>
       <View style={styles.flex}>
-        <Text variant="label">Drop-off pin</Text>
-        <Text variant="small">{subtitle}</Text>
+        <T size={16} weight={600} lh={21}>
+          Drop-off pin
+        </T>
+        <T size={13} lh={19} color="secondary" style={styles.sub}>
+          {subtitle}
+        </T>
       </View>
-      <Button label={buttonLabel} variant="secondary" size="small" loading={loading} onPress={onPress} />
+      {loading ? <Spinner /> : <Link label={buttonLabel} size={13} onPress={onPress} style={styles.link} />}
     </View>
   );
 }
 
 const styles = themed(() => (StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  icon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surfaceSoft, alignItems: "center", justifyContent: "center" },
-  iconOn: { backgroundColor: colors.lime },
+  row: { flexDirection: "row", alignItems: "center", gap: 13, minHeight: 70 },
+  icon: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.surfaceSoft, alignItems: "center", justifyContent: "center" },
+  iconOn: { backgroundColor: colors.tint },
   flex: { flex: 1 },
+  sub: { marginTop: 2 },
+  link: { alignSelf: "center" },
 })));

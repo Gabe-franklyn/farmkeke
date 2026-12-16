@@ -112,7 +112,8 @@ const styles = StyleSheet.create({
   labels: { flexDirection: "row", marginTop: 8, paddingHorizontal: 1 },
   label: { flex: 1 },
   content: { paddingHorizontal: 20, paddingBottom: 24 },
-  title: { marginTop: 27, lineHeight: 38 },
+  // The reference wraps long titles a little earlier than the full width
+  title: { marginTop: 27, lineHeight: 38, maxWidth: 360 },
   subtitle: { marginTop: 9, marginLeft: 1 },
   body: { marginTop: 24, gap: 14 },
   footer: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 16, gap: 8 },

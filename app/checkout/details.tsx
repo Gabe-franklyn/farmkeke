@@ -1,4 +1,4 @@
-// M-34 Delivery address (with M-35's drop-off pin) or the pickup summary,
+// M-34 Delivery address (design 027) (with M-35's drop-off pin) or the pickup summary,
 // depending on M-33. Delivery has no time slot: the shopper can say when
 // suits them in the note, and staff agree the time with the rider when they
 // price the delivery. The bill (delivery and pickup alike) comes by email
@@ -7,35 +7,28 @@ import { api } from "@convex/_generated/api";
 import { useQuery } from "convex/react";
 import { router } from "expo-router";
 import { useRef, useState } from "react";
-import { Pressable, StyleSheet, View, type TextInput } from "react-native";
-import { CheckCircle, Home, Mail, Receipt, Shop, Truck, type IconComponent } from "@/components/icons";
-import { Button, Skeleton, Text, TextField } from "@/components/ui";
-import { Card, CheckoutShell } from "@/features/checkout/CheckoutShell";
+import { Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Action, Field, NavRow, T, ts } from "@/components/design/primitives";
+import { DArrow, DCard, DDown, DHome, DMail, DPin, DStore } from "@/components/icons/design";
+import { CheckoutShell } from "@/features/checkout/CheckoutShell";
 import { useCheckoutDraft, type CheckoutDraft } from "@/features/checkout/draft";
 import { groupByFarm, useQuote } from "@/features/checkout/useQuote";
 import { PinPicker } from "@/features/maps/PinPicker";
 import { formatHours } from "@/lib/hours";
 import { formatNaira } from "@/lib/money";
 import { isEmail } from "@/lib/session";
-import { borders, colors, radii, spacing } from "@/theme/tokens";
-import { themed, useScheme } from "@/theme/theme";
+import { useTheme } from "@/theme/theme";
 
 export default function Details() {
-  useScheme();
   const fulfilment = useCheckoutDraft((s) => s.fulfilment);
   return fulfilment === "pickup" ? <PickupDetails /> : <DeliveryDetails />;
 }
 
-const BILL_STEPS: { icon: IconComponent; title: string; body: string }[] = [
-  { icon: Truck, title: "The farm accepts", body: "Farms have up to 24 hours. They start packing straight away." },
-  { icon: Receipt, title: "We send your bill", body: "Products plus delivery, once a rider is arranged. By email, text and in the app." },
-  { icon: Mail, title: "You pay within 12 hours", body: "Then the rider brings your order. Confirm it arrived, or report a problem." },
-];
 
 type Errors = Partial<Record<"street" | "landmark" | "email", string>>;
 
 function DeliveryDetails() {
-  useScheme();
+  const { c } = useTheme();
   const { quote, area } = useQuote("delivery");
   const viewer = useQuery(api.users.viewer);
   const signedIn = viewer != null && !viewer.isGuest;
@@ -82,109 +75,103 @@ function DeliveryDetails() {
   };
 
   return (
-    <CheckoutShell
-      step={3}
-      title="Where should we deliver?"
-      subtitle="Add clear directions so our rider finds you first time."
-      footer={<Button label="Continue to review" size="large" pill fullWidth onPress={next} />}
-    >
-      {inArea.length > 0 ? (
-        <View style={styles.saved}>
-          <Text variant="overline">Your saved addresses</Text>
-          {inArea.map((a) => {
-            const chosen = a.street === addr.street && a.landmark === addr.landmark;
-            return (
-              <Pressable
-                key={a._id}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: chosen }}
-                onPress={() => use(a)}
-                style={[styles.savedRow, chosen && styles.savedRowOn]}
-              >
-                <Home size={20} color={colors.forest} variant={chosen ? "solid" : "line"} />
-                <View style={styles.flex}>
-                  <Text variant="label" numberOfLines={1}>
-                    {a.street}
-                  </Text>
-                  <Text variant="small" numberOfLines={1}>
-                    {a.landmark}
-                  </Text>
-                </View>
-                {chosen ? <CheckCircle size={20} color={colors.limeInk} variant="solid" /> : null}
-              </Pressable>
-            );
-          })}
-        </View>
-      ) : null}
+    <CheckoutShell step={3} title="Where should we deliver?" footer={<Action label="Continue" icon={DArrow} onPress={next} />}>
+      {inArea.map((a) => {
+        const chosen = a.street === addr.street && a.landmark === addr.landmark;
+        return (
+          <Pressable
+            key={a._id}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: chosen }}
+            accessibilityLabel={`${a.street}, ${a.landmark}`}
+            onPress={() => use(a)}
+            style={[styles.saved, { backgroundColor: chosen ? c.selection : c.soft }]}
+          >
+            <DHome size={22} color={c.text} />
+            <View style={styles.flex}>
+              <T size={16} weight={600} lh={21} numberOfLines={1}>
+                {a.street}
+              </T>
+              <T size={13} lh={17} color="secondary" numberOfLines={1} style={styles.savedSub}>
+                {a.landmark}
+              </T>
+            </View>
+            {chosen ? (
+              <T size={13} weight={600} lh={17} color="accent">
+                Saved
+              </T>
+            ) : null}
+          </Pressable>
+        );
+      })}
 
-      <Card>
-        <TextField label="Street address" placeholder="12 Wetheral Road" value={addr.street} onChangeText={set("street")} error={errors.street} autoComplete="street-address" returnKeyType="next" onSubmitEditing={() => landmarkRef.current?.focus()} />
-        <TextField ref={landmarkRef} label="Nearest landmark" placeholder="Opposite the filling station" value={addr.landmark} onChangeText={set("landmark")} error={errors.landmark} returnKeyType="next" />
-        <View style={styles.areaRow}>
-          <View style={styles.flex}>
-            <Text variant="small">Area</Text>
-            <Text variant="bodyMedium">{area ? `${area.name}, ${area.state}` : "Not chosen yet"}</Text>
-          </View>
-          <Text variant="label" color={colors.limeInk} accessibilityRole="link" onPress={() => router.push({ pathname: "/choose-area", params: { from: "checkout" } })}>
-            {area ? "Change" : "Choose area"}
-          </Text>
+      <Field icon={DPin} label="Street address" placeholder="12 Wetheral Road" value={addr.street} onChangeText={set("street")} error={errors.street} autoComplete="street-address" returnKeyType="next" onSubmitEditing={() => landmarkRef.current?.focus()} />
+      <Field ref={landmarkRef} icon={DPin} label="Nearest landmark" placeholder="Opposite the filling station" value={addr.landmark} onChangeText={set("landmark")} error={errors.landmark} returnKeyType="next" />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Area: ${area ? `${area.name}, ${area.state}` : "not chosen"}. Change area`}
+        onPress={() => router.push({ pathname: "/choose-area", params: { from: "checkout" } })}
+        style={[styles.area, { backgroundColor: c.card, borderColor: c.rule }]}
+      >
+        <DPin size={20} color={c.accent} />
+        <View style={styles.flex}>
+          <T size={13} weight={600} lh={17} color="secondary">
+            Area
+          </T>
+          <T size={15} weight={500} lh={20} style={styles.areaValue}>
+            {area ? `${area.name}, ${area.state}` : "Choose your area"}
+          </T>
         </View>
-        <PinPicker
-          value={addr.latitude !== undefined && addr.longitude !== undefined ? { latitude: addr.latitude, longitude: addr.longitude } : undefined}
-          onChange={(c) => setAddr((x) => ({ ...x, latitude: c.latitude, longitude: c.longitude }))}
-        />
-        <TextField
-          label="Note for the rider (optional)"
-          placeholder="Blue gate. Call when you arrive. Best after 4pm."
+        <DDown size={20} color={c.text} />
+      </Pressable>
+      <PinPicker
+        value={addr.latitude !== undefined && addr.longitude !== undefined ? { latitude: addr.latitude, longitude: addr.longitude } : undefined}
+        onChange={(coords) => setAddr((x) => ({ ...x, latitude: coords.latitude, longitude: coords.longitude }))}
+      />
+      <View style={[styles.note, { backgroundColor: c.card, borderColor: c.rule }]}>
+        <T size={13} weight={600} lh={17} color="secondary">
+          Rider note (optional)
+        </T>
+        <TextInput
           value={addr.note}
           onChangeText={set("note")}
           maxLength={200}
           multiline
+          placeholder="Blue gate. Please call on arrival."
+          placeholderTextColor={c.placeholder}
+          selectionColor={c.accent}
+          accessibilityLabel="Rider note (optional)"
+          style={[ts(15, 500, 20), styles.noteInput, { color: c.text }]}
         />
-      </Card>
-
-      <Card>
-        <Text variant="heading">How you'll pay</Text>
-        <Text variant="caption">
-          Nothing to pay now. Products come to <Text variant="label">{formatNaira(quote?.itemsTotalKobo ?? 0)}</Text>; delivery is priced
-          for your address once a rider is arranged.
-        </Text>
-        <View style={styles.steps}>
-          {BILL_STEPS.map(({ icon: Icon, title, body }) => (
-            <View key={title} style={styles.step}>
-              <View style={styles.stepIcon}>
-                <Icon size={18} color={colors.forest} />
-              </View>
-              <View style={styles.flex}>
-                <Text variant="label">{title}</Text>
-                <Text variant="small">{body}</Text>
-              </View>
-            </View>
-          ))}
-        </View>
-        {needsEmail ? (
-          <TextField
-            label="Email for your bill"
-            placeholder="ada@example.com"
-            value={email}
-            onChangeText={(t) => {
-              setEmail(t);
-              if (errors.email) setErrors((x) => ({ ...x, email: undefined }));
-            }}
-            error={errors.email}
-            helper="We'll also text it to your phone."
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoComplete="email"
-          />
-        ) : null}
-      </Card>
+      </View>
+      {needsEmail ? (
+        <Field
+          icon={DMail}
+          label="Email for your bill"
+          placeholder="ada@example.com"
+          value={email}
+          onChangeText={(t) => {
+            setEmail(t);
+            if (errors.email) setErrors((x) => ({ ...x, email: undefined }));
+          }}
+          error={errors.email}
+          helper="We’ll also text it to your phone."
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoComplete="email"
+        />
+      ) : null}
+      <View style={[styles.guidance, { backgroundColor: c.soft }]}>
+        <DCard size={19} color={c.accent} />
+        <T size={14} lh={21} style={styles.flex}>
+          {`Nothing to pay now. Your products cost ${formatNaira(quote?.itemsTotalKobo ?? 0)}. We add delivery after the farm accepts.`}
+        </T>
+      </View>
     </CheckoutShell>
   );
 }
 
 function PickupDetails() {
-  useScheme();
   const { quote, lines } = useQuote("pickup");
   const farms = groupByFarm(lines);
   const quoted = new Map((quote?.farms ?? []).map((f) => [f.farmId as string, f]));
@@ -207,66 +194,52 @@ function PickupDetails() {
     <CheckoutShell
       step={3}
       title={`Collect from the ${many ? "farms" : "farm"}`}
-      subtitle={`Nothing to pay now. Once the ${many ? "farms accept" : "farm accepts"}, we send your bill, and you have 12 hours to pay. When ${many ? "each order is" : "your order is"} ready, we send the farm's address and your 4-digit pickup code. You have 3 days to collect.`}
-      footer={<Button label="Continue to review" size="large" pill fullWidth onPress={next} />}
+      subtitle={`Nothing to pay now. Once the ${many ? "farms accept" : "farm accepts"}, we send your bill, and you have 12 hours to pay. When ${many ? "each order is" : "your order is"} ready, we send the farm’s address and your 4-digit pickup code. You have 3 days to collect.`}
+      footer={<Action label="Continue" icon={DArrow} onPress={next} />}
     >
       {needsEmail ? (
-        <Card>
-          <TextField
-            label="Email for your bill"
-            placeholder="ada@example.com"
-            value={email}
-            onChangeText={(v) => {
-              setEmail(v);
-              if (emailError) setEmailError(undefined);
-            }}
-            error={emailError}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoComplete="email"
-            helper="We'll also text it to your phone."
-          />
-        </Card>
+        <Field
+          icon={DMail}
+          label="Email for your bill"
+          placeholder="ada@example.com"
+          value={email}
+          onChangeText={(v) => {
+            setEmail(v);
+            if (emailError) setEmailError(undefined);
+          }}
+          error={emailError}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoComplete="email"
+          helper="We’ll also text it to your phone."
+        />
       ) : null}
-      {farms.map((g) => {
-        const f = quoted.get(g.farmId);
-        return (
-          <Card key={g.farmId} style={styles.farm}>
-            <View style={styles.stepIcon}>
-              <Shop size={20} color={colors.forest} />
-            </View>
-            <View style={styles.flex}>
-              <Text variant="heading">{g.farmName}</Text>
-              {quote === undefined ? <Skeleton height={16} width={180} /> : <Text variant="caption">{f?.collectionArea ?? ""}</Text>}
-              {f?.collectionHours && f.collectionHours.length > 0 ? (
-                <Text variant="small">Hands over orders: {formatHours(f.collectionHours)}</Text>
-              ) : null}
-            </View>
-          </Card>
-        );
-      })}
+      <View>
+        {farms.map((g, i) => {
+          const f = quoted.get(g.farmId);
+          const hours = f?.collectionHours && f.collectionHours.length > 0 ? `Hands over orders: ${formatHours(f.collectionHours)}` : undefined;
+          return (
+            <NavRow
+              key={g.farmId}
+              icon={DStore}
+              title={g.farmName}
+              subtitle={[f?.collectionArea, hours].filter(Boolean).join(" • ") || (quote === undefined ? "…" : undefined)}
+              last={i === farms.length - 1}
+            />
+          );
+        })}
+      </View>
     </CheckoutShell>
   );
 }
 
-const styles = themed(() => (StyleSheet.create({
-  flex: { flex: 1 },
-  saved: { gap: spacing.sm },
-  savedRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radii.lg,
-    backgroundColor: colors.white,
-    borderWidth: borders.strong,
-    borderColor: colors.white,
-  },
-  savedRowOn: { borderColor: colors.lime },
-  areaRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderRadius: radii.md, backgroundColor: colors.surfaceSoft },
-  steps: { gap: spacing.sm },
-  step: { flexDirection: "row", gap: spacing.md, padding: spacing.md, borderRadius: radii.md, backgroundColor: colors.surfaceSoft },
-  stepIcon: { width: 36, height: 36, borderRadius: radii.md, backgroundColor: colors.tint, alignItems: "center", justifyContent: "center" },
-  farm: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md },
-})));
-
+const styles = StyleSheet.create({
+  flex: { flex: 1, minWidth: 0 },
+  saved: { minHeight: 70, borderRadius: 18, flexDirection: "row", alignItems: "center", gap: 16, paddingHorizontal: 18 },
+  savedSub: { marginTop: 3 },
+  area: { minHeight: 72, borderRadius: 17, borderWidth: 1, flexDirection: "row", alignItems: "center", gap: 13, paddingLeft: 17, paddingRight: 18 },
+  areaValue: { marginTop: 6 },
+  note: { minHeight: 118, borderRadius: 17, borderWidth: 1, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12 },
+  noteInput: { marginTop: 6, flex: 1, minHeight: 60, padding: 0, textAlignVertical: "top", ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : {}) },
+  guidance: { borderRadius: 15, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 14 },
+});
