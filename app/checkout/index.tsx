@@ -1,4 +1,4 @@
-// M-39 Contact details: who the farm and rider should reach. Prefilled from
+// M-39 Contact details (design 025): who the farm and rider should reach. Prefilled from
 // the account or the last order on this phone (checkout.contactDefaults). No
 // code is sent to the phone.
 import { api } from "@convex/_generated/api";
@@ -6,19 +6,22 @@ import { useQuery } from "convex/react";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View, type TextInput } from "react-native";
-import { User } from "@/components/icons";
-import { Button, Text, TextField } from "@/components/ui";
-import { Card, CheckoutShell } from "@/features/checkout/CheckoutShell";
+import { Image } from "expo-image";
+import { Action, Field, T } from "@/components/design/primitives";
+import { DAccount, DArrow, DMail, DPhone } from "@/components/icons/design";
+import { CheckoutShell } from "@/features/checkout/CheckoutShell";
+import { formatNaira } from "@/lib/money";
+import { useCart } from "@/store/cart";
 import { useCheckoutDraft } from "@/features/checkout/draft";
 import { displayPhone, validPhone } from "@/lib/phone";
 import { isEmail } from "@/lib/session";
-import { colors, radii, spacing } from "@/theme/tokens";
-import { themed, useScheme } from "@/theme/theme";
+import { useTheme } from "@/theme/theme";
 
 type Errors = Partial<Record<"name" | "phone" | "email", string>>;
 
 export default function Contact() {
-  useScheme();
+  const { c } = useTheme();
+  const lines = useCart((s) => s.lines);
   const viewer = useQuery(api.users.viewer);
   const defaults = useQuery(api.checkout.contactDefaults, {});
   const saved = useCheckoutDraft((s) => s.contact);
@@ -60,86 +63,129 @@ export default function Contact() {
     router.push("/checkout/method");
   };
 
+  const itemCount = lines.reduce((n, l) => n + l.quantity, 0);
+  const itemsTotal = lines.reduce((n, l) => n + l.priceKobo * l.quantity, 0);
+  const farms = [...new Set(lines.map((l) => l.farmName))];
+
   return (
     <CheckoutShell
       step={1}
-      title="Your contact details"
-      subtitle="So the farm and our rider can reach you about this order."
-      footer={<Button label="Continue" size="large" pill fullWidth onPress={next} />}
+      title="Who’s receiving this order?"
+      subtitle="Your farmer or rider may need to reach you."
+      footer={<Action label="Continue" icon={DArrow} onPress={next} />}
     >
       {viewer !== undefined && !signedIn ? (
-        <Pressable accessibilityRole="link" onPress={() => router.push("/sign-in")} style={styles.signIn}>
-          <User size={20} color={colors.forest} />
-          <Text variant="label" numberOfLines={1} style={styles.flex}>
+        <Pressable accessibilityRole="link" onPress={() => router.push("/sign-in")} style={[styles.signIn, { backgroundColor: c.selection }]}>
+          <DAccount size={20} color={c.accent} />
+          <T size={14} weight={500} lh={19} numberOfLines={1} style={styles.flex}>
             Have an account? Check out faster
-          </Text>
-          <Text variant="label" color={colors.limeInk}>
+          </T>
+          <T size={14} weight={600} lh={19} color="accent">
             Sign in
-          </Text>
+          </T>
         </Pressable>
       ) : null}
-      <Card>
-        <TextField
-          label="Full name"
-          placeholder="Adaeze Nwankwo"
-          value={form.name}
-          onChangeText={set("name")}
-          error={errors.name}
-          autoComplete="name"
-          textContentType="name"
-          autoCapitalize="words"
-          returnKeyType="next"
-          onSubmitEditing={() => phoneRef.current?.focus()}
-        />
-        <TextField
-          ref={phoneRef}
-          label="Phone number"
-          placeholder="0803 123 4567"
-          value={form.phone}
-          onChangeText={set("phone")}
-          error={errors.phone}
-          helper="We'll send order updates to this number. No code needed."
-          keyboardType="phone-pad"
-          autoComplete="tel"
-          textContentType="telephoneNumber"
-          returnKeyType="next"
-          onSubmitEditing={() => emailRef.current?.focus()}
-        />
-        <TextField
-          ref={emailRef}
-          label="Email (optional)"
-          placeholder="adaeze@example.com"
-          value={form.email}
-          onChangeText={set("email")}
-          error={errors.email}
-          helper="Add it to get your receipt and order updates by email."
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoComplete="email"
-          autoCorrect={false}
-          returnKeyType="done"
-          onSubmitEditing={next}
-        />
-      </Card>
+      <View>
+        <View style={[styles.group, { backgroundColor: c.card, borderColor: errors.name || errors.phone ? c.danger : c.rule }]}>
+          <Field
+            bare
+            icon={DAccount}
+            iconSize={21}
+            label="Full name"
+            valueSize={17}
+            placeholder="Amaka Obi"
+            value={form.name}
+            onChangeText={set("name")}
+            autoComplete="name"
+            textContentType="name"
+            autoCapitalize="words"
+            returnKeyType="next"
+            onSubmitEditing={() => phoneRef.current?.focus()}
+            style={styles.groupRow}
+          />
+          <View style={[styles.groupRule, { backgroundColor: c.rule }]} />
+          <Field
+            ref={phoneRef}
+            bare
+            icon={DPhone}
+            iconSize={21}
+            label="Phone number"
+            valueSize={17}
+            placeholder="0803 123 4567"
+            value={form.phone}
+            onChangeText={set("phone")}
+            keyboardType="phone-pad"
+            autoComplete="tel"
+            textContentType="telephoneNumber"
+            returnKeyType="next"
+            onSubmitEditing={() => emailRef.current?.focus()}
+            style={styles.groupRow}
+          />
+        </View>
+        <T size={14} lh={21} color={errors.name || errors.phone ? "danger" : "secondary"} style={styles.groupHelp} accessibilityLiveRegion="polite">
+          {errors.name ?? errors.phone ?? "We’ll text order updates to this number. No verification needed."}
+        </T>
+      </View>
+      <Field
+        ref={emailRef}
+        icon={DMail}
+        label="Email (optional)"
+        placeholder="amaka@example.com"
+        value={form.email}
+        onChangeText={set("email")}
+        error={errors.email}
+        helper="For receipts and order updates."
+        keyboardType="email-address"
+        autoCapitalize="none"
+        autoComplete="email"
+        autoCorrect={false}
+        returnKeyType="done"
+        onSubmitEditing={next}
+        style={styles.email}
+      />
+      {lines.length > 0 ? (
+        <View style={[styles.preview, { backgroundColor: c.soft }]}>
+          <View style={styles.faces}>
+            {lines.slice(0, 2).map((l, i) => (
+              <View key={`${l.listingId}:${l.unitId}`} style={[styles.face, { backgroundColor: c.card, left: i * 35 }]}>
+                {l.imageUrl ? <Image source={{ uri: l.imageUrl }} style={styles.facePhoto} contentFit="cover" /> : <View style={[styles.facePhoto, { backgroundColor: c.selection }]} />}
+              </View>
+            ))}
+          </View>
+          <View style={styles.flex}>
+            <T size={16} weight={600} lh={21}>
+              {`${itemCount} ${itemCount === 1 ? "item" : "items"}`}
+            </T>
+            <T size={13} weight={500} lh={17} color="secondary" numberOfLines={1} style={styles.previewFarm}>
+              {farms.length === 1 ? farms[0] : `${farms.length} farms`}
+            </T>
+          </View>
+          <T size={17} weight={700} lh={23}>
+            {formatNaira(itemsTotal)}
+          </T>
+        </View>
+      ) : null}
       {viewer !== undefined && !signedIn ? (
-        <Text variant="small" style={styles.note}>
-          Your order is remembered on this phone. Only this phone can report a problem with it, unless you save an account after
-          ordering.
-        </Text>
+        <T size={13} lh={18} color="secondary" style={styles.note}>
+          Your order is remembered on this phone. Only this phone can report a problem with it, unless you save an account after ordering.
+        </T>
       ) : null}
     </CheckoutShell>
   );
 }
 
-const styles = themed(() => (StyleSheet.create({
-  flex: { flex: 1 },
-  signIn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: radii.lg,
-    backgroundColor: colors.tint,
-  },
-  note: { paddingHorizontal: spacing.xs },
-})));
+const styles = StyleSheet.create({
+  flex: { flex: 1, minWidth: 0 },
+  signIn: { flexDirection: "row", alignItems: "center", gap: 10, padding: 14, borderRadius: 15 },
+  group: { borderRadius: 20, borderWidth: 1, paddingVertical: 4 },
+  groupRow: { paddingVertical: 14 },
+  groupRule: { height: 1, marginLeft: 54, marginRight: 16 },
+  groupHelp: { marginTop: 11, marginLeft: 1 },
+  email: { marginTop: 10 },
+  preview: { marginTop: 44, height: 79, borderRadius: 20, flexDirection: "row", alignItems: "center", paddingLeft: 14, paddingRight: 18, gap: 16 },
+  faces: { width: 88, height: 53 },
+  face: { position: "absolute", top: 0, width: 53, height: 53, borderRadius: 27, alignItems: "center", justifyContent: "center" },
+  facePhoto: { width: 49, height: 49, borderRadius: 25 },
+  previewFarm: { marginTop: 4 },
+  note: { marginTop: 4, paddingHorizontal: 2 },
+});
