@@ -39,7 +39,7 @@ type Method = "card" | "bank_transfer" | "ussd";
 type Phase = "auto" | "choose" | "confirming" | "awaiting";
 
 const METHODS: { id: Method; label: string; short: string; body: string; icon: IconComponent }[] = [
-  { id: "card", label: "Card", short: "Card", body: "Pay with your debit or credit card through Paystack. Paystack asks for the number, expiry and CVV.", icon: DCard },
+  { id: "card", label: "Card", short: "Card", body: "Pay with your debit or credit card through Paystack. You can also use a bank transfer or dial USSD from your registered phone.", icon: DCard },
   { id: "bank_transfer", label: "Bank transfer", short: "Transfer", body: "Paystack gives you an account number. Confirmed automatically, usually within minutes.", icon: DStore },
   { id: "ussd", label: "USSD", short: "USSD", body: "Dial a code from the phone number linked to your bank account.", icon: DPhone },
 ];

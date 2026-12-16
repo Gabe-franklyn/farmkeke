@@ -1,4 +1,4 @@
-// M-47 Order placed, with M-49 Save your details for guests. Clears the cart
+// M-47 Order placed (design 030), with M-49 Save your details for guests. Clears the cart
 // once the checkout is paid (pickup) or placed (delivery, paid later by
 // bill). A guest can turn their details into an account; their orders move
 // into it (startGuestClaim → sign up → claimGuestOrders).
@@ -27,10 +27,13 @@ import { claimPendingGuestOrders, useClaim } from "@/store/claim";
 import { usePrefs } from "@/store/prefs";
 import { colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
-import { themed, useScheme } from "@/theme/theme";
+import { themed, useScheme, useTheme } from "@/theme/theme";
+import { OrderTicket, Stages, type Stage } from "@/components/design/order";
+import { Action, NavRow, Title, TopBar } from "@/components/design/primitives";
+import { DArrow, DStore } from "@/components/icons/design";
 
 export default function OrderPlaced() {
-  useScheme();
+  const { c } = useTheme();
   const { checkoutId } = useLocalSearchParams<{ checkoutId: string }>();
   const { isLoading: authLoading } = useConvexAuth();
   const live = useQuery(api.orders.consumer.placedSummary, authLoading ? "skip" : { checkoutId });
@@ -96,114 +99,66 @@ export default function OrderPlaced() {
   const street = summary.address?.street ?? (draft.placed?.checkoutId === checkoutId ? draft.placed.street : undefined);
   const many = orders.length > 1;
 
-  const steps = [
-    { title: many ? "The farms accept your orders" : "The farm accepts your order", detail: "Usually within a few hours" },
-    ...(delivery
-      ? [
-          { title: "We price the delivery and send your bill", detail: "By email, text and in the app. You'll have 12 hours to pay." },
-          { title: street ? `A Farmkeke rider delivers to ${street}` : "A Farmkeke rider delivers to your address", detail: "Once you've paid" },
-        ]
-      : [
-          { title: "We send your bill", detail: "By email, text and in the app. You'll have 12 hours to pay." },
-          { title: many ? "Collect each order at its farm" : "Collect your order at the farm", detail: "We'll send the farm's address and your 4-digit code when it's ready. You have 3 days." },
-        ]),
-    { title: "You check everything", detail: "All good? Confirm it, and the farm is paid. Something wrong? Report a problem." },
+  const itemCount = orders.reduce((n, o) => n + o.itemCount, 0);
+  const stages: Stage[] = [
+    { title: many ? "Farms accept" : "Farm accepts", note: "Within 24 hours or the order is cancelled", state: "current" },
+    delivery
+      ? { title: "Delivery priced", note: "Pay within 12 hours of receiving the bill", state: "todo" }
+      : { title: "Bill sent", note: "Pay within 12 hours of receiving the bill", state: "todo" },
+    delivery
+      ? { title: "Rider delivers", note: street ? [street, summary.address?.areaName].filter(Boolean).join(", ") : "To your address", state: "todo" }
+      : { title: many ? "Collect at each farm" : "Collect at the farm", note: "We send the address and your 4-digit code", state: "todo" },
+    { title: "Check your order", note: "Confirm receipt or report a problem", state: "todo" },
   ];
+  const ticketDetail = verify?.needed
+    ? `Confirm it’s you below and we’ll send your ${many ? "orders to the farms" : "order to the farm"}.`
+    : unpaid
+      ? `${plural(itemCount, "item")} • ${formatNaira(summary.itemsTotalKobo ?? summary.totalKobo)}${delivery ? " plus delivery" : ""}. Look for your bill in the app, by email or on ${displayPhone(summary.contact.phone)}.`
+      : `${plural(itemCount, "item")} • ${formatNaira(summary.totalKobo)} paid. We’ll keep you posted in the app and by email.`;
 
   return (
-    <SafeAreaView style={styles.screen}>
+    <SafeAreaView style={[styles.screen, { backgroundColor: c.canvas }]}>
+      <TopBar title={first ? `Thank you, ${first}` : "Thank you"} onBack={() => router.replace("/home")} />
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-        <Stagger>
-          <View style={styles.hero}>
-            <View style={styles.tick}>
-              <Check size={40} color={colors.forest} strokeWidth={2.5} />
-            </View>
-            <Text variant="displaySmall" align="center" accessibilityRole="header" style={styles.heroTitle}>
-              {verify?.needed ? "Almost done" : `Order placed${first ? `. Thank you, ${first}` : ""}`}
-            </Text>
-            <Text variant="body" color={colors.inkSoft} align="center">
-              {verify?.needed
-                ? `Confirm it's you below and we'll send your ${many ? "orders to the farms" : "order to the farm"}. Nothing to pay yet.`
-                : `We've sent your ${many ? "orders to the farms" : "order to the farm"}.${unpaid ? " Nothing to pay yet." : ""} We'll keep you posted in the app and by email, and text ${displayPhone(summary.contact.phone)} your bill.`}
-            </Text>
-          </View>
+        <Title size={32} style={styles.title}>
+          {verify?.needed ? "Almost done" : many ? "Orders placed" : "Order placed"}
+        </Title>
+        <OrderTicket
+          art="030"
+          eyebrow={many ? `${orders.length} orders` : `${orders[0]?.number ?? ""}   /   ${orders[0]?.farmName ?? ""}`}
+          title={billReady ? "Your bill is ready" : unpaid ? "Nothing to pay yet" : "Paid. Thank you"}
+          detail={ticketDetail}
+          action={billReady ? { label: `Pay ${formatNaira(summary.totalKobo)}`, onPress: () => router.push({ pathname: "/pay/[token]", params: { token: summary.payToken! } }) } : undefined}
+          style={styles.ticket}
+        />
 
-          {verify?.needed ? <ConfirmContact checkoutId={checkoutId as Id<"checkouts">} status={verify} /> : null}
+        {verify?.needed ? <ConfirmContact checkoutId={checkoutId as Id<"checkouts">} status={verify} /> : null}
 
-          {billReady ? (
-            <View style={styles.bill}>
-              <Receipt size={24} color={colors.pendingInk} />
-              <View style={styles.flex}>
-                <Text variant="bodyMedium">Your bill is ready: {formatNaira(summary.totalKobo)}</Text>
-                <Text variant="small">Delivery included. Pay before it runs out, or the order is cancelled.</Text>
-              </View>
-              <Button label="Pay" size="small" onPress={() => router.push({ pathname: "/pay/[token]", params: { token: summary.payToken! } })} />
-            </View>
-          ) : null}
-
-          <View style={styles.card}>
-            <View style={styles.cardHead}>
-              <Text variant="heading" style={styles.flex}>
-                Your {many ? "orders" : "order"}
-              </Text>
-              <View style={[styles.badge, unpaid ? styles.badgePending : styles.badgeHeld]}>
-                {unpaid ? null : <ShieldCheck size={14} color={colors.forest} variant="solid" />}
-                <Text variant="small" color={unpaid ? colors.pendingInk : colors.forest} style={styles.semibold}>
-                  {unpaid ? (billReady ? "Bill ready" : "Bill coming soon") : `${formatNaira(summary.totalKobo)} paid`}
-                </Text>
-              </View>
-            </View>
-            {orders.map((o) => (
-              <View key={o._id} style={styles.order}>
-                <Avatar name={o.farmName} size={44} />
-                <View style={styles.flex}>
-                  <Text variant="label" numberOfLines={1} style={styles.semibold}>
-                    {o.number} · {o.farmName}
-                  </Text>
-                  <Text variant="small">
-                    {plural(o.itemCount, "item")} · {formatNaira(o.totalKobo)}
-                    {o.fulfilment === "delivery" ? (o.deliveryPricedAt || o.paid ? " with delivery" : " · delivery priced later") : ""}
-                  </Text>
-                </View>
-              </View>
-            ))}
-            <View style={styles.cardNote}>
-              <Info size={18} color={colors.forest} />
-              <Text variant="small" style={styles.flex}>
-                {delivery
-                  ? many
-                    ? "Farms have up to 24 hours to accept. If one doesn't, that order is left off your bill."
-                    : "The farm has up to 24 hours to accept. If it doesn't, the order is cancelled and you pay nothing."
-                  : many
-                    ? "Farms have up to 24 hours to accept. If one doesn't, that order is refunded in full."
-                    : "The farm has up to 24 hours to accept. If it doesn't, your order is refunded in full."}
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.card}>
-            <Text variant="heading">What happens next</Text>
-            {steps.map((s, i) => (
-              <View key={s.title} style={styles.step}>
-                <View style={[styles.stepNum, i === 0 && styles.stepNumOn]}>
-                  <Text variant="small" color={i === 0 ? colors.ink : colors.inkSoft} style={styles.bold}>
-                    {i + 1}
-                  </Text>
-                </View>
-                <View style={styles.flex}>
-                  <Text variant="label">{s.title}</Text>
-                  <Text variant="small">{s.detail}</Text>
-                </View>
-              </View>
+        {many ? (
+          <View style={styles.orders}>
+            {orders.map((o, i) => (
+              <NavRow
+                key={o._id}
+                icon={DStore}
+                title={`${o.number} · ${o.farmName}`}
+                subtitle={`${plural(o.itemCount, "item")} · ${formatNaira(o.totalKobo)}${o.fulfilment === "delivery" ? (o.deliveryPricedAt || o.paid ? " with delivery" : " · delivery priced later") : ""}`}
+                onPress={() => router.push({ pathname: "/order/[id]", params: { id: o._id } })}
+                last={i === orders.length - 1}
+              />
             ))}
           </View>
+        ) : null}
 
-          {summary.isGuest ? <SaveDetails name={summary.contact.name} email={summary.contact.email ?? ""} count={orders.length} /> : null}
-        </Stagger>
+        <Stages stages={stages} style={styles.stages} />
+
+        {summary.isGuest ? <SaveDetails name={summary.contact.name} email={summary.contact.email ?? ""} count={orders.length} /> : null}
       </ScrollView>
       <View style={styles.footer}>
-        <Button label={`Track your ${many ? "orders" : "order"}`} size="large" pill fullWidth onPress={() => (orders.length === 1 ? router.replace({ pathname: "/order/[id]", params: { id: orders[0]!._id } }) : router.replace("/orders"))} />
-        <Button label="Continue shopping" variant="ghost" fullWidth onPress={() => router.replace("/home")} />
+        <Action
+          label={`Track your ${many ? "orders" : "order"}`}
+          icon={DArrow}
+          onPress={() => (orders.length === 1 ? router.replace({ pathname: "/order/[id]", params: { id: orders[0]!._id } }) : router.replace("/orders"))}
+        />
       </View>
       <PushPrimer side="shop" visible={primer.open} onClose={primer.close} status={primer.status} />
     </SafeAreaView>
@@ -314,7 +269,11 @@ const styles = themed(() => (StyleSheet.create({
   bold: { fontFamily: fonts.bold },
   semibold: { fontFamily: fonts.semibold },
   underline: { textDecorationLine: "underline" },
-  body: { paddingHorizontal: spacing.screen, paddingTop: spacing.xxl, paddingBottom: spacing.xxl, gap: spacing.lg },
+  body: { paddingHorizontal: 20, paddingBottom: 24, gap: 0 },
+  title: { marginTop: 27, lineHeight: 35 },
+  ticket: { marginTop: 26 },
+  orders: { marginTop: 14 },
+  stages: { marginTop: 28 },
   hero: { alignItems: "center", gap: spacing.sm, paddingBottom: spacing.sm },
   tick: { width: 84, height: 84, borderRadius: 42, backgroundColor: colors.lime, alignItems: "center", justifyContent: "center", marginBottom: spacing.xs },
   heroTitle: { fontFamily: fonts.displayBold },
@@ -331,5 +290,5 @@ const styles = themed(() => (StyleSheet.create({
   stepNumOn: { backgroundColor: colors.lime },
   saved: { alignItems: "flex-start" },
   recommended: { alignSelf: "flex-start", backgroundColor: colors.tint, borderRadius: radii.pill, paddingHorizontal: spacing.sm, paddingVertical: 3 },
-  footer: { paddingHorizontal: spacing.screen, paddingTop: spacing.md, paddingBottom: spacing.sm, gap: spacing.xs, backgroundColor: colors.canvas },
+  footer: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 16 },
 })));
