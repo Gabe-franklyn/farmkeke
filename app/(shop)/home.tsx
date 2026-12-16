@@ -6,7 +6,6 @@ import { router } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { HomeView } from "@/features/home/HomeView";
 import { useShopContext } from "@/features/shop/useShopContext";
-import { greeting } from "@/lib/greeting";
 import { formatNaira } from "@/lib/money";
 import { useCartSummary } from "@/store/cart";
 import { useShopUi } from "@/store/shopUi";
@@ -31,7 +30,6 @@ export default function Home() {
   return (
     <View style={styles.screen}>
       <HomeView
-        greeting={greeting()}
         name={name}
         photoUrl={viewer && !viewer.isGuest ? viewer.photoUrl : null}
         cartCount={cartCount}
@@ -49,7 +47,7 @@ export default function Home() {
             : home.banner && {
                 tag: home.banner.tag,
                 title: home.banner.title,
-                subtitle: `From ${formatNaira(home.banner.listing.priceKobo)} per ${home.banner.listing.unit}`,
+                subtitle: `From ${formatNaira(home.banner.listing.priceKobo)} per ${home.banner.listing.unit} • ${home.banner.farmName}`,
                 buttonLabel: home.banner.buttonLabel,
                 imageUrl: home.banner.listing.imageUrl,
               }
@@ -57,7 +55,6 @@ export default function Home() {
         farms={home?.farms}
         onChangeArea={() => router.push({ pathname: "/choose-area", params: { from: "home" } })}
         onSearch={() => router.push("/search")}
-        onFeature={() => router.push({ pathname: "/search", params: { q: "tomatoes" } })}
         onCategory={(c) => {
           const cat = categorySlug.get(c.id);
           if (cat) router.push({ pathname: "/category/[slug]", params: cat });

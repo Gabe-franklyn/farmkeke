@@ -1,6 +1,7 @@
 // M-80 Account (design 018) and M-81 Account as a guest (097), with M-94
 // Sign out: the basket header with who you are, shortcuts, settings rows,
 // the help cards and rows, Sell on Farmkeke, then sign out and delete.
+import { preloaded, REDESIGN_PHOTOS } from "@/lib/preloadImages";
 import { AppearanceRow } from "@/features/settings/Appearance";
 import { api } from "@convex/_generated/api";
 import { useQuery } from "convex/react";
@@ -20,7 +21,7 @@ import { APP_VERSION } from "@/features/system/AppGate";
 import { useSignOut } from "@/lib/session";
 import { useTheme } from "@/theme/theme";
 
-const SELLER = require("../../assets/redesign/photos/Seller.webp");
+const SELLER = REDESIGN_PHOTOS.seller;
 
 export default function Account() {
   const viewer = useQuery(api.users.viewer);
@@ -123,7 +124,7 @@ function SellCard() {
   return (
     <View>
       <View style={styles.sell}>
-        <Image source={SELLER} contentFit="cover" style={styles.sellPhoto} accessible={false} />
+        <Image source={preloaded(SELLER)} contentFit="cover" style={styles.sellPhoto} accessible={false} />
         <LinearGradient
           pointerEvents="none"
           colors={["rgba(16, 38, 25, 0.9)", "rgba(16, 38, 25, 0.9)", "rgba(16, 38, 25, 0)"]}

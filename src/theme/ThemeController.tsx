@@ -7,6 +7,7 @@ import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
 import { useLayoutEffect } from "react";
 import { Appearance, Platform, useColorScheme } from "react-native";
+import { preloadArtwork } from "@/lib/preloadImages";
 import { usePrefs } from "@/store/prefs";
 import { palettes, setActiveScheme, useScheme, type Scheme } from "./theme";
 
@@ -30,6 +31,8 @@ export function ThemeController() {
 
   useLayoutEffect(() => {
     setActiveScheme(resolved);
+    // The art for a newly chosen theme, decoded before its screens need it
+    void preloadArtwork(resolved);
     // The window behind the screens, seen during transitions and keyboard moves
     void SystemUI.setBackgroundColorAsync(palettes[resolved].canvas).catch(() => {});
   }, [resolved]);

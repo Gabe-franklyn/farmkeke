@@ -1,4 +1,5 @@
 // F-72 Availability (087): weekly open days and holiday mode (hides listings).
+import { preloaded, REDESIGN_PHOTOS } from "@/lib/preloadImages";
 import { api } from "@convex/_generated/api";
 import { useMutation } from "convex/react";
 import { router } from "expo-router";
@@ -12,7 +13,7 @@ import { DayChips } from "@/features/farm/ui";
 import { useFarm } from "@/features/farmer/useFarm";
 import { errorMessage } from "@/lib/errors";
 
-const HOMESTEAD = require("../../assets/redesign/photos/Homestead.webp");
+const HOMESTEAD = REDESIGN_PHOTOS.homestead;
 
 export default function Availability() {
   const farm = useFarm();
@@ -67,7 +68,7 @@ export default function Availability() {
         <Spinner style={{ marginTop: 40 }} />
       ) : (
         <View style={{ marginTop: 26, marginHorizontal: 20 }}>
-          <Image source={farm.photoUrl ? { uri: farm.photoUrl } : HOMESTEAD} style={{ height: 164, borderRadius: 22 }} contentFit="cover" accessible={false} />
+          <Image source={farm.photoUrl ? { uri: farm.photoUrl } : preloaded(HOMESTEAD)} style={{ height: 164, borderRadius: 22 }} contentFit="cover" accessible={false} />
           <T size={20} weight={700} lh={26} ls={-3} style={{ marginTop: 28 }}>
             Days you take orders
           </T>

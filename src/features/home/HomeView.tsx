@@ -1,15 +1,17 @@
 // M-10 Home (design 014): the wordmark and delivery area with round cart and
-// alert buttons, the search pill, the featured harvest card, the round
+// alert buttons, the search pill, the admin-featured product card, the round
 // category buttons, then two-column product tiles. The first section's tiles
-// sit around the "Farmers near you" card and the market-day banner; the
+// sit around the "Farmers near you" card; the
 // other sections follow (convex/lib/homeSections.ts).
 // This file only draws: the route (app/(shop)/home.tsx) supplies the data.
+import { preloaded, REDESIGN_PHOTOS } from "@/lib/preloadImages";
 import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import { Fragment } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Brand } from "@/components/design/Brand";
-import { Eyebrow, RoundButton, T, Title } from "@/components/design/primitives";
+import { Eyebrow, RoundButton, T } from "@/components/design/primitives";
 import type { IconComponent } from "@/components/icons";
 import { DArrow, DBell, DCart, DCategories, DDown, DFilter, DPin, DRight, DSearch } from "@/components/icons/design";
 import { PressableScale, ProductCard, Skeleton } from "@/components/ui";
@@ -38,7 +40,6 @@ export type HomeSection = { key: string; title: string; seeAll: boolean; items: 
 
 type Props = {
   /** "Good evening" */
-  greeting: string;
   name?: string;
   photoUrl?: string | null;
   areaLabel: string;
@@ -53,8 +54,6 @@ type Props = {
   farms: HomeFarm[] | undefined;
   onChangeArea: () => void;
   onSearch?: () => void;
-  /** The featured harvest card's button */
-  onFeature?: () => void;
   onCategory?: (category: HomeCategory) => void;
   onAllCategories?: () => void;
   onSeeAll?: () => void;
@@ -65,7 +64,7 @@ type Props = {
   onAllFarms?: () => void;
 };
 
-const HARVEST = require("../../../assets/redesign/photos/Harvest.webp");
+const HARVEST = REDESIGN_PHOTOS.harvest;
 // Tiles per section; the first section's are split around the two cards
 const PER_SECTION = 4;
 
@@ -164,36 +163,6 @@ export function HomeView(props: Props) {
       </PressableScale>
     ) : null;
 
-  const banner =
-    props.banner != null ? (
-      <PressableScale
-        accessibilityRole="button"
-        accessibilityLabel={`${props.banner.title}. ${props.banner.buttonLabel}`}
-        disabled={props.onBanner === undefined}
-        onPress={props.onBanner}
-        pressedScale={0.985}
-        style={[styles.banner, { backgroundColor: c.selection }]}
-      >
-        <View style={styles.bannerCopy}>
-          <Eyebrow>{props.banner.tag}</Eyebrow>
-          <T size={21} weight={700} lh={28} ls={-3} numberOfLines={2} style={styles.bannerTitle}>
-            {props.banner.title}
-          </T>
-          <T size={14} lh={19} color="secondary" numberOfLines={2} style={styles.bannerSub}>
-            {props.banner.subtitle}
-          </T>
-          <View style={styles.bannerLink}>
-            <T size={14} weight={600} lh={19} color="accent">
-              {props.banner.buttonLabel}
-            </T>
-            <DArrow size={17} color={c.accent} />
-          </View>
-        </View>
-        {props.banner.imageUrl ? (
-          <Image source={{ uri: props.banner.imageUrl }} contentFit="cover" transition={200} style={styles.bannerPhoto} />
-        ) : null}
-      </PressableScale>
-    ) : null;
 
   const sections = props.sections;
   const first = sections?.[0];
@@ -239,23 +208,46 @@ export function HomeView(props: Props) {
         <DFilter size={20} color={c.secondary} />
       </Pressable>
 
-      {/* Featured harvest: the photo fills the card; the copy sits on its dark left side */}
-      <View style={[styles.feature, { height: Math.round(203 * k) }]}>
-        <Image source={HARVEST} contentFit="cover" style={[StyleSheet.absoluteFill, { left: -57 * k, width: 467 * k }]} accessible={false} />
-        <Eyebrow color="#C4EA85" style={styles.featureEyebrow}>
-          {props.greeting}
-        </Eyebrow>
-        <Title size={29} color="#FFFFFF" style={styles.featureTitle}>
-          {"Fresh from\nthe farm"}
-        </Title>
-        {props.onFeature !== undefined && (
-          <PressableScale accessibilityRole="button" accessibilityLabel="Shop tomatoes" onPress={props.onFeature} style={styles.featureButton}>
-            <T size={15} weight={600} lh={20} color="#1E3B16">
-              Shop tomatoes
+      {/* The featured product the admin picks in the admin portal (none chosen: no card).
+          Its photo fills the card under a dark wash so the copy reads on any photo. */}
+      {props.banner != null ? (
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel={`${props.banner.title}. ${props.banner.buttonLabel}`}
+          disabled={props.onBanner === undefined}
+          onPress={props.onBanner}
+          pressedScale={0.985}
+          style={[styles.feature, { minHeight: Math.round(203 * k) }]}
+        >
+          {props.banner.imageUrl ? (
+            <Image source={{ uri: props.banner.imageUrl }} contentFit="cover" transition={0} style={StyleSheet.absoluteFill} accessible={false} />
+          ) : (
+            <Image source={preloaded(HARVEST)} contentFit="cover" style={[StyleSheet.absoluteFill, { left: -57 * k, width: 467 * k }]} accessible={false} />
+          )}
+          <LinearGradient
+            pointerEvents="none"
+            colors={["rgba(16,41,32,0.92)", "rgba(16,41,32,0.6)", "rgba(16,41,32,0)"]}
+            locations={[0, 0.5, 0.85]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={StyleSheet.absoluteFill}
+          />
+          <Eyebrow color="#C4EA85" style={styles.featureEyebrow}>
+            {props.banner.tag}
+          </Eyebrow>
+          <T size={29} weight={700} lh={33} ls={-3} color="#FFFFFF" numberOfLines={2} accessibilityRole="header" style={styles.featureTitle}>
+            {props.banner.title}
+          </T>
+          <T size={14} weight={500} lh={19} color="#FFFFFF" numberOfLines={1} style={styles.featureSub}>
+            {props.banner.subtitle}
+          </T>
+          <View style={styles.featureButton}>
+            <T size={15} weight={600} lh={20} color="#1E3B16" numberOfLines={1}>
+              {props.banner.buttonLabel}
             </T>
-          </PressableScale>
-        )}
-      </View>
+          </View>
+        </PressableScale>
+      ) : null}
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.categoriesRow} contentContainerStyle={styles.categories}>
         {props.categories === undefined
@@ -293,7 +285,6 @@ export function HomeView(props: Props) {
             Farms near you are setting up their stalls. Their produce will show up here.
           </T>
           {farmsCard !== null && <View style={styles.card}>{farmsCard}</View>}
-          {banner !== null && <View style={styles.card}>{banner}</View>}
         </View>
       ) : (
         <>
@@ -301,7 +292,6 @@ export function HomeView(props: Props) {
             {sectionHead(sentence(first!.title), { label: "All categories", onPress: props.onAllCategories })}
             {grid(first!.items.slice(0, 2), "first")}
             {farmsCard !== null && <View style={styles.farmsGap}>{farmsCard}</View>}
-            {banner !== null && <View style={styles.bannerGap}>{banner}</View>}
             {first!.items.length > 2 && <View style={styles.afterCards}>{grid(first!.items.slice(2, PER_SECTION), "first-more")}</View>}
           </View>
           {sections.slice(1).map((s) => (
@@ -360,8 +350,9 @@ const styles = StyleSheet.create({
   search: { marginHorizontal: 20, marginTop: 22, height: 54, borderRadius: 27, flexDirection: "row", alignItems: "center", gap: 13, paddingLeft: 17, paddingRight: 19 },
   feature: { marginHorizontal: 20, marginTop: 17, borderRadius: 26, overflow: "hidden", backgroundColor: "#102920" },
   featureEyebrow: { marginTop: 23, marginLeft: 18, lineHeight: 13 },
-  featureTitle: { marginTop: 16, marginLeft: 17, lineHeight: 33 },
-  featureButton: { position: "absolute", left: 17, bottom: 19, width: 157, height: 45, borderRadius: 17, backgroundColor: "#A9D654", alignItems: "center", justifyContent: "center" },
+  featureTitle: { marginTop: 16, marginLeft: 17, marginRight: 120, lineHeight: 33 },
+  featureSub: { marginTop: 4, marginLeft: 18, marginRight: 70, opacity: 0.85 },
+  featureButton: { alignSelf: "flex-start", marginTop: 16, marginBottom: 19, marginLeft: 17, minWidth: 157, height: 45, paddingHorizontal: 20, borderRadius: 17, backgroundColor: "#A9D654", alignItems: "center", justifyContent: "center" },
   categoriesRow: { marginTop: 21, flexGrow: 0 },
   // 67pt per button: 49pt circles 18pt apart, labels centred under them
   categories: { paddingHorizontal: 13 },

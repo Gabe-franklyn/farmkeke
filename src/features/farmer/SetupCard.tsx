@@ -1,6 +1,7 @@
 // Summary of the F-14 setup checklist (071, and on the dashboard): the
 // homestead photo under a dark fade, "Finish setting up", the steps done with
 // a progress bar, and a round arrow to the checklist.
+import { preloaded, REDESIGN_PHOTOS } from "@/lib/preloadImages";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
@@ -8,7 +9,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { T } from "@/components/design/primitives";
 import { DArrow } from "@/components/icons/design";
 
-const HOMESTEAD = require("../../../assets/redesign/photos/Homestead.webp");
+const HOMESTEAD = REDESIGN_PHOTOS.homestead;
 
 type Checklist = { profile: boolean; collection: boolean; firstListing: boolean };
 
@@ -23,7 +24,7 @@ export function SetupCard({ checklist }: { checklist: Checklist }) {
       onPress={() => router.push("/farm-settings/setup")}
       style={({ pressed }) => [styles.card, pressed && { opacity: 0.9 }]}
     >
-      <Image source={HOMESTEAD} contentFit="cover" style={styles.photo} accessible={false} />
+      <Image source={preloaded(HOMESTEAD)} contentFit="cover" style={styles.photo} accessible={false} />
       <LinearGradient
         pointerEvents="none"
         colors={["rgba(25, 50, 34, 0.92)", "rgba(25, 50, 34, 0.7)", "rgba(25, 50, 34, 0.15)"]}

@@ -5,7 +5,7 @@ import { Stack } from "expo-router/js-stack";
 import { modalRise, rootScreenOptions, ScreenMotionLayout, sectionFade } from "@/components/motion/screenMotion";
 import * as SplashScreen from "expo-splash-screen";
 import { Info, Refresh } from "@/components/icons";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Linking, Platform, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -16,27 +16,36 @@ import { AddToCartSheet } from "@/features/shop/AddToCartSheet";
 import { AppGate } from "@/features/system/AppGate";
 import { SessionWatcher } from "@/features/system/SessionWatcher";
 import { convex, secureTokenStorage } from "@/lib/convex";
-import { preloadImages } from "@/lib/preloadImages";
+import { preloadArtwork, preloadImages, within } from "@/lib/preloadImages";
 import { initSentry, reportError } from "@/lib/sentry";
 import { useReduceMotion } from "@/lib/useReduceMotion";
 import { colors } from "@/theme/tokens";
 import { ThemeController } from "@/theme/ThemeController";
 import { fontAssets } from "@/theme/typography";
 import { WEB_MAX_WIDTH } from "@/theme/useScreenSize";
-import { themed, useScheme } from "@/theme/theme";
+import { currentScheme, themed, useScheme } from "@/theme/theme";
 
 // Crash reports (audit STORE-04): on only when the build has a Sentry DSN
 initSentry();
 void SplashScreen.preventAutoHideAsync();
-// Decode the welcome and sign-up photos while the splash shows (APK #7)
-void preloadImages();
+// Decode the welcome and sign-up photos, and the redesign artwork for the
+// phone's theme, while the splash shows, so illustrated screens appear whole.
+// Capped so a slow phone never waits long on the splash.
+// On web there is no splash, so the page isn't held: the images warm the
+// browser cache in the background instead.
+const imagesWork = Promise.all([preloadImages(), preloadArtwork(currentScheme())]).then(() => undefined);
+const imagesReady = Platform.OS === "web" ? Promise.resolve() : within(imagesWork, 2500);
 
 export default function RootLayout() {
   useScheme();
   const [fontsLoaded, fontError] = useFonts(fontAssets);
   // Followed live (audit APP-04): with reduce motion on, every screen change is a plain cross-fade
   const reduceMotion = useReduceMotion();
-  const ready = fontsLoaded || fontError !== null;
+  const [imagesDone, setImagesDone] = useState(Platform.OS === "web");
+  useEffect(() => {
+    void imagesReady.then(() => setImagesDone(true));
+  }, []);
+  const ready = (fontsLoaded || fontError !== null) && imagesDone;
 
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();

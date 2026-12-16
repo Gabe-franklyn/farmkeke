@@ -1,4 +1,5 @@
 // F-70 Business profile (085): what buyers see on the farm page.
+import { preloaded, REDESIGN_PHOTOS } from "@/lib/preloadImages";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { useMutation } from "convex/react";
@@ -15,7 +16,7 @@ import { usePhotoUploads } from "@/features/farmer/usePhotoUploads";
 import { errorMessage } from "@/lib/errors";
 import { pickPhotos, shouldExplainCamera } from "@/lib/upload";
 
-const HOMESTEAD = require("../../assets/redesign/photos/Homestead.webp");
+const HOMESTEAD = REDESIGN_PHOTOS.homestead;
 
 export default function BusinessProfile() {
   const farm = useFarm();
@@ -99,7 +100,7 @@ export default function BusinessProfile() {
           ) : shownPhoto ? (
             <Image source={{ uri: shownPhoto }} style={{ height: 149, borderRadius: 22 }} contentFit="cover" accessibilityLabel="Farm photo" />
           ) : (
-            <Image source={HOMESTEAD} style={{ height: 149, borderRadius: 22, opacity: 0.35 }} contentFit="cover" accessibilityLabel="No farm photo yet" />
+            <Image source={preloaded(HOMESTEAD)} style={{ height: 149, borderRadius: 22, opacity: 0.35 }} contentFit="cover" accessibilityLabel="No farm photo yet" />
           )}
           <View style={{ flexDirection: "row", gap: 10 }}>
             <Action

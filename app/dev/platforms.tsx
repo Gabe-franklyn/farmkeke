@@ -138,7 +138,6 @@ function HomeScreen({ os }: { os: OS }) {
     <View style={styles.flex}>
       <View style={styles.flex}>
         <HomeView
-          greeting="Good Morning, Franklyn"
           unreadAlerts={2}
           onAlerts={() => {}}
           areaLabel="New Owerri, Imo"

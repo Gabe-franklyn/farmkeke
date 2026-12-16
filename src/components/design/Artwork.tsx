@@ -6,6 +6,7 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useState, type ReactNode } from "react";
 import { View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from "react-native";
+import { preloaded, usePreloadedVersion } from "@/lib/preloadImages";
 import { artwork, artworkAssets, type ArtworkId, type ArtworkScrim, type ArtworkTheme } from "@/theme/artwork.generated";
 import { useScheme } from "@/theme/theme";
 import { useScreenWidth } from "@/theme/useScreenSize";
@@ -20,12 +21,13 @@ export function useArtworkWidth(id: ArtworkId): number {
 }
 
 function Layers({ spec, k }: { spec: ArtworkTheme; k: number }) {
+  usePreloadedVersion();
   return (
     <>
       {spec.layers.map((layer) => (
         <Image
           key={layer.asset}
-          source={artworkAssets[layer.asset]}
+          source={preloaded(artworkAssets[layer.asset])}
           contentFit="fill"
           transition={0}
           style={{

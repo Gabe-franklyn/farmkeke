@@ -2,6 +2,7 @@
 // the seller photo card, Apply, and how selling works. Apply goes to the
 // phone step, or back into an application already started, or to farmer mode
 // for an approved farm. Farmers who already sell log in with phone and PIN.
+import { preloaded, REDESIGN_PHOTOS } from "@/lib/preloadImages";
 import { api } from "@convex/_generated/api";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { Image } from "expo-image";
@@ -17,7 +18,7 @@ import { nextStepPath } from "@/features/farmer/constants";
 import { useSwitchMode } from "@/features/farmer/useSwitchMode";
 import { errorCode, errorData, errorMessage } from "@/lib/errors";
 
-const SELLER = require("../../assets/redesign/photos/Seller.webp");
+const SELLER = REDESIGN_PHOTOS.seller;
 
 const STEPS: Stage[] = [
   { title: "Reach nearby buyers", note: "Get orders in the app and on farmkeke.com", state: "current" },
@@ -69,7 +70,7 @@ export default function SellOnFarmkeke() {
         {"Sell your harvest\ndirectly to households"}
       </T>
       <View style={{ marginTop: 24, marginHorizontal: 20, height: 190, borderRadius: 24, overflow: "hidden", backgroundColor: "#152D1D" }}>
-        <Image source={SELLER} contentFit="cover" style={{ position: "absolute", top: 0, bottom: 0, left: -165, width: 591 }} accessible={false} />
+        <Image source={preloaded(SELLER)} contentFit="cover" style={{ position: "absolute", top: 0, bottom: 0, left: -165, width: 591 }} accessible={false} />
         <LinearGradient
           pointerEvents="none"
           colors={["rgba(21, 45, 29, 0.95)", "rgba(21, 45, 29, 0.85)", "rgba(21, 45, 29, 0)"]}
