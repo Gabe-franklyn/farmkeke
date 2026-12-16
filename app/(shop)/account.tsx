@@ -1,323 +1,311 @@
-// M-80 Account (signed in) and M-81 Account (guest), with M-94 Sign out.
-// Premium redesign (Nov 2026): a deep green header (your profile and quick
-// links, or the sign-in buttons for guests), the settings and help groups
-// in white cards, and Sell on Farmkeke as a dark card.
+// M-80 Account (design 018) and M-81 Account as a guest (097), with M-94
+// Sign out: the basket header with who you are, shortcuts, settings rows,
+// the help cards and rows, Sell on Farmkeke, then sign out and delete.
 import { api } from "@convex/_generated/api";
 import { useQuery } from "convex/react";
 import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  ArrowRight,
-  Bell,
-  Book,
-  Document,
-  Edit,
-  Grid,
-  Headphone,
-  Heart,
-  Help,
-  Info,
-  Key,
-  Logout,
-  Messages,
-  Orders,
-  Pin,
-  Refresh,
-  Trash,
-  User,
-  type IconComponent,
-} from "@/components/icons";
-import { Stagger } from "@/components/motion/reveal";
-import { ForestBackdrop, Glass } from "@/components/premium";
-import { BottomSheet, Button, ListGroup, ListRow, Skeleton, Text, Wordmark } from "@/components/ui";
-import { initials } from "@/components/ui/Avatar";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Artwork } from "@/components/design/Artwork";
+import { Action, Eyebrow, Link, LinkRow, NavRow, RoundButton, SectionHead, T, TabHeader, Title } from "@/components/design/primitives";
+import type { IconComponent } from "@/components/icons";
+import { DAccount, DBell, DChat, DDoc, DGuide, DHeart, DHelp, DInfo, DLock, DOrders, DPin, DRight, DSupport } from "@/components/icons/design";
+import { BottomSheet, PressableScale, Skeleton } from "@/components/ui";
 import { SellingEntry } from "@/features/farmer/SellingEntry";
 import { APP_VERSION } from "@/features/system/AppGate";
 import { useSignOut } from "@/lib/session";
-import { borders, colors, radii, spacing } from "@/theme/tokens";
-import { fonts } from "@/theme/typography";
-import { useLightStatusBar } from "@/theme/useLightStatusBar";
-import { themed, useScheme } from "@/theme/theme";
+import { useTheme } from "@/theme/theme";
+
+const SELLER = require("../../assets/redesign/photos/Seller.webp");
 
 export default function Account() {
-  useScheme();
-  useLightStatusBar();
   const viewer = useQuery(api.users.viewer);
-  const addresses = useQuery(api.addresses.list);
   const signOut = useSignOut();
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const signedIn = viewer !== undefined && viewer !== null && !viewer.isGuest;
 
   if (viewer === undefined) {
     return (
-      <View style={styles.screen}>
-        <Header>
-          <View style={styles.loadingHead}>
-            <View style={styles.loadingBar} />
-            <View style={[styles.loadingBar, styles.loadingBarShort]} />
-          </View>
-        </Header>
-        <View style={styles.content}>
-          <Skeleton height={230} radius={radii.lg + 2} />
-          <Skeleton height={120} radius={radii.lg + 2} />
+      <SafeAreaView edges={["top"]} style={styles.screen}>
+        <AccountTop />
+        <View style={styles.basket}>
+          <Skeleton height={156} radius={18} />
         </View>
-      </View>
+      </SafeAreaView>
     );
   }
   if (!signedIn) return <GuestAccount />;
   return (
     <>
-      <SignedInAccount viewer={viewer} addresses={addresses?.length} onSignOut={() => setConfirmSignOut(true)} />
+      <SignedInAccount viewer={viewer} onSignOut={() => setConfirmSignOut(true)} />
       <SignOutSheet visible={confirmSignOut} onClose={() => setConfirmSignOut(false)} onConfirm={() => void signOut()} />
     </>
   );
 }
 
-/** The deep green top of both versions. */
-function Header({ children }: { children: ReactNode }) {
-  useScheme();
-  const insets = useSafeAreaInsets();
+/** The wordmark row with the alerts button. */
+function AccountTop() {
   return (
-    <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
-      <ForestBackdrop />
-      {children}
-    </View>
+    <TabHeader
+      brandWidth={128}
+      right={<RoundButton icon={DBell} size={43} iconSize={21} surface="soft" label="Notifications" onPress={() => router.push("/notifications")} />}
+      style={styles.top}
+    />
   );
 }
 
-/** A frosted shortcut in the header: an icon, a label and an optional figure. */
-function QuickTile({ icon: Icon, label, value, onPress }: { icon: IconComponent; label: string; value?: string; onPress: () => void }) {
-  useScheme();
+/** The basket region (Orbits) with the copy on its left. */
+function BasketHeader({ art, children }: { art: "018" | "097"; children: React.ReactNode }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={value ? `${label}, ${value}` : label} onPress={onPress} style={({ pressed }) => [styles.tile, pressed && styles.tilePressed]}>
-      <View style={styles.tileIcon}>
-        <Icon size={17} color={colors.lime} />
-      </View>
-      <Text numberOfLines={1} style={styles.tileLabel}>
+    <Artwork id={art} style={styles.basket}>
+      <View style={styles.basketCopy}>{children}</View>
+    </Artwork>
+  );
+}
+
+function Shortcut({ icon: Icon, label, onPress }: { icon: IconComponent; label: string; onPress: () => void }) {
+  const { c } = useTheme();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.shortcut, { opacity: pressed ? 0.7 : 1 }]}>
+      <Icon size={22} color={c.accent} />
+      <T size={14} weight={600} lh={19} style={styles.shortcutLabel}>
         {label}
-      </Text>
-      {value !== undefined ? <Text style={styles.tileValue}>{value}</Text> : null}
+      </T>
     </Pressable>
   );
 }
 
-/** M-80. Also drawn by /dev/account. */
-export function SignedInAccount({ viewer, addresses, onSignOut }: { viewer: { name: string | null; email: string | null; phone: string | null; photoUrl?: string | null }; addresses: number | undefined; onSignOut: () => void }) {
-  useScheme();
+/** The two help cards: Messages (selection) and Contact support (warm). */
+function HelpCards() {
+  const { c } = useTheme();
+  const card = (icon: IconComponent, title: string, sub: string, tone: string, onPress: () => void) => {
+    const Icon = icon;
+    return (
+      <PressableScale accessibilityRole="button" accessibilityLabel={`${title}. ${sub}`} onPress={onPress} style={[styles.helpCard, { backgroundColor: tone }]}>
+        <View style={styles.helpCardTop}>
+          <Icon size={24} color={c.accent} />
+          <DRight size={16} color={c.text} />
+        </View>
+        <T size={15} weight={600} lh={20} style={styles.helpCardTitle}>
+          {title}
+        </T>
+        <T size={13} lh={17} color="secondary" style={styles.helpCardSub}>
+          {sub}
+        </T>
+      </PressableScale>
+    );
+  };
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-      <Header>
-        <View style={styles.profile}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Profile photo. Edit profile" onPress={() => router.push("/settings/edit-profile")} style={styles.avatar}>
-            {viewer.photoUrl ? (
-              <Image source={{ uri: viewer.photoUrl }} contentFit="cover" transition={150} cachePolicy="memory-disk" style={styles.avatarPhoto} />
-            ) : (
-              <Text style={styles.avatarText}>{initials(viewer.name)}</Text>
-            )}
-          </Pressable>
-          <View style={styles.flex}>
-            <Text accessibilityRole="header" numberOfLines={1} style={styles.name}>
-              {viewer.name ?? "Your account"}
-            </Text>
-            <Text numberOfLines={1} style={styles.contact}>
-              {viewer.email ?? viewer.phone ?? ""}
-            </Text>
-          </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Edit profile" hitSlop={6} onPress={() => router.push("/settings/edit-profile")}>
-            <Glass style={styles.edit}>
-              <Edit size={16} color={colors.white} />
-            </Glass>
-          </Pressable>
-        </View>
-        <View style={styles.tiles}>
-          <QuickTile icon={Orders} label="Orders" onPress={() => router.navigate("/orders")} />
-          <QuickTile icon={Heart} label="Saved" onPress={() => router.push("/saved")} />
-          <QuickTile icon={Pin} label="Addresses" value={addresses !== undefined ? String(addresses) : undefined} onPress={() => router.push("/settings/addresses")} />
-        </View>
-      </Header>
+    <View style={styles.helpCards}>
+      {card(DChat, "Messages", "Chat with farmers", c.selection, () => router.push("/messages"))}
+      {card(DSupport, "Contact support", "Talk to our team", c.warning, () => router.push("/support"))}
+    </View>
+  );
+}
 
-      <View style={styles.content}>
-        <Stagger>
-          <ListGroup title="Settings" tone="white">
-            <ListRow icon={User} title="Profile" subtitle="Photo, name, email and phone" onPress={() => router.push("/settings/edit-profile")} />
-            <ListRow icon={Key} title="Login details" subtitle="Password and sign-in" onPress={() => router.push("/settings/login-details")} />
-            <ListRow icon={Bell} title="Notifications" subtitle="What we tell you about" onPress={() => router.push("/settings/notifications")} />
-          </ListGroup>
+function HelpRows() {
+  return (
+    <View style={styles.helpRows}>
+      <LinkRow icon={DHelp} title="Help and FAQ" subtitle="Orders, delivery and payments" onPress={() => router.push("/help")} />
+      <LinkRow icon={DGuide} title="How Farmkeke works" subtitle="Ordering, pickup and buyer protection" onPress={() => router.push("/how-it-works")} />
+      <LinkRow icon={DDoc} title="Terms and policies" subtitle="Privacy, refunds and disputes" onPress={() => router.push("/legal")} />
+      <LinkRow icon={DInfo} title="About Farmkeke" subtitle={`Version ${APP_VERSION}`} onPress={() => router.push("/about")} />
+    </View>
+  );
+}
 
-          <ListGroup title="Selling" tone="white">
-            <SellingEntry />
-          </ListGroup>
-
-          <ListGroup title="Help and support" tone="white">
-            <ListRow icon={Messages} title="Messages" subtitle="Your chats with farmers" onPress={() => router.push("/messages")} />
-            <ListRow icon={Headphone} title="Contact support" subtitle="We reply within a few hours" onPress={() => router.push("/support")} />
-            <ListRow icon={Help} title="Help and FAQ" onPress={() => router.push("/help")} />
-            <ListRow icon={Book} title="How Farmkeke works" onPress={() => router.push("/how-it-works")} />
-          </ListGroup>
-
-          <ListGroup title="App" tone="white">
-            <ListRow icon={Refresh} title="About and updates" trailing={<Text variant="small">v{APP_VERSION}</Text>} onPress={() => router.push("/about")} />
-            <ListRow icon={Document} title="Terms and policies" onPress={() => router.push("/legal")} />
-            {__DEV__ ? <ListRow icon={Grid} title="Component gallery" onPress={() => router.push("/dev/gallery")} /> : null}
-          </ListGroup>
-
-          <ListGroup tone="white">
-            <ListRow icon={Logout} title="Sign out" tone="danger" onPress={onSignOut} />
-            <ListRow icon={Trash} title="Delete account" tone="danger" onPress={() => router.push("/settings/delete-account")} />
-          </ListGroup>
-        </Stagger>
+/** Sell on Farmkeke: the seller photo under a dark fade, with the apply button. */
+function SellCard() {
+  return (
+    <View>
+      <View style={styles.sell}>
+        <Image source={SELLER} contentFit="cover" style={styles.sellPhoto} accessible={false} />
+        <LinearGradient
+          pointerEvents="none"
+          colors={["rgba(16, 38, 25, 0.9)", "rgba(16, 38, 25, 0.9)", "rgba(16, 38, 25, 0)"]}
+          locations={[0, 0.64, 1]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={styles.sellFade}
+        />
+        <T size={20} weight={700} lh={26} ls={-3} color="#FFFFFF" accessibilityRole="header" style={styles.sellTitle}>
+          Sell on Farmkeke
+        </T>
+        <T size={13} weight={500} lh={19} color="#FFFFFF" style={styles.sellCopy}>
+          We collect from your farm and pay you after buyers confirm delivery.
+        </T>
+        <PressableScale accessibilityRole="button" accessibilityLabel="Apply as a farmer" onPress={() => router.push("/sell")} style={styles.sellButton}>
+          <T size={15} weight={600} lh={20} color="#1E3B16">
+            Apply as a farmer
+          </T>
+        </PressableScale>
       </View>
-    </ScrollView>
+      <View style={styles.sellLinks}>
+        <Link label="Already a farmer? Log in" size={13} onPress={() => router.push("/sell/login")} />
+        <Link label="Terms apply" size={13} weight={500} color="secondary" onPress={() => router.push("/farm-settings/terms")} />
+      </View>
+    </View>
+  );
+}
+
+/** Selling: the card for someone who hasn't applied; otherwise their application or farmer-mode row. */
+function Selling() {
+  const application = useQuery(api.farmerApplications.mine);
+  const farm = useQuery(api.farms.mine);
+  if (application === undefined || farm === undefined) return <Skeleton height={157} radius={22} />;
+  if (farm === null && application === null) return <SellCard />;
+  return <SellingEntry />;
+}
+
+/** M-80. Also drawn by /dev/account. */
+export function SignedInAccount({
+  viewer,
+  onSignOut,
+}: {
+  viewer: { name: string | null; email: string | null; phone: string | null; photoUrl?: string | null };
+  addresses?: number;
+  onSignOut: () => void;
+}) {
+  const { c } = useTheme();
+  return (
+    <SafeAreaView edges={["top"]} style={[styles.screen, { backgroundColor: c.canvas }]}>
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <AccountTop />
+        <BasketHeader art="018">
+          <Eyebrow color="gold">Your account</Eyebrow>
+          <T size={28} weight={700} lh={31} ls={-3} numberOfLines={2} accessibilityRole="header" style={styles.name}>
+            {viewer.name ?? "Your account"}
+          </T>
+          <T size={13} weight={500} lh={17} color="secondary" numberOfLines={1} style={styles.contact}>
+            {viewer.email ?? viewer.phone ?? ""}
+          </T>
+        </BasketHeader>
+
+        <View style={[styles.shortcuts, { backgroundColor: c.soft }]}>
+          <Shortcut icon={DOrders} label="Orders" onPress={() => router.navigate("/orders")} />
+          <View style={[styles.shortcutRule, { backgroundColor: c.rule }]} />
+          <Shortcut icon={DHeart} label="Saved" onPress={() => router.push("/saved")} />
+          <View style={[styles.shortcutRule, { backgroundColor: c.rule }]} />
+          <Shortcut icon={DPin} label="Addresses" onPress={() => router.push("/settings/addresses")} />
+        </View>
+
+        <SectionHead title="Settings" link="Edit profile" onLink={() => router.push("/settings/edit-profile")} style={styles.settingsHead} />
+        <View style={styles.settings}>
+          <NavRow icon={DAccount} title="Profile" subtitle="Photo, email and phone" onPress={() => router.push("/settings/edit-profile")} />
+          <NavRow icon={DLock} title="Login details" subtitle="Password and sign-in" onPress={() => router.push("/settings/login-details")} />
+          <NavRow icon={DBell} title="Notifications" subtitle="Choose what we send" onPress={() => router.push("/settings/notifications")} />
+        </View>
+
+        <SectionHead title="Help and support" style={styles.helpHead} />
+        <HelpCards />
+        <HelpRows />
+
+        <View style={styles.selling}>
+          <Selling />
+        </View>
+
+        <Link label="Sign out" onPress={onSignOut} align="center" style={styles.signOut} />
+        <Link label="Delete account" color="danger" onPress={() => router.push("/settings/delete-account")} align="center" style={styles.delete} />
+        {__DEV__ ? <Link label="Component gallery" color="secondary" onPress={() => router.push("/dev/gallery")} align="center" style={styles.delete} /> : null}
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 function SignOutSheet({ visible, onClose, onConfirm }: { visible: boolean; onClose: () => void; onConfirm: () => void }) {
-  useScheme();
   return (
     <BottomSheet visible={visible} onClose={onClose}>
-      <Text variant="heading">Sign out of Farmkeke?</Text>
-      <Text variant="caption">Your orders and saved addresses stay in your account. You can still shop as a guest.</Text>
-      <Button
+      <T size={20} weight={700} lh={26} ls={-3} accessibilityRole="header" style={styles.sheetTitle}>
+        Sign out of Farmkeke?
+      </T>
+      <T size={14} lh={19} color="secondary">
+        Your orders and saved addresses stay in your account. You can still shop as a guest.
+      </T>
+      <Action
         label="Sign out"
-        icon={Logout}
         variant="danger"
-        fullWidth
         onPress={() => {
           onClose();
           onConfirm();
         }}
+        style={styles.sheetAction}
       />
-      <Button label="Stay signed in" variant="ghost" fullWidth onPress={onClose} />
+      <Action label="Stay signed in" variant="quiet" onPress={onClose} style={styles.sheetQuiet} />
     </BottomSheet>
   );
 }
 
-/** M-81: sign in from the header, help rows, and Sell on Farmkeke. */
+/** M-81 (design 097): welcome, sign in or create an account, help, and Sell on Farmkeke. */
 function GuestAccount() {
-  useScheme();
+  const { c } = useTheme();
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-      <Header>
-        <View style={styles.guestCopy}>
-          <Text style={styles.eyebrow}>Account</Text>
-          <Text accessibilityRole="header" style={styles.guestTitle}>
-            You're shopping as a guest
-          </Text>
-          <Text style={styles.guestNote}>Sign in for a faster checkout, saved addresses and every order in one place.</Text>
-        </View>
+    <SafeAreaView edges={["top"]} style={[styles.screen, { backgroundColor: c.canvas }]}>
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <AccountTop />
+        <BasketHeader art="097">
+          <Eyebrow color="gold">Your account</Eyebrow>
+          <Title size={28} style={styles.guestTitle}>
+            {"Welcome,\nguest"}
+          </Title>
+          <T size={13} weight={500} lh={19} color="secondary" style={styles.guestCopy}>
+            Sign in for faster checkout, saved addresses and order tracking.
+          </T>
+        </BasketHeader>
         <View style={styles.guestButtons}>
-          <Pressable accessibilityRole="button" onPress={() => router.push("/sign-in")} style={({ pressed }) => [styles.guestBtn, styles.signIn, pressed && styles.pressed]}>
-            <Text style={styles.signInText}>Sign in</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => router.push("/create-account")} style={({ pressed }) => [styles.guestBtn, styles.create, pressed && styles.pressed]}>
-            <Text style={styles.createText}>Create account</Text>
-          </Pressable>
+          <Action label="Sign in" height={47} onPress={() => router.push("/sign-in")} style={styles.guestButton} />
+          <Action label="Create account" variant="soft" height={47} onPress={() => router.push("/create-account")} style={styles.guestButton} />
         </View>
-      </Header>
-
-      <View style={styles.content}>
-        <Stagger>
-          <ListGroup title="Help and support" tone="white">
-            <ListRow icon={Messages} title="Messages" subtitle="Your chats with farmers about orders" onPress={() => router.push("/messages")} />
-            <ListRow icon={Headphone} title="Contact support" subtitle="Message the Farmkeke team" onPress={() => router.push("/support")} />
-            <ListRow icon={Help} title="Help and FAQ" subtitle="Orders, delivery and payment" onPress={() => router.push("/help")} />
-            <ListRow icon={Book} title="How Farmkeke works" subtitle="Ordering, pickup and buyer protection" onPress={() => router.push("/how-it-works")} />
-          </ListGroup>
-
-          <ListGroup title="App" tone="white">
-            <ListRow icon={Document} title="Terms and policies" subtitle="Terms, privacy, refunds and disputes" onPress={() => router.push("/legal")} />
-            <ListRow icon={Info} title="About Farmkeke" subtitle={`App version ${APP_VERSION}`} onPress={() => router.push("/about")} />
-          </ListGroup>
-
-          <View style={styles.sell}>
-            <ForestBackdrop grid={false} glow="left" />
-            <View style={styles.sellRow}>
-              <Text style={styles.sellOn}>Sell on</Text>
-              <Wordmark width={92} tone="light" />
-            </View>
-            <Text style={styles.sellNote}>Reach households beyond your area. Our riders collect from your farm gate, and Farmkeke pays your share to your bank once buyers confirm.</Text>
-            <Pressable accessibilityRole="button" onPress={() => router.push("/sell")} style={({ pressed }) => [styles.sellBtn, pressed && styles.pressed]}>
-              <Text style={styles.sellBtnText}>Apply as a farmer</Text>
-              <ArrowRight size={16} color={colors.forestDeep} />
-            </Pressable>
-            <View style={styles.sellLinks}>
-              <Text style={styles.sellLink} accessibilityRole="link" onPress={() => router.push("/sell/login")}>
-                Already a farmer? <Text style={styles.sellLinkStrong}>Log in</Text>
-              </Text>
-              <Text style={styles.sellLink} accessibilityRole="link" onPress={() => router.push("/farm-settings/terms")}>
-                Terms apply
-              </Text>
-            </View>
-          </View>
-        </Stagger>
-      </View>
-    </ScrollView>
+        <SectionHead title="Help and support" style={styles.guestHelpHead} />
+        <HelpCards />
+        <HelpRows />
+        <View style={styles.selling}>
+          <SellCard />
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
-const styles = themed(() => (StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.canvas },
-  scroll: { paddingBottom: spacing.xxxl },
-  flex: { flex: 1, minWidth: 0 },
-  pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
-  // Header
-  header: { paddingHorizontal: spacing.screen, paddingBottom: spacing.xl, borderBottomLeftRadius: 26, borderBottomRightRadius: 26, overflow: "hidden", gap: spacing.lg },
-  loadingHead: { gap: spacing.sm, paddingVertical: spacing.sm },
-  loadingBar: { width: 180, height: 20, borderRadius: 8, backgroundColor: "rgba(255,255,255,0.1)" },
-  loadingBarShort: { width: 120, height: 12 },
-  profile: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  avatar: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
-    backgroundColor: "rgba(169, 214, 84, 0.16)",
-    borderWidth: borders.strong,
-    borderColor: colors.lime,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-  },
-  avatarPhoto: { width: "100%", height: "100%" },
-  avatarText: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 22, color: colors.lime },
-  name: { fontFamily: fonts.displayBold, fontSize: 19, lineHeight: 24, letterSpacing: -0.4, color: colors.white },
-  contact: { fontFamily: fonts.regular, fontSize: 12.5, lineHeight: 17, color: colors.onForest },
-  edit: { width: 38, height: 38, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  tiles: { flexDirection: "row", gap: spacing.sm },
-  tile: {
-    flex: 1,
-    borderRadius: 15,
-    padding: spacing.md,
-    gap: spacing.xs,
-    backgroundColor: "rgba(255,255,255,0.08)",
-    borderWidth: borders.hairline,
-    borderColor: "rgba(255,255,255,0.12)",
-  },
-  tilePressed: { backgroundColor: "rgba(255,255,255,0.16)" },
-  tileIcon: { width: 30, height: 30, borderRadius: 10, backgroundColor: "rgba(169, 214, 84, 0.14)", alignItems: "center", justifyContent: "center" },
-  tileLabel: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16, color: colors.white },
-  tileValue: { position: "absolute", top: spacing.md, right: spacing.md, fontFamily: fonts.displayBold, fontSize: 15, lineHeight: 19, color: colors.white },
-  guestCopy: { gap: 4 },
-  eyebrow: { fontFamily: fonts.semibold, fontSize: 10.5, lineHeight: 14, letterSpacing: 0.9, textTransform: "uppercase", color: colors.lime },
-  guestTitle: { fontFamily: fonts.displayBold, fontSize: 21, lineHeight: 27, letterSpacing: -0.5, color: colors.white },
-  guestNote: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 19, color: colors.onForest },
-  guestButtons: { flexDirection: "row", gap: spacing.sm },
-  guestBtn: { flex: 1, height: 46, borderRadius: radii.pill, alignItems: "center", justifyContent: "center" },
-  signIn: { backgroundColor: colors.lime },
-  signInText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: colors.forestDeep },
-  create: { backgroundColor: "rgba(255,255,255,0.1)", borderWidth: borders.hairline, borderColor: "rgba(255,255,255,0.22)" },
-  createText: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 18, color: colors.white },
-  // Body
-  content: { paddingHorizontal: spacing.screen, paddingTop: spacing.xl, gap: spacing.xl },
-  sell: { borderRadius: 20, overflow: "hidden", backgroundColor: colors.forestDeep, padding: spacing.lg + 2, gap: spacing.md },
-  sellRow: { flexDirection: "row", alignItems: "center", gap: 7 },
-  sellOn: { fontFamily: fonts.displayBold, fontSize: 16, lineHeight: 21, color: colors.white },
-  sellNote: { fontFamily: fonts.regular, fontSize: 12.5, lineHeight: 18, color: colors.onForest },
-  sellBtn: { height: 46, borderRadius: radii.pill, backgroundColor: colors.lime, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.xs },
-  sellBtnText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: colors.forestDeep },
-  sellLinks: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  sellLink: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16, color: colors.onForest },
-  sellLinkStrong: { fontFamily: fonts.bold, color: colors.lime },
-})));
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  scroll: { paddingBottom: 24 },
+  top: { marginTop: 3 },
+  basket: { marginTop: 9, marginHorizontal: 20 },
+  basketCopy: { paddingTop: 21, paddingLeft: 17, width: 230 },
+  name: { marginTop: 14, marginLeft: -1 },
+  contact: { marginTop: 11 },
+  shortcuts: { marginTop: 15, marginHorizontal: 20, height: 86, borderRadius: 18, flexDirection: "row", alignItems: "center" },
+  shortcut: { flex: 1, alignItems: "center", justifyContent: "center", height: 86 },
+  shortcutLabel: { marginTop: 11 },
+  shortcutRule: { width: 1, height: 49 },
+  settingsHead: { marginTop: 24, marginHorizontal: 20 },
+  settings: { marginTop: 9, marginHorizontal: 20 },
+  helpHead: { marginTop: 14, marginHorizontal: 20 },
+  helpCards: { marginTop: 16, marginHorizontal: 20, flexDirection: "row", gap: 12 },
+  helpCard: { flex: 1, height: 98, borderRadius: 18, paddingHorizontal: 14, paddingTop: 11 },
+  helpCardTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", paddingRight: 1 },
+  helpCardTitle: { marginTop: 10 },
+  helpCardSub: { marginTop: 3 },
+  helpRows: { marginTop: 12, marginHorizontal: 20 },
+  selling: { marginTop: 16, marginHorizontal: 20 },
+  sell: { height: 157, borderRadius: 22, overflow: "hidden", backgroundColor: "#1E3B16" },
+  sellPhoto: { position: "absolute", top: 0, bottom: 0, left: -95, width: 488 },
+  sellFade: { position: "absolute", left: 0, top: 0, bottom: 0, width: 282 },
+  sellTitle: { marginTop: 13, marginLeft: 16 },
+  sellCopy: { marginTop: 7, marginLeft: 16, width: 210 },
+  sellButton: { position: "absolute", left: 15, bottom: 14, width: 164, height: 44, borderRadius: 17, backgroundColor: "#A9D654", alignItems: "center", justifyContent: "center" },
+  sellLinks: { marginTop: 18, paddingHorizontal: 2, flexDirection: "row", justifyContent: "space-between" },
+  signOut: { marginTop: 32 },
+  delete: { marginTop: 24 },
+  sheetTitle: { marginTop: 12 },
+  sheetAction: { marginTop: 8 },
+  sheetQuiet: { marginBottom: 4 },
+  guestTitle: { marginTop: 14, lineHeight: 31 },
+  guestCopy: { marginTop: 10 },
+  guestButtons: { marginTop: 22, marginHorizontal: 20, flexDirection: "row", gap: 11 },
+  guestButton: { flex: 1, paddingHorizontal: 12 },
+  guestHelpHead: { marginTop: 26, marginHorizontal: 20 },
+});

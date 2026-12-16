@@ -18,7 +18,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import type { IconComponent } from "@/components/icons";
-import { DBack, DClose, DEye, DFilter, DInfo, DSearch } from "@/components/icons/design";
+import { DBack, DClose, DEye, DFilter, DInfo, DRight, DSearch } from "@/components/icons/design";
 import { PressableScale } from "@/components/ui/PressableScale";
 import { fonts } from "@/theme/typography";
 import { palettes, useTheme, type Palette } from "@/theme/theme";
@@ -566,5 +566,110 @@ export function SearchPill({ label, onPress, style }: { label: string; onPress?:
       </T>
       <DFilter size={20} color={c.secondary} />
     </Pressable>
+  );
+}
+
+/**
+ * A settings row (018, 043–047, 071…): a 42pt soft icon well, the title and
+ * a quiet subtitle, a chevron, and a rule under the text.
+ */
+export function NavRow({
+  icon: Icon,
+  title,
+  subtitle,
+  onPress,
+  right,
+  tone = "text",
+  last = false,
+  well = "soft",
+}: {
+  icon?: IconComponent;
+  title: string;
+  subtitle?: string;
+  onPress?: () => void;
+  /** Replaces the chevron. */
+  right?: ReactNode;
+  tone?: ToneName;
+  /** No rule under the last row. */
+  last?: boolean;
+  well?: ToneName;
+}) {
+  const { c } = useTheme();
+  const map = c as Record<string, string>;
+  return (
+    <Pressable
+      accessibilityRole={onPress ? "button" : undefined}
+      accessibilityLabel={subtitle ? `${title}. ${subtitle}` : title}
+      disabled={onPress === undefined}
+      onPress={onPress}
+      style={({ pressed }) => [{ minHeight: 74, flexDirection: "row", alignItems: "center", gap: 13, opacity: pressed ? 0.7 : 1 }]}
+    >
+      {Icon !== undefined && (
+        <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: map[well] ?? well, alignItems: "center", justifyContent: "center" }}>
+          <Icon size={20} color={tone === "danger" ? c.danger : c.accent} />
+        </View>
+      )}
+      <View style={{ flex: 1, paddingVertical: 12 }}>
+        <T size={16} weight={600} lh={21} color={tone}>
+          {title}
+        </T>
+        {subtitle !== undefined && (
+          <T size={13} lh={17} color="secondary" style={{ marginTop: 3 }}>
+            {subtitle}
+          </T>
+        )}
+      </View>
+      {right ?? (onPress !== undefined ? <DRight size={18} color={c.secondary} /> : null)}
+      {!last && <View style={{ position: "absolute", left: Icon !== undefined ? 55 : 0, right: 0, bottom: 0, height: 1, backgroundColor: c.rule }} />}
+    </Pressable>
+  );
+}
+
+/** A compact help row (018 Help and support): a bare 23pt icon, title, small subtitle, chevron. */
+export function LinkRow({ icon: Icon, title, subtitle, onPress }: { icon: IconComponent; title: string; subtitle?: string; onPress?: () => void }) {
+  const { c } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={subtitle ? `${title}. ${subtitle}` : title}
+      onPress={onPress}
+      style={({ pressed }) => [{ minHeight: 49, flexDirection: "row", alignItems: "center", gap: 13, opacity: pressed ? 0.7 : 1 }]}
+    >
+      <View style={{ width: 23, marginLeft: 1 }}>
+        <Icon size={23} color={c.text} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <T size={15} weight={600} lh={20}>
+          {title}
+        </T>
+        {subtitle !== undefined && (
+          <T size={12} lh={16} color="secondary" style={{ marginTop: 1 }}>
+            {subtitle}
+          </T>
+        )}
+      </View>
+      <View style={{ marginRight: 5 }}>
+        <DRight size={16} color={c.text} />
+      </View>
+      <View style={{ position: "absolute", left: 37, right: 3, bottom: 0, height: 1, backgroundColor: c.rule }} />
+    </Pressable>
+  );
+}
+
+/** A section heading (20/700) with an optional link on the right. */
+export function SectionHead({ title, link, onLink, style }: { title: string; link?: string; onLink?: () => void; style?: StyleProp<ViewStyle> }) {
+  return (
+    <View style={[{ flexDirection: "row", alignItems: "center", minHeight: 26 }, style]}>
+      <T size={20} weight={700} lh={26} ls={-3} accessibilityRole="header" style={{ flex: 1 }}>
+        {title}
+      </T>
+      {link !== undefined && onLink !== undefined && (
+        <Pressable accessibilityRole="link" accessibilityLabel={link} hitSlop={12} onPress={onLink}>
+          <T size={14} weight={600} lh={19} color="accent">
+            {link}
+          </T>
+        </Pressable>
+      )}
+    </View>
   );
 }
