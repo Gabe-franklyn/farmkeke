@@ -1,4 +1,4 @@
-// M-41 Order review, with M-42 "Buyer protection". "Place order" sends the
+// M-41 Order review (design 028), with M-42 "Buyer protection". "Place order" sends the
 // orders to the farms unpaid (checkout.place: one checkout, one order per
 // farm); the shopper pays one bill once the farms accept (and, for delivery,
 // the deliveries are priced). Guests get a guest identity on this phone
@@ -9,9 +9,11 @@ import { Image } from "expo-image";
 import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Pin, Send, ShieldCheck, Truck, User, type IconComponent } from "@/components/icons";
-import { BottomSheet, Button, Notice, Text } from "@/components/ui";
-import { Card, CheckoutShell } from "@/features/checkout/CheckoutShell";
+import type { IconComponent } from "@/components/icons";
+import { Action, Link, Rule, T } from "@/components/design/primitives";
+import { DAccount, DArrow, DLock, DPin, DTruck } from "@/components/icons/design";
+import { BottomSheet, Notice } from "@/components/ui";
+import { CheckoutShell } from "@/features/checkout/CheckoutShell";
 import { useCheckoutDraft } from "@/features/checkout/draft";
 import { groupByFarm, plural, useQuote } from "@/features/checkout/useQuote";
 import { errorCode, errorData } from "@/lib/errors";
@@ -19,9 +21,7 @@ import { formatNaira } from "@/lib/money";
 import { displayPhone, validPhone } from "@/lib/phone";
 import { useEnsureIdentity } from "@/lib/session";
 import { quoteItems } from "@/store/cart";
-import { colors, radii, spacing } from "@/theme/tokens";
-import { fonts } from "@/theme/typography";
-import { themed, useScheme } from "@/theme/theme";
+import { useTheme } from "@/theme/theme";
 
 const PROTECTION = [
   { title: "The farm accepts", body: "You don't pay anything before that" },
@@ -69,7 +69,7 @@ function problemFor(e: unknown, delivery: boolean): Problem {
 }
 
 export default function Review() {
-  useScheme();
+  const { c } = useTheme();
   const d = useCheckoutDraft();
   const fulfilment = d.fulfilment ?? "delivery";
   const delivery = fulfilment === "delivery";
@@ -134,212 +134,186 @@ export default function Review() {
   return (
     <CheckoutShell
       step={4}
-      title="Check your order"
-      subtitle="Make sure everything is right before you place it."
+      title="Review your order"
       footer={
         <>
           {problem ? (
             <Notice tone="error">
-              <Text variant="caption" color={colors.error}>
+              <T size={14} lh={19} color="danger">
                 {problem.message}
                 {problem.fix ? (
-                  <Text variant="label" color={colors.error} style={styles.underline} onPress={() => router.navigate(problem.fix!.href)}>
+                  <T size={14} weight={600} lh={19} color="danger" onPress={() => router.navigate(problem.fix!.href)}>
                     {` ${problem.fix.label}`}
-                  </Text>
+                  </T>
                 ) : null}
-              </Text>
+              </T>
             </Notice>
           ) : null}
-          <View style={styles.totalRow}>
-            <Text variant="bodyMedium">{delivery ? "Products total" : "Total"}</Text>
-            <Text variant="title" style={styles.total}>
-              {total !== undefined ? formatNaira(total) : "…"}
-            </Text>
-          </View>
-          <Button
-            label="Place order"
-            icon={Send}
-            variant="primary"
-            size="large"
-            pill
-            fullWidth
-            loading={busy}
-            disabled={!quote}
-            onPress={() => void submit()}
-          />
-          <Text variant="small" align="center">
-            Nothing to pay now. We send your bill once the {farms.length > 1 ? "farms accept" : "farm accepts"}. By placing your order you agree to the{" "}
-            <Text variant="small" color={colors.forest} style={styles.underline} onPress={() => router.push("/legal/terms")}>
+          <Action label="Place order" icon={DArrow} loading={busy} disabled={!quote} onPress={() => void submit()} />
+          <T size={12} lh={16} color="secondary" align="center">
+            {"By placing your order you agree to the "}
+            <T size={12} weight={600} lh={16} color="accent" onPress={() => router.push("/legal/terms")}>
               Terms
-            </Text>{" "}
-            and{" "}
-            <Text variant="small" color={colors.forest} style={styles.underline} onPress={() => router.push("/legal/refunds")}>
+            </T>
+            {" and "}
+            <T size={12} weight={600} lh={16} color="accent" onPress={() => router.push("/legal/refunds")}>
               Refund policy
-            </Text>
+            </T>
             .
-          </Text>
+          </T>
         </>
       }
     >
-      <Card style={styles.blocks}>
-        <Block
-          icon={User}
-          label="Contact"
+      <View style={styles.who}>
+        <ReviewRow
+          icon={DAccount}
           title={d.contact.name}
-          detail={[phone ? displayPhone(phone) : d.contact.phone, d.contact.email].filter(Boolean).join(" · ")}
+          detail={[phone ? displayPhone(phone) : d.contact.phone, d.contact.email].filter(Boolean).join("  •  ")}
           onEdit={() => router.navigate("/checkout")}
         />
         {delivery ? (
-          <Block
-            icon={Truck}
-            label="Home delivery"
+          <ReviewRow
+            icon={DTruck}
             title={[d.address.street, area?.name].filter(Boolean).join(", ")}
-            detail={[d.address.landmark, d.address.note.trim()].filter(Boolean).join(" · ")}
+            detail={[d.address.landmark, d.address.note.trim()].filter(Boolean).join("  •  ")}
             onEdit={() => router.navigate("/checkout/details")}
           />
         ) : (
-          <Block
-            icon={Pin}
-            label="Pickup at the farm"
+          <ReviewRow
+            icon={DPin}
             title={farms.length > 1 ? `Collect from ${farms.length} farms` : `Collect from ${farms[0]?.farmName ?? "the farm"}`}
-            detail="We'll send the farm's address and your 4-digit code when it's ready. You have 3 days to collect."
+            detail="We’ll send the address and your 4-digit code when it’s ready."
             onEdit={() => router.navigate("/checkout/method")}
           />
         )}
-      </Card>
+      </View>
 
-      {farms.map((g, gi) => {
-        const fq = farmQuote.get(g.farmId);
+      {farms.map((g) => {
+        const count = g.lines.reduce((n, l) => n + (serverLine.get(`${l.listingId}:${l.unitId}`)?.quantity ?? l.quantity), 0);
         return (
-          <Card key={g.farmId}>
-            <View style={styles.orderHead}>
-              <Text variant="heading" style={styles.flex} numberOfLines={1}>
-                Order {gi + 1} · {g.farmName}
-              </Text>
-              <View style={styles.badge}>
-                <Text variant="small" color={colors.forest}>
-                  {delivery ? "Delivery priced later" : "Pickup · No fee"}
-                </Text>
-              </View>
-            </View>
+          <View key={g.farmId}>
+            <T size={20} weight={700} lh={26} ls={-3} accessibilityRole="header" style={styles.farmTitle}>
+              {`${count} ${count === 1 ? "item" : "items"} from ${g.farmName}`}
+            </T>
             {g.lines.map((l) => {
-              const s = serverLine.get(`${l.listingId}:${l.unitId}`);
+              const sl = serverLine.get(`${l.listingId}:${l.unitId}`);
+              const qty = sl?.quantity ?? l.quantity;
               return (
                 <View key={`${l.listingId}:${l.unitId}`} style={styles.line}>
-                  {l.imageUrl ? <Image source={{ uri: l.imageUrl }} style={styles.thumb} contentFit="cover" /> : <View style={styles.thumb} />}
+                  {l.imageUrl || sl?.imageUrl ? (
+                    <Image source={{ uri: sl?.imageUrl ?? l.imageUrl ?? undefined }} style={[styles.thumb, { backgroundColor: c.soft }]} contentFit="cover" />
+                  ) : (
+                    <View style={[styles.thumb, { backgroundColor: c.soft }]} />
+                  )}
                   <View style={styles.flex}>
-                    <Text variant="label" numberOfLines={1}>
-                      {l.name}
-                    </Text>
-                    <Text variant="small">
-                      {s?.quantity ?? l.quantity} × {formatNaira(s?.priceKobo ?? l.priceKobo)} per {l.unitSingular}
-                    </Text>
+                    <View style={styles.nameRow}>
+                      <T size={16} weight={600} lh={21} numberOfLines={1} style={styles.flex}>
+                        {l.name}
+                      </T>
+                      <T size={15} weight={700} lh={20}>
+                        {formatNaira(sl?.lineTotalKobo ?? l.priceKobo * l.quantity)}
+                      </T>
+                    </View>
+                    <T size={14} lh={19} color="secondary" style={styles.qty}>
+                      {`${qty} ${qty === 1 ? l.unitSingular : l.unitPlural}`}
+                    </T>
                   </View>
-                  <Text variant="bodyMedium" style={styles.bold}>
-                    {formatNaira(s?.lineTotalKobo ?? l.priceKobo * l.quantity)}
-                  </Text>
+                  <Rule style={styles.lineRule} />
                 </View>
               );
             })}
-            {fq ? (
-              <View style={styles.subtotal}>
-                <Text variant="caption" style={styles.flex}>
-                  {g.farmName} subtotal
-                </Text>
-                <Text variant="bodyMedium" style={styles.bold}>
-                  {formatNaira(fq.itemsTotalKobo)}
-                </Text>
-              </View>
-            ) : null}
-          </Card>
+          </View>
         );
       })}
 
-      <Pressable accessibilityRole="button" onPress={() => setProtectionOpen(true)} style={styles.protection}>
-        <ShieldCheck size={22} color={colors.forest} variant="solid" />
-        <View style={styles.flex}>
-          <Text variant="label">Buyer protection</Text>
-          <Text variant="small">{"If a farm declines or doesn't accept within 24 hours, that order is left off your bill."}</Text>
-        </View>
-        <Text variant="label" color={colors.limeInk}>
-          How?
-        </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Buyer protection. How it works"
+        onPress={() => setProtectionOpen(true)}
+        style={[styles.guidance, { backgroundColor: c.soft }]}
+      >
+        <DLock size={19} color={c.accent} />
+        <T size={14} lh={21} style={styles.flex}>
+          {`You only pay for orders accepted within 24 hours.${delivery ? " Delivery is priced later." : ""}${farms.length > 1 ? " Each farm gets a separate order." : " Each farm gets a separate order."}`}
+        </T>
       </Pressable>
-      <Text variant="small" style={styles.items}>
-        {plural(lines.length, "item")} from {plural(farms.length, "farm")}. Each farm becomes its own order.
-      </Text>
+      <View style={[styles.total, { backgroundColor: c.soft }]}>
+        <T size={14} weight={600} lh={19} style={styles.flex}>
+          {delivery ? "Products total" : "Total"}
+        </T>
+        <T size={18} weight={700} lh={24}>
+          {total !== undefined ? formatNaira(total) : "…"}
+        </T>
+      </View>
 
       <BottomSheet visible={protectionOpen} onClose={() => setProtectionOpen(false)}>
-        <Text variant="title" style={styles.sheetTitle}>
+        <T size={20} weight={700} lh={26} ls={-3} accessibilityRole="header" style={styles.sheetTitle}>
           Buyer protection
-        </Text>
-        {(delivery ? PROTECTION_DELIVERY : PROTECTION).map((s, i) => (
-          <View key={s.title} style={styles.protectionStep}>
-            <View style={styles.protectionNum}>
-              <Text variant="label" style={styles.bold}>
-                {i + 1}
-              </Text>
+        </T>
+        {(delivery ? PROTECTION_DELIVERY : PROTECTION).map((step, i) => (
+          <View key={step.title} style={styles.protectionStep}>
+            <View style={[styles.protectionNum, { backgroundColor: i === 0 ? c.action : c.soft }]}>
+              <T size={12} weight={700} lh={16} color={i === 0 ? c.onAction : "secondary"}>
+                {String(i + 1)}
+              </T>
             </View>
             <View style={styles.flex}>
-              <Text variant="bodyMedium">{s.title}</Text>
-              <Text variant="caption">{s.body}</Text>
+              <T size={16} weight={600} lh={21}>
+                {step.title}
+              </T>
+              <T size={13} lh={17} color="secondary">
+                {step.body}
+              </T>
             </View>
           </View>
         ))}
-        <Button label="Got it" variant="dark" size="large" pill fullWidth onPress={() => setProtectionOpen(false)} style={styles.gotIt} />
+        <Action label="Got it" onPress={() => setProtectionOpen(false)} style={styles.gotIt} />
       </BottomSheet>
     </CheckoutShell>
   );
 }
 
-function Block({ icon: Icon, label, title, detail, onEdit }: { icon: IconComponent; label: string; title: string; detail: string; onEdit: () => void }) {
-  useScheme();
+function ReviewRow({ icon: Icon, title, detail, onEdit }: { icon: IconComponent; title: string; detail: string; onEdit: () => void }) {
+  const { c } = useTheme();
   return (
-    <View style={styles.block}>
-      <View style={styles.blockIcon}>
-        <Icon size={20} color={colors.forest} />
+    <View style={styles.row}>
+      <View style={[styles.rowIcon, { backgroundColor: c.soft }]}>
+        <Icon size={20} color={c.accent} />
       </View>
       <View style={styles.flex}>
-        <Text variant="small">{label}</Text>
-        <Text variant="bodyMedium">{title}</Text>
-        {detail ? <Text variant="caption">{detail}</Text> : null}
+        <T size={17} weight={600} lh={23} numberOfLines={1}>
+          {title}
+        </T>
+        {detail ? (
+          <T size={13} lh={17} color="secondary" numberOfLines={2} style={styles.rowDetail}>
+            {detail}
+          </T>
+        ) : null}
       </View>
-      <Text variant="label" color={colors.limeInk} accessibilityRole="button" accessibilityLabel={`Edit ${label.toLowerCase()}`} onPress={onEdit} style={styles.edit}>
-        Edit
-      </Text>
+      <Link label="Edit" size={13} onPress={onEdit} style={styles.edit} />
+      <Rule style={styles.rowRule} />
     </View>
   );
 }
 
-const styles = themed(() => (StyleSheet.create({
-  flex: { flex: 1 },
-  bold: { fontFamily: fonts.bold },
-  underline: { textDecorationLine: "underline" },
-  blocks: { gap: 0, paddingVertical: spacing.xs },
-  block: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md, paddingVertical: spacing.md },
-  blockIcon: { width: 40, height: 40, borderRadius: radii.md, backgroundColor: colors.tint, alignItems: "center", justifyContent: "center" },
-  edit: { paddingVertical: spacing.xs },
-  orderHead: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  badge: { backgroundColor: colors.tint, borderRadius: radii.pill, paddingHorizontal: spacing.sm, paddingVertical: 3 },
-  line: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  thumb: { width: 48, height: 48, borderRadius: radii.md, backgroundColor: colors.placeholder },
-  subtotal: { flexDirection: "row", alignItems: "center", backgroundColor: colors.tint, borderRadius: radii.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
-  protection: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    padding: spacing.lg,
-    borderRadius: radii.lg + 4,
-    backgroundColor: colors.tint,
-    borderWidth: 1,
-    borderColor: colors.lime,
-  },
-  items: { paddingHorizontal: spacing.xs },
-  totalRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" },
-  total: { fontFamily: fonts.bold },
-  sheetTitle: { marginTop: spacing.md, marginBottom: spacing.xs },
-  protectionStep: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderRadius: radii.md, backgroundColor: colors.surfaceSoft },
-  protectionNum: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.lime, alignItems: "center", justifyContent: "center" },
-  gotIt: { marginTop: spacing.sm, marginBottom: spacing.sm },
-})));
-
+const styles = StyleSheet.create({
+  flex: { flex: 1, minWidth: 0 },
+  who: { marginTop: -2 },
+  row: { minHeight: 74, flexDirection: "row", alignItems: "center", gap: 13 },
+  rowIcon: { width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center" },
+  rowDetail: { marginTop: 2 },
+  edit: { alignSelf: "center" },
+  rowRule: { position: "absolute", left: 55, right: 0, bottom: 0 },
+  farmTitle: { marginTop: 4, marginBottom: 6 },
+  line: { minHeight: 108, flexDirection: "row", alignItems: "center", gap: 16 },
+  thumb: { width: 86, height: 86, borderRadius: 18 },
+  nameRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  qty: { marginTop: 8 },
+  lineRule: { position: "absolute", left: 102, right: 0, bottom: 0 },
+  guidance: { borderRadius: 15, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 14 },
+  total: { height: 60, borderRadius: 17, flexDirection: "row", alignItems: "center", paddingLeft: 16, paddingRight: 17 },
+  sheetTitle: { marginTop: 8 },
+  protectionStep: { flexDirection: "row", gap: 12, alignItems: "flex-start" },
+  protectionNum: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  gotIt: { marginTop: 6 },
+});
