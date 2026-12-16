@@ -307,7 +307,8 @@ export function Link({
 }
 
 type FieldProps = Omit<TextInputProps, "style"> & {
-  label: string;
+  /** Shown inside the box above the value; leave out for a single-line box. */
+  label?: string;
   icon?: IconComponent;
   /** Show / hide toggle for passwords. */
   password?: boolean;
@@ -365,7 +366,7 @@ export const Field = forwardRef<TextInput, FieldProps>(function Field(
       <View
         style={[
           {
-            minHeight: bare ? 0 : 72,
+            minHeight: bare ? 0 : label ? 72 : 56,
             flexDirection: "row",
             alignItems: "center",
             paddingLeft: Icon !== undefined ? 17 : 18,
@@ -381,10 +382,12 @@ export const Field = forwardRef<TextInput, FieldProps>(function Field(
           </View>
         )}
         <View style={{ flex: 1 }}>
-          <T size={13} weight={600} lh={labelLh} color={labelColor}>
-            {label}
-          </T>
-          <View style={{ flexDirection: "row", alignItems: "center", marginTop: labelLh > 17 ? 5 : 6 }}>
+          {label ? (
+            <T size={13} weight={600} lh={labelLh} color={labelColor}>
+              {label}
+            </T>
+          ) : null}
+          <View style={{ flexDirection: "row", alignItems: "center", marginTop: label ? (labelLh > 17 ? 5 : 6) : 0 }}>
             {prefix !== undefined && (
               <T size={valueSize} weight={500} lh={Math.round(valueSize * 1.34)} style={{ marginRight: 6 }}>
                 {prefix}

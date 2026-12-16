@@ -120,7 +120,7 @@ export default function ListingPreview() {
 }
 
 const styles = themed(() => (StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.white },
+  screen: { flex: 1, backgroundColor: colors.canvas },
   pad: { padding: spacing.screen, gap: spacing.sm },
   problem: {
     flexDirection: "row",

@@ -1,8 +1,9 @@
+// A selectable chip (units, filters, quick tags, address labels): a soft pill,
+// filled with the action colour when chosen.
 import type { IconComponent } from "@/components/icons";
 import { Pressable, StyleSheet } from "react-native";
-import { borders, colors, radii, spacing } from "@/theme/tokens";
-import { Text } from "./Text";
-import { themed, useScheme } from "@/theme/theme";
+import { T } from "@/components/design/primitives";
+import { useTheme } from "@/theme/theme";
 
 type Props = {
   label: string;
@@ -11,36 +12,25 @@ type Props = {
   onPress?: () => void;
 };
 
-/** Selectable chip: unit options, filters, quick tags, address labels. */
 export function Chip({ label, selected = false, icon: Icon, onPress }: Props) {
-  useScheme();
-  const fg = selected ? colors.forest : colors.ink;
+  const { c } = useTheme();
+  const fg = selected ? c.onAction : c.text;
   return (
     <Pressable
       accessibilityRole={onPress ? "button" : "text"}
       accessibilityState={{ selected }}
       disabled={onPress === undefined}
       onPress={onPress}
-      style={[styles.chip, selected ? styles.selected : styles.idle]}
+      style={({ pressed }) => [styles.chip, { backgroundColor: selected ? c.action : c.soft, opacity: pressed ? 0.8 : 1 }]}
     >
-      {Icon !== undefined && <Icon size={14} color={fg} strokeWidth={2} />}
-      <Text variant="label" color={fg}>
+      {Icon !== undefined && <Icon size={16} color={fg} />}
+      <T size={14} weight={600} lh={19} color={fg}>
         {label}
-      </Text>
+      </T>
     </Pressable>
   );
 }
 
-const styles = themed(() => (StyleSheet.create({
-  chip: {
-    minHeight: 36,
-    borderRadius: radii.pill,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-    paddingHorizontal: spacing.lg,
-    borderWidth: borders.hairline,
-  },
-  idle: { backgroundColor: colors.white, borderColor: colors.line },
-  selected: { backgroundColor: colors.tint, borderColor: colors.lime },
-})));
+const styles = StyleSheet.create({
+  chip: { minHeight: 40, borderRadius: 14, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14 },
+});

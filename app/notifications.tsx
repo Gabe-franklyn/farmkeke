@@ -122,7 +122,7 @@ function timeAgo(at: number) {
 const styles = themed(() => (StyleSheet.create({
   actions: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   gear: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.tint, alignItems: "center", justifyContent: "center" },
-  screen: { flex: 1, backgroundColor: colors.white },
+  screen: { flex: 1, backgroundColor: colors.canvas },
   list: { paddingHorizontal: spacing.screen, paddingBottom: spacing.xxl, gap: spacing.sm },
   emptyWrap: { flexGrow: 1, justifyContent: "center" },
   row: { flexDirection: "row", gap: spacing.md, padding: spacing.md, borderRadius: radii.lg, backgroundColor: colors.surfaceSoft },

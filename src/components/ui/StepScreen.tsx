@@ -73,7 +73,7 @@ export function StepScreen({ headerTitle, title, step, totalSteps, intro, loadin
 }
 
 const styles = themed(() => (StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.white },
+  screen: { flex: 1, backgroundColor: colors.canvas },
   flex: { flex: 1 },
   progressWrap: { paddingHorizontal: spacing.screen, gap: spacing.xs },
   track: { height: 6, borderRadius: 3, backgroundColor: colors.tint, overflow: "hidden" },

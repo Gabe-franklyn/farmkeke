@@ -24,7 +24,7 @@ export function Screen({
   footer,
   header,
   scroll = false,
-  background = colors.white,
+  background = colors.canvas,
   edges = ["top", "bottom"],
   contentStyle,
   revealContent = true,

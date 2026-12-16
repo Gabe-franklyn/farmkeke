@@ -51,7 +51,7 @@ export function Checkbox({ label, checked, onChange }: { label: string; checked:
       hitSlop={6}
     >
       <View style={[styles.box, checked && styles.boxOn]}>
-        {checked && <Check size={14} color={colors.white} strokeWidth={3} />}
+        {checked && <Check size={13} color={colors.onForestFill} strokeWidth={2.4} />}
       </View>
       <Text variant="body">{label}</Text>
     </Pressable>
@@ -59,27 +59,27 @@ export function Checkbox({ label, checked, onChange }: { label: string; checked:
 }
 
 const styles = themed(() => (StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.md, minHeight: 60 },
-  pressed: { backgroundColor: colors.surfaceMuted },
+  row: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 4, minHeight: 58 },
+  pressed: { opacity: 0.7 },
   radio: {
     width: 22,
     height: 22,
     borderRadius: 11,
-    borderWidth: borders.strong,
-    borderColor: colors.lineStrong,
+    borderWidth: 1.5,
+    borderColor: colors.inkSoft,
     alignItems: "center",
     justifyContent: "center",
   },
-  radioOn: { borderColor: colors.forest },
-  dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.forest },
-  copy: { flex: 1, gap: 2, paddingVertical: spacing.md },
-  checkRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  radioOn: { borderColor: colors.forest, backgroundColor: colors.forest },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.onForestFill },
+  copy: { flex: 1, gap: 2, paddingVertical: 10 },
+  checkRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   box: {
-    width: 22,
-    height: 22,
-    borderRadius: radii.sm - 2,
-    borderWidth: borders.strong,
-    borderColor: colors.lineStrong,
+    width: 19,
+    height: 19,
+    borderRadius: 9.5,
+    borderWidth: 1.5,
+    borderColor: colors.inkSoft,
     alignItems: "center",
     justifyContent: "center",
   },

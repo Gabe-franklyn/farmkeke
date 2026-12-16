@@ -30,7 +30,7 @@ export function ListRow({ icon: Icon, title, subtitle, onPress, tone = "default"
       style={({ pressed }) => [styles.row, pressed && !androidUi && styles.pressed]}
     >
       <View style={[styles.icon, danger && styles.iconDanger]}>
-        <Icon size={17} color={danger ? colors.error : colors.forest} />
+        <Icon size={20} color={danger ? colors.error : colors.limeInk} />
       </View>
       <View style={styles.copy}>
         <Text variant="body" color={danger ? colors.error : colors.ink} numberOfLines={1} style={styles.title}>
@@ -43,7 +43,7 @@ export function ListRow({ icon: Icon, title, subtitle, onPress, tone = "default"
         )}
       </View>
       {trailing}
-      {!danger && <ChevronRight size={15} color={colors.inkMuted} />}
+      {!danger && <ChevronRight size={18} color={colors.inkSoft} />}
     </Pressable>
   );
 }
@@ -59,7 +59,7 @@ export function ListGroup({ title, children, tone = "grey", badge }: { title?: s
     <View style={styles.groupWrap}>
       {title !== undefined && (
         <View style={styles.label}>
-          <Text variant="small" color={colors.inkMuted} style={styles.labelText}>
+          <Text variant="small" style={styles.labelText}>
             {title}
           </Text>
           {badge ? (
@@ -85,19 +85,19 @@ export function ListGroup({ title, children, tone = "grey", badge }: { title?: s
 }
 
 const styles = themed(() => (StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.md + 2, minHeight: 54, paddingVertical: spacing.sm },
-  icon: { width: 34, height: 34, borderRadius: 11, backgroundColor: colors.tint, alignItems: "center", justifyContent: "center" },
+  row: { flexDirection: "row", alignItems: "center", gap: 13, minHeight: 70, paddingVertical: 10 },
+  icon: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.surfaceSoft, alignItems: "center", justifyContent: "center" },
   iconDanger: { backgroundColor: colors.errorSoft },
-  // Drawn over the row's top edge, so only the line is inset, not the row
-  divider: { position: "absolute", top: 0, right: 0, left: spacing.md + 2 + 34 + spacing.md, height: borders.hairline, backgroundColor: "#F0F1EE" },
-  pressed: { backgroundColor: "rgba(0,0,0,0.035)" },
-  copy: { flex: 1, gap: 1 },
-  title: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 19 },
-  groupWrap: { gap: spacing.sm },
-  label: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: 2 },
-  labelText: { fontFamily: fonts.medium },
+  // Drawn over the row's top edge, starting after the icon
+  divider: { position: "absolute", top: 0, right: 0, left: 55, height: 1, backgroundColor: colors.line },
+  pressed: { opacity: 0.7 },
+  copy: { flex: 1, gap: 3 },
+  title: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 21, letterSpacing: -0.13 },
+  groupWrap: { gap: 6 },
+  label: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: 0, marginBottom: 2 },
+  labelText: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 26, letterSpacing: -0.6, color: colors.ink },
   badge: { backgroundColor: colors.danger, borderRadius: radii.pill, paddingHorizontal: 8, paddingVertical: 1 },
-  badgeText: { fontSize: 10, lineHeight: 14, fontFamily: fonts.semibold },
-  group: { borderRadius: radii.lg + 2, backgroundColor: colors.surfaceSoft, overflow: "hidden", paddingVertical: 2 },
-  groupWhite: { backgroundColor: colors.white },
+  badgeText: { fontSize: 10, lineHeight: 14, fontFamily: fonts.semibold, color: colors.onForestFill },
+  group: { backgroundColor: "transparent" },
+  groupWhite: { backgroundColor: "transparent" },
 })));

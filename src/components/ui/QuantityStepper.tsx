@@ -2,6 +2,7 @@ import { Minus, Plus } from "@/components/icons";
 import { Pressable, StyleSheet, View } from "react-native";
 import { colors, radii, spacing } from "@/theme/tokens";
 import { Text } from "./Text";
+import { fonts } from "@/theme/typography";
 import { themed, useScheme } from "@/theme/theme";
 
 type Props = {
@@ -35,10 +36,10 @@ export function QuantityStepper({ value, min = 1, max = 999, onChange }: Props) 
         onPress={() => onChange(value - 1)}
         style={[styles.button, styles.minus, !canDecrease && styles.disabled]}
       >
-        <Minus size={14} color={colors.ink} strokeWidth={2.5} />
+        <Minus size={20} color={colors.ink} strokeWidth={1.8} />
       </Pressable>
       <Text variant="bodyMedium" style={styles.value}>
-        {String(value).padStart(2, "0")}
+        {String(value)}
       </Text>
       <Pressable
         disabled={!canIncrease}
@@ -46,26 +47,28 @@ export function QuantityStepper({ value, min = 1, max = 999, onChange }: Props) 
         onPress={() => onChange(value + 1)}
         style={[styles.button, styles.plus, !canIncrease && styles.disabled]}
       >
-        <Plus size={14} color={colors.white} strokeWidth={2.5} />
+        <Plus size={20} color={colors.ink} strokeWidth={1.8} />
       </Pressable>
     </View>
   );
 }
 
+// The redesign's stepper (020, 016): a soft 42pt pill, quiet minus and plus.
 const styles = themed(() => (StyleSheet.create({
   wrap: {
     alignSelf: "flex-start",
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.sm,
-    height: 36,
-    paddingHorizontal: 5,
-    borderRadius: radii.pill,
-    backgroundColor: colors.white,
+    justifyContent: "space-between",
+    height: 42,
+    width: 126,
+    paddingHorizontal: 9,
+    borderRadius: 21,
+    backgroundColor: colors.surfaceSoft,
   },
-  button: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center" },
-  minus: { backgroundColor: colors.stepperTrack },
-  plus: { backgroundColor: colors.ink },
+  button: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  minus: {},
+  plus: {},
   disabled: { opacity: 0.35 },
-  value: { minWidth: 22, textAlign: "center" },
+  value: { minWidth: 22, textAlign: "center", fontFamily: fonts.semibold, fontSize: 16, lineHeight: 21 },
 })));

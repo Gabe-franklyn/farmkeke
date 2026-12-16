@@ -35,7 +35,7 @@ export default function Splash() {
 }
 
 const styles = themed(() => (StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.white, alignItems: "center", justifyContent: "center" },
+  screen: { flex: 1, backgroundColor: colors.canvas, alignItems: "center", justifyContent: "center" },
   tagline: { marginTop: spacing.xs },
   spinner: { position: "absolute", bottom: 80 },
 })));

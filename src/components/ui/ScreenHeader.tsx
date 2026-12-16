@@ -1,66 +1,64 @@
+// The shared screen header in the redesign's look: the 44pt round back
+// control and a 16pt title beside it (as on 025, 040, 043…), or a large title
+// on tab roots, with an optional element on the right.
 import { router } from "expo-router";
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
-import { androidUi } from "@/theme/platform";
-import { colors, spacing } from "@/theme/tokens";
-import { BackIcon } from "./BackIcon";
-import { Text } from "./Text";
-import { useScheme } from "@/theme/theme";
+import { StyleSheet, View } from "react-native";
+import { RoundButton, T, Title } from "@/components/design/primitives";
+import { DBack } from "@/components/icons/design";
 
 type Props = {
   title: string;
-  /** Hide the back chevron on tab roots. */
+  /** Hide the back control on tab roots. */
   showBack?: boolean;
   onBack?: () => void;
   right?: ReactNode;
-  /** A short line under the title ("You're shopping as a guest.") */
+  /** A short line under the title */
   subtitle?: string;
 };
 
-/** Back mark (chevron on iPhone, arrow on Android) and a small title on the left (a larger title on tab roots), optional action on the right. */
 export function ScreenHeader({ title, showBack = true, onBack, right, subtitle }: Props) {
-  useScheme();
-  return (
-    <View style={styles.row}>
-      <View style={styles.left}>
-        <Pressable
-          accessibilityRole={showBack ? "button" : "header"}
-          accessibilityLabel={showBack ? `Back. ${title}` : title}
-          disabled={!showBack}
-          hitSlop={8}
-          onPress={onBack ?? (() => router.back())}
-          style={styles.titleRow}
-        >
-          {showBack && <BackIcon />}
-          <Text variant={showBack ? "backTitle" : "screenTitle"} numberOfLines={1} maxFontSizeMultiplier={1.3} style={styles.title}>
+  if (!showBack) {
+    return (
+      <View style={styles.root}>
+        <View style={styles.rootRow}>
+          <Title size={32} style={styles.flex}>
             {title}
-          </Text>
-        </Pressable>
+          </Title>
+          {right}
+        </View>
         {subtitle ? (
-          <Text variant="small" color={colors.inkSoft} style={showBack && styles.subtitle}>
+          <T size={15} lh={20} color="secondary" style={styles.subtitle}>
             {subtitle}
-          </Text>
+          </T>
         ) : null}
       </View>
-      {right}
+    );
+  }
+  return (
+    <View>
+      <View style={styles.row}>
+        <RoundButton icon={DBack} label={`Back. ${title}`} onPress={onBack ?? (() => (router.canGoBack() ? router.back() : router.replace("/home")))} />
+        <T size={16} weight={600} lh={21} numberOfLines={1} maxFontSizeMultiplier={1.3} accessibilityRole="header" style={styles.title}>
+          {title}
+        </T>
+        {right}
+      </View>
+      {subtitle ? (
+        <T size={13} lh={17} color="secondary" style={styles.backSubtitle}>
+          {subtitle}
+        </T>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: spacing.screen,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.md,
-    gap: spacing.md,
-    minHeight: 56,
-  },
-  left: { flexShrink: 1, gap: 2 },
-  subtitle: { marginLeft: androidUi ? 32 : 20 },
-  // Material puts more room between the arrow and the title
-  titleRow: { flexDirection: "row", alignItems: "center", gap: androidUi ? 14 : 4, flexShrink: 1, marginLeft: -4 },
-  title: { flexShrink: 1 },
+  flex: { flex: 1 },
+  row: { height: 44, marginTop: 2, marginHorizontal: 20, marginBottom: 12, flexDirection: "row", alignItems: "center", gap: 12 },
+  title: { flex: 1, marginLeft: 3 },
+  backSubtitle: { marginHorizontal: 20, marginTop: -6, marginBottom: 12 },
+  root: { marginHorizontal: 20, marginTop: 16, marginBottom: 16 },
+  rootRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  subtitle: { marginTop: 8 },
 });

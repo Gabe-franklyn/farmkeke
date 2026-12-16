@@ -1,9 +1,12 @@
+// The shared button, in the redesign's look (Farmkeke-Design-v3): the
+// primary action fill (forest, lime in dark) with its own text colour, a soft
+// fill for secondary actions, an outline, a quiet text button and a danger
+// tint. "hero" and "large" are the 57pt actions; default is 50pt.
 import type { IconComponent } from "@/components/icons";
 import { ActivityIndicator, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
-import { borders, colors, radii, sizes, spacing } from "@/theme/tokens";
+import { T } from "@/components/design/primitives";
+import { useTheme } from "@/theme/theme";
 import { PressableScale } from "./PressableScale";
-import { Text } from "./Text";
-import { themed, useScheme } from "@/theme/theme";
 
 type Variant = "primary" | "dark" | "black" | "secondary" | "outline" | "ghost" | "danger" | "glass";
 
@@ -11,12 +14,10 @@ type Props = {
   label: string;
   onPress?: () => void;
   variant?: Variant;
-  /** "hero": the tall, softly lit buttons of the welcome, sign-in and farmer sign-up screens. */
   size?: "default" | "large" | "small" | "hero";
   icon?: IconComponent;
-  /** Icon after the label ("Checkout →"). */
   iconRight?: IconComponent;
-  /** Fully rounded ends, for floating actions (Checkout, Add to cart). */
+  /** Fully rounded ends. */
   pill?: boolean;
   loading?: boolean;
   disabled?: boolean;
@@ -24,20 +25,6 @@ type Props = {
   style?: StyleProp<ViewStyle>;
   accessibilityHint?: string;
 };
-
-const palette: Record<Variant, { bg: string; fg: string; border?: string }> = themed(() => ({
-  // Lime fill with dark text: the main call to action in every Figma frame
-  primary: { bg: colors.lime, fg: colors.forest },
-  dark: { bg: colors.forest, fg: colors.white },
-  // Form submits on the sign-in and account screens
-  black: { bg: colors.ink, fg: colors.white },
-  secondary: { bg: colors.tint, fg: colors.forest, border: colors.lime },
-  outline: { bg: colors.white, fg: colors.forest, border: colors.forest },
-  ghost: { bg: "transparent", fg: colors.forest },
-  danger: { bg: colors.errorSoft, fg: colors.error },
-  // White on a frosted fill, for the dark green screens
-  glass: { bg: "rgba(255,255,255,0.08)", fg: colors.white, border: "rgba(255,255,255,0.22)" },
-}));
 
 export function Button({
   label,
@@ -53,10 +40,21 @@ export function Button({
   style,
   accessibilityHint,
 }: Props) {
-  useScheme();
-  const { bg, fg, border } = palette[variant];
-  const hero = size === "hero";
-  const height = hero ? 54 : size === "large" ? sizes.buttonHeightLarge : size === "small" ? sizes.chipHeight : sizes.buttonHeight;
+  const { c } = useTheme();
+  const look: Record<Variant, { bg: string; fg: string; border?: string }> = {
+    primary: { bg: c.action, fg: c.onAction },
+    dark: { bg: c.action, fg: c.onAction },
+    black: { bg: c.action, fg: c.onAction },
+    secondary: { bg: c.soft, fg: c.accent },
+    outline: { bg: c.card, fg: c.accent, border: c.rule },
+    ghost: { bg: "transparent", fg: c.accent },
+    danger: { bg: c.dangerSoft, fg: c.danger },
+    glass: { bg: "rgba(255,255,255,0.10)", fg: "#FFFFFF", border: "rgba(255,255,255,0.24)" },
+  };
+  const filled = variant === "primary" || variant === "dark" || variant === "black";
+  const { bg, fg, border } = disabled && filled ? { bg: c.rule, fg: c.secondary, border: undefined } : look[variant];
+  const small = size === "small";
+  const height = size === "hero" || size === "large" ? 57 : small ? 36 : 50;
   const inactive = disabled || loading;
 
   return (
@@ -70,15 +68,13 @@ export function Button({
       style={[
         styles.base,
         {
-          height,
+          minHeight: height,
           backgroundColor: bg,
-          borderRadius: size === "small" || pill ? radii.pill : radii.control,
-          paddingHorizontal: size === "small" ? spacing.lg : spacing.xxl,
+          borderRadius: small || pill ? height / 2 : 17,
+          paddingHorizontal: small ? 16 : 24,
         },
-        border !== undefined && { borderColor: border, borderWidth: variant === "outline" || variant === "glass" ? 1 : borders.hairline },
+        border !== undefined && { borderColor: border, borderWidth: 1 },
         fullWidth && styles.fullWidth,
-        hero && !disabled && (variant === "primary" ? styles.glowLime : variant === "dark" ? styles.glowForest : null),
-        disabled && !loading && styles.disabled,
         style,
       ]}
     >
@@ -86,11 +82,11 @@ export function Button({
         <ActivityIndicator color={fg} />
       ) : (
         <View style={styles.content}>
-          {Icon !== undefined && <Icon size={size === "small" ? 16 : 20} color={fg} />}
-          <Text variant="button" color={fg} numberOfLines={1} style={hero ? styles.heroLabel : undefined}>
+          {Icon !== undefined && <Icon size={small ? 16 : 20} color={fg} />}
+          <T size={small ? 13 : 15} weight={600} lh={small ? 17 : 20} color={fg} numberOfLines={1}>
             {label}
-          </Text>
-          {IconRight !== undefined && <IconRight size={size === "small" ? 16 : 20} color={fg} />}
+          </T>
+          {IconRight !== undefined && <IconRight size={small ? 16 : 20} color={fg} />}
         </View>
       )}
     </PressableScale>
@@ -100,9 +96,5 @@ export function Button({
 const styles = StyleSheet.create({
   base: { alignItems: "center", justifyContent: "center" },
   fullWidth: { alignSelf: "stretch" },
-  content: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  disabled: { opacity: 0.45 },
-  heroLabel: { fontSize: 15.5, lineHeight: 20 },
-  glowLime: { boxShadow: "0px 14px 30px 0px rgba(169, 214, 84, 0.35)" },
-  glowForest: { boxShadow: "0px 14px 28px 0px rgba(30, 59, 22, 0.28)" },
+  content: { flexDirection: "row", alignItems: "center", gap: 8 },
 });

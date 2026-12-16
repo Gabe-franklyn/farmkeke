@@ -1,83 +1,45 @@
-import { StyleSheet, View } from "react-native";
-import Animated, { useAnimatedStyle, withSpring } from "react-native-reanimated";
-import { useState } from "react";
-import { borders, colors, radii } from "@/theme/tokens";
-import { fonts } from "@/theme/typography";
-import { PressableScale } from "./PressableScale";
-import { Text } from "./Text";
-import { themed, useScheme } from "@/theme/theme";
+// Two or three equal tabs (redesign 006/007 switch): a soft track with the
+// chosen tab on a card-coloured pill, its label in the accent colour.
+import { Pressable, StyleSheet, View } from "react-native";
+import { T } from "@/components/design/primitives";
+import { useTheme } from "@/theme/theme";
 
 type Option<T extends string> = { value: T; label: string };
 
-const PAD = 5;
-
-/** Two or three equal tabs in a hairline frame; the lime marker slides to the chosen one. */
-export function Segmented<T extends string>({
+export function Segmented<V extends string>({
   options,
   value,
   onChange,
 }: {
-  options: readonly Option<T>[];
-  value: T;
-  onChange: (value: T) => void;
+  options: readonly Option<V>[];
+  value: V;
+  onChange: (value: V) => void;
 }) {
-  useScheme();
-  const [width, setWidth] = useState(0);
-  const index = Math.max(0, options.findIndex((o) => o.value === value));
-  // onLayout measures inside the border; the tabs sit inside the padding with a gap between them.
-  const segment = width > 0 ? (width - PAD * 2 - PAD * (options.length - 1)) / options.length : 0;
-  const marker = useAnimatedStyle(() => ({
-    width: segment,
-    transform: [{ translateX: withSpring(index * (segment + PAD), { damping: 18, stiffness: 220, mass: 0.8 }) }],
-  }));
-
+  const { c } = useTheme();
   return (
-    <View style={styles.frame} accessibilityRole="tablist">
-      <View style={StyleSheet.absoluteFill} pointerEvents="none" onLayout={(e) => setWidth(e.nativeEvent.layout.width)} />
-      {options.map((o) => (
-        <View key={o.value} style={styles.track} />
-      ))}
-      {segment > 0 && <Animated.View style={[styles.marker, marker]} />}
-      <View style={styles.row}>
-        {options.map((o) => {
-          const selected = o.value === value;
-          return (
-            <PressableScale
-              key={o.value}
-              accessibilityRole="tab"
-              accessibilityState={{ selected }}
-              onPress={() => onChange(o.value)}
-              style={styles.option}
-            >
-              <Text variant="label" color={colors.ink} numberOfLines={1} maxFontSizeMultiplier={1.3} style={selected ? styles.on : styles.off}>
-                {o.label}
-              </Text>
-            </PressableScale>
-          );
-        })}
-      </View>
+    <View accessibilityRole="tablist" style={[styles.track, { backgroundColor: c.soft }]}>
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            accessibilityLabel={o.label}
+            onPress={() => onChange(o.value)}
+            style={[styles.option, on && { backgroundColor: c.card }]}
+          >
+            <T size={15} weight={600} lh={20} color={on ? "accent" : "secondary"} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+              {o.label}
+            </T>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
 
-const HEIGHT = 50;
-
-const styles = themed(() => (StyleSheet.create({
-  frame: {
-    height: HEIGHT + PAD * 2,
-    borderRadius: radii.md + 2,
-    borderWidth: borders.hairline,
-    borderColor: colors.line,
-    padding: PAD,
-    flexDirection: "row",
-    gap: PAD,
-    backgroundColor: colors.white,
-  },
-  // Each tab sits on a soft tint; the marker covers the chosen one.
-  track: { flex: 1, borderRadius: radii.md - 2, backgroundColor: colors.tint },
-  marker: { position: "absolute", top: PAD, left: PAD, height: HEIGHT, borderRadius: radii.md - 2, backgroundColor: colors.lime },
-  row: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, padding: PAD, flexDirection: "row", gap: PAD },
-  option: { flex: 1, alignItems: "center", justifyContent: "center" },
-  on: { fontFamily: fonts.semibold },
-  off: { fontFamily: fonts.medium },
-})));
+const styles = StyleSheet.create({
+  track: { height: 50, borderRadius: 16, padding: 4, flexDirection: "row" },
+  option: { flex: 1, borderRadius: 17, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
+});
