@@ -1,22 +1,21 @@
-// F-25 Listing preview: see it as buyers will, then submit (F-31 resubmit).
+// F-25 Listing preview (083): see it as buyers will, then submit (F-31 resubmit).
 import { api } from "@convex/_generated/api";
 import type { ListingStep as StepKey } from "@convex/lib/listing";
 import { useMutation } from "convex/react";
 import { router } from "expo-router";
-import { Edit, Info } from "@/components/icons";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button, Notice, ScreenHeader, Skeleton, Text } from "@/components/ui";
+import { Action, ChoiceChip, Guidance, PageHead, Spinner, T, TopBar } from "@/components/design/primitives";
+import { DArrow, DInfo } from "@/components/icons/design";
 import { LISTING_STEPS } from "@/features/listings/ListingStep";
 import { useListing } from "@/features/listings/useListing";
 import { ProductDetailView } from "@/features/product/ProductDetailView";
 import { errorCode, errorMessage } from "@/lib/errors";
-import { colors, radii, spacing } from "@/theme/tokens";
-import { themed, useScheme } from "@/theme/theme";
+import { useTheme } from "@/theme/theme";
 
 export default function ListingPreview() {
-  useScheme();
+  const { c } = useTheme();
   const { listingId, listing } = useListing();
   const submit = useMutation(api.listings.submit);
   const [banner, setBanner] = useState<string | null>(null);
@@ -46,31 +45,20 @@ export default function ListingPreview() {
   };
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <ScreenHeader title={alreadyOut ? "Listing preview" : "Preview"} />
+    <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: c.canvas }}>
+      <TopBar brand onBack={() => (router.canGoBack() ? router.back() : router.replace("/listings"))} />
       {listing === undefined ? (
-        <View style={styles.pad}>
-          <Skeleton height={320} radius={radii.lg} />
-        </View>
+        <Spinner style={{ marginTop: 60 }} />
       ) : (
         <ScrollView showsVerticalScrollIndicator={false}>
-          <View style={styles.pad}>
-            <Text variant="caption">This is how buyers will see your listing.</Text>
+          <PageHead title="Listing preview" detail="This is how your listing appears to buyers." />
+          <View style={{ marginTop: 18, marginHorizontal: 20, gap: 10 }}>
             {listing.status === "needs_changes" && listing.reviewNote ? (
-              <Notice tone="pending">{`Farmkeke asked for changes: ${listing.reviewNote}`}</Notice>
+              <Guidance icon={DInfo} tone="warning">{`Farmkeke asked for changes: ${listing.reviewNote}`}</Guidance>
             ) : null}
             {problems.map(([step, messages]) => (
-              <Pressable
-                key={step}
-                accessibilityRole="button"
-                onPress={() => router.push({ pathname: `/listing/${listingId}/${step}`, params: { edit: "1" } })}
-                style={styles.problem}
-              >
-                <Info size={16} color={colors.error} />
-                <Text variant="small" color={colors.error} style={styles.flex}>
-                  {LISTING_STEPS.find((s) => s.key === step)?.title}: {messages.join(", ")}
-                </Text>
-                <Edit size={14} color={colors.error} />
+              <Pressable key={step} accessibilityRole="button" onPress={() => router.push({ pathname: `/listing/${listingId}/${step}`, params: { edit: "1" } })}>
+                <Guidance icon={DInfo} tone="warning">{`${LISTING_STEPS.find((st) => st.key === step)?.title}: ${messages.join(", ")}. Tap to fix.`}</Guidance>
               </Pressable>
             ))}
           </View>
@@ -84,31 +72,30 @@ export default function ListingPreview() {
             pickup={listing.pickup}
             farm={listing.farm}
           />
-          <View style={styles.pad}>
-            <Text variant="overline">Change something</Text>
-            <View style={styles.edits}>
-              {LISTING_STEPS.slice(0, 4).map((s) => (
-                <Button
-                  key={s.key}
-                  label={s.title}
-                  icon={Edit}
-                  variant="secondary"
-                  size="small"
-                  onPress={() => router.push({ pathname: `/listing/${listingId}/${s.key}`, params: { edit: "1" } })}
-                />
+          <View style={{ marginHorizontal: 20, marginTop: 8, marginBottom: 20 }}>
+            <T size={20} weight={700} lh={26} ls={-3}>
+              Change something
+            </T>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7, marginTop: 14 }}>
+              {LISTING_STEPS.slice(0, 4).map((st) => (
+                <ChoiceChip key={st.key} role="checkbox" label={st.short} on={false} onPress={() => router.push({ pathname: `/listing/${listingId}/${st.key}`, params: { edit: "1" } })} />
               ))}
             </View>
           </View>
         </ScrollView>
       )}
-      <View style={styles.footer}>
-        {banner !== null && <Notice tone="error">{banner}</Notice>}
+      <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 11, gap: 10 }}>
+        {banner !== null ? (
+          <T size={14} lh={19} color="danger">
+            {banner}
+          </T>
+        ) : null}
         {alreadyOut ? (
-          <Button label="Done" fullWidth onPress={() => router.back()} />
+          <Action label="Done" onPress={() => router.back()} />
         ) : (
-          <Button
+          <Action
             label={listing?.farm.trusted ? "Publish listing" : listing?.status === "needs_changes" ? "Resubmit for review" : "Submit for review"}
-            fullWidth
+            icon={DArrow}
             loading={busy}
             disabled={listing === undefined || problems.length > 0}
             onPress={() => void send()}
@@ -118,19 +105,3 @@ export default function ListingPreview() {
     </SafeAreaView>
   );
 }
-
-const styles = themed(() => (StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.canvas },
-  pad: { padding: spacing.screen, gap: spacing.sm },
-  problem: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    backgroundColor: colors.errorSoft,
-    borderRadius: radii.md,
-    padding: spacing.md,
-  },
-  flex: { flex: 1 },
-  edits: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  footer: { paddingHorizontal: spacing.screen, paddingVertical: spacing.md, gap: spacing.sm },
-})));

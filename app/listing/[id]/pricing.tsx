@@ -1,18 +1,19 @@
 // F-23 Add listing: price, unit and stock (and F-27 edit). Each unit has its
 // own price, stock and minimum order, e.g. basket ₦4,500 · derica ₦1,200.
+// Look: 081.
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
-import { Plus, Trash } from "@/components/icons";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
-import { Button, SelectField, Text, TextField } from "@/components/ui";
+import { Platform, Pressable, ScrollView, TextInput, View } from "react-native";
+import { Action, Eyebrow, Link, T, ts } from "@/components/design/primitives";
+import { DDown, DMinus, DPlus } from "@/components/icons/design";
+import { BottomSheet, ListGroup, RadioRow } from "@/components/ui";
 import { ListingStep } from "@/features/listings/ListingStep";
 import { useListing } from "@/features/listings/useListing";
 import { errorMessage } from "@/lib/errors";
 import { nairaInput, parseNaira } from "@/lib/money";
-import { borders, colors, radii, spacing } from "@/theme/tokens";
-import { themed, useScheme } from "@/theme/theme";
+import { useTheme } from "@/theme/theme";
 
 type Row = { key: string; unitId?: string; price: string; stock: string; minOrder: string };
 
@@ -21,7 +22,8 @@ let nextKey = 0;
 const blankRow = (): Row => ({ key: `row-${nextKey++}`, price: "", stock: "", minOrder: "1" });
 
 export default function ListingPricing() {
-  useScheme();
+  const { c } = useTheme();
+  const [picking, setPicking] = useState<string | null>(null);
   const { listingId, listing, editing } = useListing();
   const allUnits = useQuery(api.catalog.listUnits);
   const save = useMutation(api.listings.savePricing);
@@ -90,7 +92,7 @@ export default function ListingPricing() {
       stepKey="pricing"
       listingId={listingId}
       editing={editing}
-      intro="Add each way you sell it. Buyers pick a unit and quantity."
+      intro="Set the ways a buyer can order your produce."
       loading={listing === undefined || allUnits === undefined}
       banner={banner}
       staffNote={listing?.status === "needs_changes" ? listing.reviewNote : null}
@@ -99,74 +101,110 @@ export default function ListingPricing() {
     >
       {rows.map((row, i) => {
         const unitLabel = unitOptions.find((o) => o.value === row.unitId)?.label;
+        const rowErrors = [errors[`${row.key}.unit`], errors[`${row.key}.price`], errors[`${row.key}.stock`], errors[`${row.key}.minOrder`]].filter(Boolean);
         return (
-          <View key={row.key} style={styles.card}>
-            <View style={styles.cardHeader}>
-              <Text variant="bodyMedium" style={styles.flex}>
-                {i === 0 ? "Main unit" : `Unit ${i + 1}`}
-              </Text>
-              {rows.length > 1 && (
+          <View key={row.key} style={{ gap: 14 }}>
+            <View style={{ borderRadius: 22, backgroundColor: c.selection, paddingTop: 20, paddingHorizontal: 17, paddingBottom: 20 }}>
+              <View style={{ flexDirection: "row", alignItems: "center" }}>
+                <Eyebrow style={{ flex: 1 }}>{`Price per ${unitLabel ?? "unit"}`}</Eyebrow>
+                {rows.length > 1 ? (
+                  <Link label="Remove" size={13} color="danger" onPress={() => setRows((list) => list.filter((r) => r.key !== row.key))} />
+                ) : null}
+              </View>
+              <View style={{ flexDirection: "row", alignItems: "center", marginTop: 12 }}>
+                <T size={37} weight={700} lh={44} ls={-3}>
+                  ₦
+                </T>
+                <TextInput
+                  value={row.price}
+                  onChangeText={(price) => update(row.key, { price: price.replace(/[^\d.]/g, "") })}
+                  keyboardType="decimal-pad"
+                  placeholder="0"
+                  placeholderTextColor={c.secondary}
+                  accessibilityLabel={`Price per ${unitLabel ?? "unit"}`}
+                  style={[ts(37, 700, 44, -3), { flex: 1, minWidth: 0, color: c.text, padding: 0 }, Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : null]}
+                />
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Remove ${unitLabel ?? "this unit"}`}
-                  hitSlop={8}
-                  onPress={() => setRows((list) => list.filter((r) => r.key !== row.key))}
+                  accessibilityLabel={`Sold per: ${unitLabel ?? "not chosen"}. Change`}
+                  onPress={() => setPicking(row.key)}
+                  style={({ pressed }) => ({ minWidth: 118, height: 48, borderRadius: 17, backgroundColor: c.card, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 14, opacity: pressed ? 0.8 : 1 })}
                 >
-                  <Trash size={18} color={colors.error} />
+                  <T size={15} weight={600} lh={20}>
+                    {unitLabel ? unitLabel.charAt(0).toUpperCase() + unitLabel.slice(1) : "Unit"}
+                  </T>
+                  <DDown size={16} color={c.text} />
                 </Pressable>
-              )}
-            </View>
-            <SelectField
-              label="Sold per"
-              placeholder="Choose a unit"
-              options={unitOptions.filter((o) => o.value === row.unitId || !rows.some((r) => r.unitId === o.value))}
-              value={row.unitId}
-              onChange={(unitId) => update(row.key, { unitId })}
-              error={errors[`${row.key}.unit`]}
-            />
-            <TextField
-              label={`Price per ${unitLabel ?? "unit"}`}
-              prefix="₦"
-              value={row.price}
-              onChangeText={(price) => update(row.key, { price: price.replace(/[^\d.]/g, "") })}
-              keyboardType="decimal-pad"
-              placeholder="4500"
-              error={errors[`${row.key}.price`]}
-            />
-            <View style={styles.row}>
-              <View style={styles.flex}>
-                <TextField
-                  label="In stock"
-                  value={row.stock}
-                  onChangeText={(stock) => update(row.key, { stock: stock.replace(/\D/g, "") })}
-                  keyboardType="number-pad"
-                  placeholder="18"
-                  error={errors[`${row.key}.stock`]}
-                />
-              </View>
-              <View style={styles.flex}>
-                <TextField
-                  label="Minimum order"
-                  value={row.minOrder}
-                  onChangeText={(minOrder) => update(row.key, { minOrder: minOrder.replace(/\D/g, "") })}
-                  keyboardType="number-pad"
-                  error={errors[`${row.key}.minOrder`]}
-                />
               </View>
             </View>
+            <View style={{ flexDirection: "row", gap: 12 }}>
+              <Counter label="In stock" value={row.stock} placeholder="0" min={0} onChange={(stock) => update(row.key, { stock })} />
+              <Counter label="Minimum order" value={row.minOrder} placeholder="1" min={1} onChange={(minOrder) => update(row.key, { minOrder })} />
+            </View>
+            {rowErrors.length > 0 ? (
+              <T size={13} lh={18} color="danger">
+                {rowErrors.join(" ")}
+              </T>
+            ) : null}
           </View>
         );
       })}
-      {rows.length < MAX_UNITS && (
-        <Button label="Add another unit" icon={Plus} variant="secondary" onPress={() => setRows((list) => [...list, blankRow()])} />
-      )}
+      {rows.length < MAX_UNITS && <Action label="Add another unit" variant="soft" onPress={() => setRows((list) => [...list, blankRow()])} />}
+
+      <BottomSheet visible={picking !== null} onClose={() => setPicking(null)}>
+        <T size={20} weight={700} lh={26} ls={-3} accessibilityRole="header">
+          Sold per
+        </T>
+        <ScrollView style={{ maxHeight: 380 }}>
+          <ListGroup>
+            {unitOptions
+              .filter((o) => o.value === rows.find((r) => r.key === picking)?.unitId || !rows.some((r) => r.unitId === o.value))
+              .map((o) => (
+                <RadioRow
+                  key={o.value}
+                  title={o.label.charAt(0).toUpperCase() + o.label.slice(1)}
+                  selected={rows.find((r) => r.key === picking)?.unitId === o.value}
+                  onPress={() => {
+                    if (picking) update(picking, { unitId: o.value });
+                    setPicking(null);
+                  }}
+                />
+              ))}
+          </ListGroup>
+        </ScrollView>
+      </BottomSheet>
     </ListingStep>
   );
 }
 
-const styles = themed(() => (StyleSheet.create({
-  card: { borderRadius: radii.lg, borderWidth: borders.hairline, borderColor: colors.lime, padding: spacing.md, gap: spacing.md },
-  cardHeader: { flexDirection: "row", alignItems: "center" },
-  row: { flexDirection: "row", gap: spacing.md },
-  flex: { flex: 1 },
-})));
+/** A soft card with a label and − value + (the value can also be typed). */
+function Counter({ label, value, placeholder, min, onChange }: { label: string; value: string; placeholder: string; min: number; onChange: (v: string) => void }) {
+  const { c } = useTheme();
+  const n = Number(value || "0");
+  const step = (d: number) => onChange(String(Math.max(min, (Number.isFinite(n) ? n : 0) + d)));
+  const round = { width: 39, height: 39, borderRadius: 20, backgroundColor: c.card, alignItems: "center", justifyContent: "center" } as const;
+  return (
+    <View style={{ flex: 1, height: 119, borderRadius: 19, backgroundColor: c.soft, paddingTop: 16, paddingHorizontal: 11 }}>
+      <T size={14} weight={600} lh={19} color="secondary" style={{ marginLeft: 3 }}>
+        {label}
+      </T>
+      <View style={{ flexDirection: "row", alignItems: "center", marginTop: 23 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Fewer: ${label}`} disabled={n <= min} onPress={() => step(-1)} style={[round, n <= min && { opacity: 0.5 }]}>
+          <DMinus size={18} color={c.text} />
+        </Pressable>
+        <TextInput
+          value={value}
+          onChangeText={(t) => onChange(t.replace(/\D/g, ""))}
+          keyboardType="number-pad"
+          placeholder={placeholder}
+          placeholderTextColor={c.secondary}
+          accessibilityLabel={label}
+          style={[ts(21, 700, 28, -3), { flex: 1, minWidth: 0, textAlign: "center", color: c.text, padding: 0 }, Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : null]}
+        />
+        <Pressable accessibilityRole="button" accessibilityLabel={`More: ${label}`} onPress={() => step(1)} style={round}>
+          <DPlus size={18} color={c.text} />
+        </Pressable>
+      </View>
+    </View>
+  );
+}

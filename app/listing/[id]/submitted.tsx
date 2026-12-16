@@ -1,27 +1,21 @@
-// F-26 Listing submitted: live now (trusted farm) or under review.
+// F-26 Listing submitted (084): live now (trusted farm) or sent for review.
 import { router, useLocalSearchParams } from "expo-router";
-import { CheckCircle, Clock } from "@/components/icons";
-import { Button, StatusScreen } from "@/components/ui";
+import { StateScreen } from "@/components/design/StateScreen";
+import { DCheck, DClock } from "@/components/icons/design";
 
 export default function ListingSubmitted() {
   const { id, status } = useLocalSearchParams<{ id: string; status?: string }>();
   const live = status === "live";
   return (
-    <StatusScreen
-      icon={live ? CheckCircle : Clock}
-      tone={live ? "success" : "pending"}
+    <StateScreen
+      art="084"
+      icon={live ? DCheck : DClock}
+      eyebrow="Listing review"
       title={live ? "Your listing is live" : "Sent for review"}
-      message={
-        live
-          ? "Buyers can see it on the app and farmkeke.com now."
-          : "Farmkeke checks new listings within a day. You'll see it under Live once it's approved."
-      }
-      actions={
-        <>
-          <Button label="Back to listings" fullWidth onPress={() => router.dismissTo("/listings")} />
-          <Button label="View listing" variant="ghost" fullWidth onPress={() => router.replace(`/listing/${id}`)} />
-        </>
-      }
+      message={live ? "Buyers can see it on the app and farmkeke.com now." : "We check new listings within a day. Your listing goes live when approved."}
+      onBack={() => router.dismissTo("/listings")}
+      action={{ label: "Back to listings", onPress: () => router.dismissTo("/listings") }}
+      link={{ label: "View listing", onPress: () => router.replace(`/listing/${id}`) }}
     />
   );
 }

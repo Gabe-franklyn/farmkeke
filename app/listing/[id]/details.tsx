@@ -1,15 +1,15 @@
-// F-22 Add listing: details (and F-27 edit).
+// F-22 Add listing: details (and F-27 edit; 079).
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useMutation, useQuery } from "convex/react";
 import { useEffect, useState } from "react";
-import { Platform, StyleSheet, View } from "react-native";
-import { Chip, SelectField, Text, TextField } from "@/components/ui";
+import { Platform, View } from "react-native";
+import { ChoiceChip, Field, NoteField, T } from "@/components/design/primitives";
+import { SelectField } from "@/components/ui";
 import { ListingStep } from "@/features/listings/ListingStep";
 import { useListing } from "@/features/listings/useListing";
 import { errorCode, errorMessage } from "@/lib/errors";
-import { colors, spacing } from "@/theme/tokens";
 import { useScheme } from "@/theme/theme";
 
 const ymd = (d: Date) =>
@@ -75,14 +75,14 @@ export default function ListingDetails() {
       stepKey="details"
       listingId={listingId}
       editing={editing}
-      intro="Clear names sell better: say what it is and how it's sold."
+      intro="Use the name shoppers know and explain how it's sold."
       loading={listing === undefined || categories === undefined}
       banner={banner}
       staffNote={listing?.status === "needs_changes" ? listing.reviewNote : null}
       busy={busy}
       onSave={onSave}
     >
-      <TextField
+      <Field
         label="Name"
         value={name}
         onChangeText={setName}
@@ -99,53 +99,47 @@ export default function ListingDetails() {
         onChange={setCategoryId}
         error={errors.category}
       />
-      <TextField
-        label="Description (optional)"
-        value={description}
-        onChangeText={setDescription}
-        multiline
-        maxLength={600}
-        placeholder="How it's grown, size, ripeness, how it's packed"
-        helper={`${description.length}/600`}
-      />
-      <View style={styles.group}>
-        <Text variant="label">When was it harvested? (optional)</Text>
-        <View style={styles.chips}>
-          <Chip label="Today" selected={harvestedOn === today} onPress={() => setHarvestedOn(today)} />
-          <Chip label="Yesterday" selected={harvestedOn === yesterday} onPress={() => setHarvestedOn(yesterday)} />
-          <Chip
-            label={isOther ? new Date(`${harvestedOn}T12:00:00`).toLocaleDateString("en-NG", { day: "numeric", month: "short" }) : "Pick a date"}
-            selected={isOther}
-            onPress={() => setPicking(true)}
-          />
-          <Chip label="Not fresh produce" selected={harvestedOn === undefined} onPress={() => setHarvestedOn(undefined)} />
-        </View>
-        {errors.harvest ? (
-          <Text variant="small" color={colors.error}>
-            {errors.harvest}
-          </Text>
-        ) : (
-          <Text variant="small">Buyers see "Picked today". Skip it for things like garri or dried crayfish.</Text>
-        )}
-        {picking && (
-          <DateTimePicker
-            value={harvestedOn ? new Date(`${harvestedOn}T12:00:00`) : new Date()}
-            mode="date"
-            display={Platform.OS === "ios" ? "inline" : "default"}
-            maximumDate={new Date()}
-            minimumDate={new Date(Date.now() - 90 * 86_400_000)}
-            onChange={(event, date) => {
-              if (Platform.OS !== "ios") setPicking(false);
-              if (event.type === "set" && date) setHarvestedOn(ymd(date));
-            }}
-          />
-        )}
+      <View>
+        <NoteField
+          label="Description (optional)"
+          value={description}
+          onChangeText={setDescription}
+          maxLength={600}
+          placeholder="Growing method, size, ripeness or packaging…"
+        />
+        <T size={13} lh={17} color="secondary" style={{ marginTop: 8, marginLeft: 9 }}>
+          {`${description.length} / 600`}
+        </T>
       </View>
+      <T size={20} weight={700} lh={26} ls={-3} style={{ marginTop: 12 }}>
+        When was it harvested?
+      </T>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }} accessibilityRole="radiogroup">
+        <ChoiceChip label="Today" on={harvestedOn === today} onPress={() => setHarvestedOn(today)} />
+        <ChoiceChip label="Yesterday" on={harvestedOn === yesterday} onPress={() => setHarvestedOn(yesterday)} />
+        <ChoiceChip
+          label={isOther ? new Date(`${harvestedOn}T12:00:00`).toLocaleDateString("en-NG", { day: "numeric", month: "short" }) : "Pick date"}
+          on={isOther}
+          onPress={() => setPicking(true)}
+        />
+        <ChoiceChip label="Not fresh produce" on={harvestedOn === undefined} onPress={() => setHarvestedOn(undefined)} />
+      </View>
+      <T size={14} lh={21} color={errors.harvest ? "danger" : "secondary"}>
+        {errors.harvest || "Buyers see the harvest date. Skip this for dried goods such as garri."}
+      </T>
+      {picking && (
+        <DateTimePicker
+          value={harvestedOn ? new Date(`${harvestedOn}T12:00:00`) : new Date()}
+          mode="date"
+          display={Platform.OS === "ios" ? "inline" : "default"}
+          maximumDate={new Date()}
+          minimumDate={new Date(Date.now() - 90 * 86_400_000)}
+          onChange={(event, date) => {
+            if (Platform.OS !== "ios") setPicking(false);
+            if (event.type === "set" && date) setHarvestedOn(ymd(date));
+          }}
+        />
+      )}
     </ListingStep>
   );
 }
-
-const styles = StyleSheet.create({
-  group: { gap: spacing.sm },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-});

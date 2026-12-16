@@ -49,10 +49,15 @@ export function SellTitle({
 
 /** The five numbered steps with their names; done steps ticked and joined in the accent. */
 export function SellSteps({ current }: { current: number }) {
+  return <StepRail names={STEP_NAMES} current={current} />;
+}
+
+/** Numbered steps with names (sign-up 058–064, listings 077–081). */
+export function StepRail({ names, current }: { names: readonly string[]; current: number }) {
   const { c } = useTheme();
   return (
-    <View style={styles.steps} accessible accessibilityRole="progressbar" accessibilityLabel={`Step ${current} of ${SELL_STEPS}: ${STEP_NAMES[current - 1]}`}>
-      {STEP_NAMES.map((name, i) => {
+    <View style={styles.steps} accessible accessibilityRole="progressbar" accessibilityLabel={`Step ${current} of ${names.length}: ${names[current - 1]}`}>
+      {names.map((name, i) => {
         const n = i + 1;
         const done = n < current;
         const now = n === current;

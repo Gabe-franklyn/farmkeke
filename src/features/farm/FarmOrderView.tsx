@@ -42,7 +42,7 @@ function stepFor(o: FarmOrder): Step | null {
     case "accept":
       return {
         title: "Accept this order",
-        note: o.fulfilment === "delivery" ? "That's all you do. Farmkeke sends a rider and bills the buyer." : "That's all you do. We bill the buyer, then they collect it from you.",
+        note: o.fulfilment === "delivery" ? "We send a rider and bill the buyer once you accept." : "We bill the buyer once you accept, then they collect it from you.",
         button: "Accept order",
         run: "accept",
         done: "Order accepted",
@@ -52,12 +52,12 @@ function stepFor(o: FarmOrder): Step | null {
     case "rider_collecting":
       return {
         title: "A Farmkeke rider collects it",
-        note: o.rider ? `${o.rider.name} is collecting${o.riderCollectAt ? ` ${dayTime(o.riderCollectAt)}` : ""}. Have it ready. Nothing to tap.` : "We'll tell you who's coming and when. Have it ready. Nothing to tap.",
+        note: o.rider ? `${o.rider.name} collects${o.riderCollectAt ? ` ${dayTime(o.riderCollectAt)}` : " soon"}. Have the order packed and ready.` : "We'll tell you who's coming and when. Have the order packed and ready.",
       };
     case "confirm_collection":
       return {
         title: "Buyer collecting",
-        note: `${o.collectBy ? `Collect by ${dayTime(o.collectBy)}. ` : ""}When they come, you can scan their code. Optional: they can confirm it themselves.`,
+        note: `${o.collectBy ? `Collect by ${dayTime(o.collectBy)}. ` : ""}Scan or enter the buyer's code at handover.`,
         button: "Scan pickup code",
         sheet: "code",
       };
