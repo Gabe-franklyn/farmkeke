@@ -4,6 +4,7 @@
 // draft. Editing one section (F-27) drops the steps and Save returns; the
 // delivery section (082) sits under its illustrated header.
 import { router } from "expo-router";
+import { countItems, Reveal, Stagger } from "@/components/motion/reveal";
 import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -92,6 +93,7 @@ export function ListingStep({ stepKey, listingId, editing, intro, loading, banne
 
   return (
     <View style={[styles.screen, { backgroundColor: c.canvas, paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+      <Reveal index={0}>
       <TopBar
         onBack={back}
         title={editing ? "Edit listing" : "Add listing"}
@@ -103,16 +105,25 @@ export function ListingStep({ stepKey, listingId, editing, intro, loading, banne
           )
         }
       />
-      {editing ? null : <StepRail names={LISTING_STEPS.map((s) => s.short)} current={index + 1} />}
+      </Reveal>
+      {editing ? null : (
+        <Reveal index={1}>
+          <StepRail names={LISTING_STEPS.map((s) => s.short)} current={index + 1} />
+        </Reveal>
+      )}
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={[styles.content, { paddingTop: editing ? 0 : 20 }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          <PageHead title={step.title} detail={intro} style={editing ? styles.headEditing : styles.head} />
+          <Reveal index={2}>
+            <PageHead title={step.title} detail={intro} style={editing ? styles.headEditing : styles.head} />
+          </Reveal>
           <View style={styles.body}>
             {notes}
-            {loading ? <Spinner style={styles.spinner} /> : children}
+            {loading ? <Spinner style={styles.spinner} /> : <Stagger from={3}>{children}</Stagger>}
           </View>
         </ScrollView>
-        <View style={styles.footer}>{footer}</View>
+        <Reveal index={3 + countItems(children)} style={styles.footer}>
+          {footer}
+        </Reveal>
       </KeyboardAvoidingView>
     </View>
   );

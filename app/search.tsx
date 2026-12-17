@@ -2,6 +2,7 @@
 // M-14 Results: matching farms and products, with filter and sort (M-16).
 // M-15 No results: say so, suggest categories, and offer to clear.
 import { api } from "@convex/_generated/api";
+import { Reveal, Stagger } from "@/components/motion/reveal";
 import { useQuery } from "convex/react";
 import { router, useLocalSearchParams } from "expo-router";
 import { SearchOff } from "@/components/icons";
@@ -74,11 +75,13 @@ export default function Search() {
   const back = () => (router.canGoBack() ? router.back() : router.replace("/home"));
   const header = (
     <View>
+      <Reveal index={0}>
       <TopBar
         title="Search"
         onBack={back}
         right={searching ? <Link label={n > 0 ? `Filter (${n})` : "Filter"} onPress={() => setShowFilters(true)} /> : undefined}
       />
+      </Reveal>
       <View style={[styles.searchBar, { backgroundColor: c.soft }]}>
         <DSearch size={20} color={c.secondary} />
         <TextInput
@@ -112,6 +115,7 @@ export default function Search() {
       <SafeAreaView edges={["top"]} style={[styles.screen, { backgroundColor: c.canvas }]}>
         {header}
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.start}>
+          <Stagger from={1}>
           {recent.length > 0 ? (
             <View style={styles.block}>
               <SectionHead title="Recent searches" link="Clear" onLink={clearRecent} />
@@ -147,6 +151,7 @@ export default function Search() {
             </View>
           </View>
           <View style={styles.popular}>{popular === undefined ? <ProductRowSkeleton /> : <ProductRow title="Popular right now" items={popular} />}</View>
+          </Stagger>
         </ScrollView>
         <FilterSheet visible={showFilters} value={filters} onClose={() => setShowFilters(false)} onApply={(f) => (setFilters(f), setShowFilters(false))} />
       </SafeAreaView>

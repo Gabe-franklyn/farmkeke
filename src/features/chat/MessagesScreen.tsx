@@ -4,6 +4,7 @@
 // messages / Unread tabs. Chats with unread messages sit on the selection
 // tint. Tapping one opens the order's chat.
 import { api } from "@convex/_generated/api";
+import { Reveal, RevealCell } from "@/components/motion/reveal";
 import { usePaginatedQuery } from "convex/react";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -80,11 +81,14 @@ export function MessagesScreen({ side }: { side: "shop" | "farm" }) {
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.canvas }}>
+      <Reveal index={0}>
       <TopBar brand onBack={() => (router.canGoBack() ? router.back() : router.replace(side === "farm" ? "/dashboard" : "/home"))} />
+      </Reveal>
       <FlatList
+        CellRendererComponent={RevealCell}
         data={status === "LoadingFirstPage" ? [] : shown}
         keyExtractor={(r) => r.conversationId}
-        ListHeaderComponent={header}
+        ListHeaderComponent={<Reveal index={1}>{header}</Reveal>}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         contentContainerStyle={{ paddingBottom: 40, flexGrow: 1 }}

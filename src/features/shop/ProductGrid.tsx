@@ -2,6 +2,7 @@
 // two columns, or three on the Categories tab. Cards fill the screen's width;
 // "+" opens the add-to-cart sheet.
 import type { ReactElement } from "react";
+import { Reveal, RevealCell } from "@/components/motion/reveal";
 import { FlatList, StyleSheet, View } from "react-native";
 import { ProductCard } from "@/components/ui";
 import { ProductCardSkeleton } from "@/components/ui/ProductCard";
@@ -49,6 +50,7 @@ export function ProductGrid({ items, header, empty, footer, onEndReached, column
 
   return (
     <FlatList
+      CellRendererComponent={RevealCell}
       data={items ?? []}
       keyExtractor={(i) => i.id}
       numColumns={2}
@@ -56,7 +58,7 @@ export function ProductGrid({ items, header, empty, footer, onEndReached, column
       contentContainerStyle={[styles.content, { gap: ROW_GAP }]}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
-      ListHeaderComponent={header}
+      ListHeaderComponent={<Reveal index={1}>{header}</Reveal>}
       ListFooterComponent={footer}
       onEndReached={onEndReached}
       onEndReachedThreshold={0.5}

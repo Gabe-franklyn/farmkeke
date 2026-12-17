@@ -3,6 +3,7 @@
 // white box (kept clear in both themes), a perforation, the four digits,
 // then where and when to collect and a note on when to share the code.
 import { router, useLocalSearchParams } from "expo-router";
+import { Reveal, Stagger } from "@/components/motion/reveal";
 import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { DLock, DPin } from "@/components/icons/design";
@@ -24,8 +25,11 @@ export default function PickupCode() {
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.canvas }}>
+      <Reveal index={0}>
       <TopBar onBack={close} title="Farm pickup" right={<Link label="Close" onPress={close} />} />
+      </Reveal>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 27, paddingBottom: 40 }}>
+        <Stagger from={1}>
         {access.state === "loading" ? (
           <Spinner style={{ marginTop: 80 }} />
         ) : !o || !code ? (
@@ -98,6 +102,7 @@ export default function PickupCode() {
             </View>
           </>
         )}
+        </Stagger>
       </ScrollView>
     </SafeAreaView>
   );

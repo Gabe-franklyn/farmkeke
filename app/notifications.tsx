@@ -4,6 +4,7 @@
 // send from Admin → Messages (kinds "broadcast" and "offer") get a megaphone,
 // a "From Farmkeke" or "Offer" label, and their full text.
 import { api } from "@convex/_generated/api";
+import { Reveal, RevealCell } from "@/components/motion/reveal";
 import type { Id } from "@convex/_generated/dataModel";
 import { useMutation, usePaginatedQuery } from "convex/react";
 import { router, useLocalSearchParams, type Href } from "expo-router";
@@ -97,15 +98,18 @@ export default function Notifications() {
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.canvas }}>
+      <Reveal index={0}>
       <TopBar
         brand
         onBack={() => (router.canGoBack() ? router.back() : router.replace(side === "farm" ? "/dashboard" : "/home"))}
         right={anyUnread ? <Link label="Mark all read" onPress={() => void markAllRead({ side })} /> : undefined}
       />
+      </Reveal>
       <FlatList
+        CellRendererComponent={RevealCell}
         data={status === "LoadingFirstPage" ? [] : shown}
         keyExtractor={(n) => n._id}
-        ListHeaderComponent={header}
+        ListHeaderComponent={<Reveal index={1}>{header}</Reveal>}
         contentContainerStyle={{ paddingBottom: 40, flexGrow: 1 }}
         onEndReached={() => status === "CanLoadMore" && loadMore(PAGE)}
         onEndReachedThreshold={0.5}

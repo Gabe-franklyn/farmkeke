@@ -11,7 +11,7 @@ import { successFeedback } from "@/lib/haptics";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Check, CheckCircle, Info, Receipt, ShieldCheck } from "@/components/icons";
-import { Stagger } from "@/components/motion/reveal";
+import { Reveal, Stagger } from "@/components/motion/reveal";
 import { Avatar, Button, Notice, PasswordRules, Skeleton, StatusScreen, Text, TextField } from "@/components/ui";
 import type { Id } from "@convex/_generated/dataModel";
 import { ConfirmContact } from "@/features/checkout/ConfirmContact";
@@ -118,8 +118,11 @@ export default function OrderPlaced() {
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: c.canvas }]}>
+      <Reveal index={0}>
       <TopBar title={first ? `Thank you, ${first}` : "Thank you"} onBack={() => router.replace("/home")} />
+      </Reveal>
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+        <Stagger from={1}>
         <Title size={32} style={styles.title}>
           {verify?.needed ? "Almost done" : many ? "Orders placed" : "Order placed"}
         </Title>
@@ -152,6 +155,7 @@ export default function OrderPlaced() {
         <Stages stages={stages} style={styles.stages} />
 
         {summary.isGuest ? <SaveDetails name={summary.contact.name} email={summary.contact.email ?? ""} count={orders.length} /> : null}
+        </Stagger>
       </ScrollView>
       <View style={styles.footer}>
         <Action

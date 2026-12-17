@@ -6,6 +6,7 @@
 // The step and its button sit on the illustrated ticket (072, 116, 117). The
 // route gives it the order and the actions.
 import { api } from "@convex/_generated/api";
+import { Reveal, Stagger } from "@/components/motion/reveal";
 import type { FunctionReturnType } from "convex/server";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -192,8 +193,11 @@ export function FarmOrderView({ order: o, actions, now }: { order: FarmOrder; ac
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.canvas }}>
+      <Reveal index={0}>
       <TopBar brand onBack={() => (router.canGoBack() ? router.back() : router.replace("/sales"))} right={<Link label="Chat" onPress={() => router.push({ pathname: "/farm-order/[id]/chat", params: { id: o._id } })} />} />
+      </Reveal>
       <ScrollView contentContainerStyle={{ paddingBottom: 40 + insets.bottom }} showsVerticalScrollIndicator={false}>
+        <Stagger from={1}>
         <PageHead title={o.number} detail={`Placed ${dayTime(o.placedAt)}`} />
 
         <View style={{ marginTop: 25, marginHorizontal: 20, gap: 14 }}>
@@ -307,6 +311,7 @@ export function FarmOrderView({ order: o, actions, now }: { order: FarmOrder; ac
           <Stages stages={historyStages} style={{ marginTop: 16, marginLeft: 3 }} />
           <NavRow icon={DSupport} title="Contact support" onPress={() => router.push({ pathname: "/support", params: { side: "farm" } })} last />
         </View>
+        </Stagger>
       </ScrollView>
 
       <DeclineSheet

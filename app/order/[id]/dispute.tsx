@@ -3,6 +3,7 @@
 // shopper, the farm and Farmkeke support. Any refund comes from Farmkeke and
 // links to its status (M-72).
 import { api } from "@convex/_generated/api";
+import { Reveal, Stagger } from "@/components/motion/reveal";
 import type { Id } from "@convex/_generated/dataModel";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { Image } from "expo-image";
@@ -80,6 +81,7 @@ export default function Dispute() {
 
   const header = (
     <View>
+      <Stagger from={1}>
       <PageHead title="Problem report" detail={`${d.number}   ·   ${d.orderNumber}`} style={styles.noSides} />
       <OrderTicket art="036" eyebrow={status.toUpperCase()} title={d.reasonLabel} detail={`${formatNaira(d.amountKobo)} in question • ${d.farmName}`} style={styles.ticket} />
 
@@ -136,12 +138,15 @@ export default function Dispute() {
           </T>
         </View>
       ) : null}
+      </Stagger>
     </View>
   );
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: c.canvas }]} edges={["top"]}>
+      <Reveal index={0}>
       <TopBar brand onBack={back} />
+      </Reveal>
       <ChatThread
         messages={d.messages.map((m) => ({
           _id: m._id,

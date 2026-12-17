@@ -3,6 +3,7 @@
 // numbered steps (Phone, Profile, Photos, Bank, Review) with done ones ticked,
 // a 32pt headline, the content, and the main button pinned at the foot.
 import { router } from "expo-router";
+import { countItems, Reveal, Stagger } from "@/components/motion/reveal";
 import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -110,6 +111,7 @@ export function SellShell({ children, footer, back = "back", onBack, step, title
 
   return (
     <View style={[styles.screen, { backgroundColor: c.canvas, paddingTop: insets.top }]}>
+      <Reveal index={0}>
       <TopBar
         onBack={leave}
         back={back}
@@ -124,17 +126,26 @@ export function SellShell({ children, footer, back = "back", onBack, step, title
           )
         }
       />
-      {step ? <SellSteps current={step.current} /> : null}
+      </Reveal>
+      {step ? (
+        <Reveal index={1}>
+          <SellSteps current={step.current} />
+        </Reveal>
+      ) : null}
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView
           contentContainerStyle={[bare ? styles.bare : styles.content, { paddingTop: step ? 20 : 27 }, styles.grow]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {children}
-          {footer && !pinFooter ? <View style={styles.footerInline}>{footer}</View> : null}
+          <Stagger from={2}>{children}</Stagger>
+          {footer && !pinFooter ? <Reveal index={2 + countItems(children)} style={styles.footerInline}>{footer}</Reveal> : null}
         </ScrollView>
-        {footer && pinFooter ? <View style={[styles.footerPinned, { paddingBottom: Math.max(insets.bottom, 12) + 11 }]}>{footer}</View> : null}
+        {footer && pinFooter ? (
+          <Reveal index={2 + countItems(children)} style={[styles.footerPinned, { paddingBottom: Math.max(insets.bottom, 12) + 11 }]}>
+            {footer}
+          </Reveal>
+        ) : null}
       </KeyboardAvoidingView>
     </View>
   );

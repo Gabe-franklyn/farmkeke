@@ -5,6 +5,7 @@
 // 29pt top radius. Sign in and create account switch with the segmented
 // control at the top of the panel.
 import { router } from "expo-router";
+import { countItems, Reveal, Stagger } from "@/components/motion/reveal";
 import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -79,31 +80,55 @@ export function AuthScreen({ art, title, subtitle, nav = "close", tab, navTitle,
           showsVerticalScrollIndicator={false}
           bounces={false}
         >
-          {header}
+          <Reveal index={0}>{header}</Reveal>
           {compact ? (
             <View style={styles.compactBody}>
               {subtitle !== undefined && (
-                <T size={15} lh={20} color="secondary" style={styles.subtitleCompact}>
-                  {subtitle}
-                </T>
+                <Reveal index={1}>
+                  <T size={15} lh={20} color="secondary" style={styles.subtitleCompact}>
+                    {subtitle}
+                  </T>
+                </Reveal>
               )}
-              <View style={styles.form}>{children}</View>
-              {!pinFooter && <View style={styles.footer}>{footer}</View>}
+              <View style={styles.form}>
+                <Stagger from={2}>{children}</Stagger>
+              </View>
+              {!pinFooter && (
+                <Reveal index={2 + countItems(children)} style={styles.footer}>
+                  {footer}
+                </Reveal>
+              )}
             </View>
           ) : (
             <View style={[styles.panel, { backgroundColor: c.canvas }]}>
-              {tab !== undefined && <AccessTabs tab={tab} />}
-              {subtitle !== undefined && (
-                <T size={15} lh={22} color="secondary" style={styles.subtitle}>
-                  {subtitle}
-                </T>
+              {tab !== undefined && (
+                <Reveal index={1}>
+                  <AccessTabs tab={tab} />
+                </Reveal>
               )}
-              <View style={styles.form}>{children}</View>
-              {!pinFooter && <View style={styles.footer}>{footer}</View>}
+              {subtitle !== undefined && (
+                <Reveal index={1}>
+                  <T size={15} lh={22} color="secondary" style={styles.subtitle}>
+                    {subtitle}
+                  </T>
+                </Reveal>
+              )}
+              <View style={styles.form}>
+                <Stagger from={2}>{children}</Stagger>
+              </View>
+              {!pinFooter && (
+                <Reveal index={2 + countItems(children)} style={styles.footer}>
+                  {footer}
+                </Reveal>
+              )}
             </View>
           )}
         </ScrollView>
-        {pinFooter && <View style={[styles.pinned, { paddingBottom: insets.bottom + 16 }]}>{footer}</View>}
+        {pinFooter && (
+          <Reveal index={2 + countItems(children)} style={[styles.pinned, { paddingBottom: insets.bottom + 16 }]}>
+            {footer}
+          </Reveal>
+        )}
       </KeyboardAvoidingView>
     </View>
   );

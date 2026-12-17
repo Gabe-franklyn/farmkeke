@@ -2,6 +2,8 @@
 // Remove and the farm's subtotal, then the checkout with the items total. The cart is checked against the server
 // (api.checkout.quote); anything that changed shows in M-32 before checkout.
 import { api } from "@convex/_generated/api";
+import { Stagger } from "@/components/motion/reveal";
+import { RollingNumber } from "@/components/motion/feedback";
 import { useQuery } from "convex/react";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -38,6 +40,7 @@ export default function Cart() {
     return (
       <SafeAreaView edges={["top"]} style={[styles.screen, { backgroundColor: c.canvas }]}>
         <ScrollView contentContainerStyle={styles.emptyBody} showsVerticalScrollIndicator={false}>
+          <Stagger from={1}>
           <TabHeader
             brandWidth={120}
             right={<RoundButton icon={DHelp} size={42} iconSize={21} surface="soft" label="Help" onPress={() => router.push("/help")} />}
@@ -52,6 +55,7 @@ export default function Cart() {
             message="Fresh produce from nearby farms is just a few taps away."
           />
           <Action label="Start shopping" icon={DArrow} onPress={back} style={styles.emptyAction} />
+          </Stagger>
         </ScrollView>
       </SafeAreaView>
     );
@@ -93,6 +97,7 @@ export default function Cart() {
   return (
     <SafeAreaView edges={["top"]} style={[styles.screen, { backgroundColor: c.canvas }]}>
       <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
+        <Stagger from={1}>
         <TabHeader
           title="Shopping cart"
           brandWidth={125}
@@ -165,9 +170,11 @@ export default function Cart() {
                           >
                             <DMinus size={20} color={c.text} />
                           </Pressable>
-                          <T size={16} weight={600} lh={21} align="center" style={styles.qty} accessibilityLabel={`${l.quantity} ${l.unitSingular}`}>
-                            {String(l.quantity)}
-                          </T>
+                          <RollingNumber value={l.quantity} style={styles.qty}>
+                            <T size={16} weight={600} lh={21} align="center" accessibilityLabel={`${l.quantity} ${l.unitSingular}`}>
+                              {String(l.quantity)}
+                            </T>
+                          </RollingNumber>
                           <Pressable
                             accessibilityRole="button"
                             accessibilityLabel={`More ${l.name}`}
@@ -217,6 +224,7 @@ export default function Cart() {
           </T>
         </View>
         <Action label={`Checkout   ·   ${formatNaira(itemsTotal)}`} icon={DArrow} onPress={checkout} style={styles.checkout} />
+        </Stagger>
       </ScrollView>
 
       <CartChangesSheet

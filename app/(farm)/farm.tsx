@@ -1,6 +1,7 @@
 // Farm tab: the farm's profile and settings, money, buyers, help, and
 // Switch to shopping (F-13). Look: 071.
 import { api } from "@convex/_generated/api";
+import { Stagger } from "@/components/motion/reveal";
 import { useQuery } from "convex/react";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -38,6 +39,7 @@ export default function FarmTab() {
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.canvas }}>
       <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
+        <Stagger from={1}>
         <TabHeader
           style={{ marginTop: 3 }}
           brandWidth={128}
@@ -91,6 +93,7 @@ export default function FarmTab() {
           <Action label="Switch to shopping" variant="soft" onPress={() => setSwitching(true)} />
           <Link label="Delete account" color="danger" onPress={() => router.push({ pathname: "/settings/delete-account", params: { farm: "1" } })} style={{ alignSelf: "center" }} />
         </View>
+        </Stagger>
       </ScrollView>
       <SwitchModeSheet visible={switching} onClose={() => setSwitching(false)} />
     </SafeAreaView>

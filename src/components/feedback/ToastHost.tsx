@@ -1,14 +1,13 @@
-// The "Island" toast the founder chose: a dark dot drops in at the top and
-// stretches sideways into the message, then shrinks back to a dot to leave.
-// Tuned to feel quick: about a quarter of a second in, a third out. A new
-// message arriving while one is open swaps the text in place with a small
-// pulse instead of closing and reopening. Everything runs on the UI thread;
-// with reduce motion on it's a plain fade.
+// The dark pill toast at the top (motion system, Dec 2026): it slides down
+// from above the screen while growing from 94%, and slides back up to leave.
+// Only transforms and opacity animate (the earlier "island" stretched its
+// width and height). A new message arriving while one is open swaps the text
+// in place with a small pulse instead of closing and reopening. Everything
+// runs on the UI thread; with reduce motion on it's a plain fade.
 import { router } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, {
-  Easing,
   Extrapolation,
   interpolate,
   runOnJS,
@@ -24,6 +23,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CheckCircle, Info } from "@/components/icons";
 import { Text } from "@/components/ui";
 import { useToast, type Toast } from "@/store/toast";
+import { duration, ease, spring } from "@/theme/motion";
 import { colors, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
 import { useScreenWidth } from "@/theme/useScreenSize";
@@ -31,8 +31,7 @@ import { themed, useScheme } from "@/theme/theme";
 
 const SHOW_MS = 3200;
 const HEIGHT = 56;
-const DOT = 40;
-const EASE_OUT = Easing.out(Easing.cubic);
+const EASE_OUT = ease.out;
 
 export function ToastHost() {
   useScheme();
@@ -45,7 +44,6 @@ export function ToastHost() {
 
   // What's on screen; it outlives `current` while the exit plays.
   const [shown, setShown] = useState<Toast | null>(null);
-  const shape = useSharedValue(0); // 0 dot, 1 full pill
   const drop = useSharedValue(0); // 0 above the screen, 1 resting
   const content = useSharedValue(0);
   const pulse = useSharedValue(1);
@@ -64,15 +62,13 @@ export function ToastHost() {
         content.value = withSequence(withTiming(0.2, { duration: 70 }), withTiming(1, { duration: 140, easing: EASE_OUT }));
         if (!reduce) pulse.value = withSequence(withTiming(1.035, { duration: 90 }), withSpring(1, { damping: 14, stiffness: 400 }));
       } else if (reduce) {
-        shape.value = 1;
         drop.value = 1;
-        content.value = withTiming(1, { duration: 150 });
+        content.value = withTiming(1, { duration: duration.fade });
       } else {
         // Enter (or re-open mid-exit, carrying on from wherever it is): the
-        // dot drops, stretches, then the text fades up.
-        drop.value = withSpring(1, { damping: 20, stiffness: 420, mass: 0.6 });
-        shape.value = withDelay(60, withSpring(1, { damping: 22, stiffness: 340, mass: 0.7 }));
-        content.value = withDelay(140, withTiming(1, { duration: 140, easing: EASE_OUT }));
+        // pill slides down, then the text fades up.
+        drop.value = withSpring(1, spring.sheet);
+        content.value = withDelay(80, withTiming(1, { duration: duration.tap, easing: EASE_OUT }));
       }
       phase.current = "open";
       setShown(current);
@@ -92,26 +88,17 @@ export function ToastHost() {
       drop.value = withTiming(0, { duration: 150 }, done);
       return;
     }
-    shape.value = withTiming(0, { duration: 200, easing: Easing.inOut(Easing.cubic) });
-    drop.value = withDelay(120, withTiming(0, { duration: 140, easing: Easing.in(Easing.cubic) }, done));
-  }, [current, hide, clear, reduce, shape, drop, content, pulse]);
+    drop.value = withTiming(0, { duration: duration.exit, easing: ease.in }, done);
+  }, [current, hide, clear, reduce, drop, content, pulse]);
 
-  const pill = useAnimatedStyle(() => {
-    // It may stretch a few points past its size as it springs open, never off the screen.
-    const w = Math.min(DOT + (full - DOT) * shape.value, full + 6);
-    const h = interpolate(shape.value, [0, 1], [DOT, HEIGHT], Extrapolation.CLAMP);
-    return {
-      width: w,
-      height: h,
-      borderRadius: h / 2,
-      // Fades as the dot lifts away, so it never lingers
-      opacity: reduce ? content.value : interpolate(drop.value, [0, 0.6], [0, 1], Extrapolation.CLAMP),
-      transform: [
-        { translateY: interpolate(drop.value, [0, 1], [-70, 0]) },
-        { scale: interpolate(drop.value, [0, 1], [0.5, 1], Extrapolation.CLAMP) * pulse.value },
-      ],
-    };
-  });
+  const pill = useAnimatedStyle(() => ({
+    // Fades as it lifts away, so it never lingers
+    opacity: reduce ? content.value : interpolate(drop.value, [0, 0.6], [0, 1], Extrapolation.CLAMP),
+    transform: [
+      { translateY: reduce ? 0 : interpolate(drop.value, [0, 1], [-90, 0]) },
+      { scale: (reduce ? 1 : interpolate(drop.value, [0, 1], [0.94, 1], Extrapolation.CLAMP)) * pulse.value },
+    ],
+  }));
   const inner = useAnimatedStyle(() => ({
     opacity: content.value,
     transform: [{ scale: interpolate(content.value, [0, 1], [0.94, 1]) }],
@@ -123,7 +110,7 @@ export function ToastHost() {
 
   return (
     <View pointerEvents="box-none" style={[styles.layer, { top: insets.top + spacing.sm }]}>
-      <Animated.View style={[styles.pill, pill]} accessibilityLiveRegion="polite" accessibilityRole="alert">
+      <Animated.View style={[styles.pill, { width: full, height: HEIGHT, borderRadius: HEIGHT / 2 }, pill]} accessibilityLiveRegion="polite" accessibilityRole="alert">
         <Animated.View style={[styles.content, { width: full }, inner]}>
           <Icon size={22} color={iconColor} variant="solid" />
           <Text variant="label" color={colors.white} numberOfLines={2} maxFontSizeMultiplier={1.2} style={styles.message}>

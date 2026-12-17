@@ -1,6 +1,7 @@
 // M-12 Category products: one category's listings, with type chips and the
 // filter and sort sheet (M-16). Loads more as you scroll.
 import { api } from "@convex/_generated/api";
+import { Reveal } from "@/components/motion/reveal";
 import { useQuery } from "convex/react";
 import { router, useLocalSearchParams } from "expo-router";
 import { Sprout } from "@/components/icons";
@@ -76,11 +77,13 @@ export default function CategoryPage() {
 
   return (
     <SafeAreaView edges={["top"]} style={[styles.screen, { backgroundColor: c.canvas }]}>
+      <Reveal index={0}>
       <TopBar
         brand
         onBack={back}
         right={<Link label={n > 0 ? `Filter (${n})` : "Filter"} onPress={() => setShowFilters(true)} />}
       />
+      </Reveal>
       <ProductGrid
         items={shown?.items}
         header={header}

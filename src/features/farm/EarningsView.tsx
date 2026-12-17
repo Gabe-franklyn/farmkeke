@@ -5,6 +5,7 @@
 // wallet), what's been paid, recent payouts, refunds it owes (taken off its
 // next payout), and recent activity. When it can't load: the 070 state.
 import { api } from "@convex/_generated/api";
+import { Stagger } from "@/components/motion/reveal";
 import type { FunctionReturnType } from "convex/server";
 import { router } from "expo-router";
 import { ScrollView, View } from "react-native";
@@ -49,6 +50,7 @@ export function EarningsView({ summary: s, recent }: EarningsProps) {
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.canvas }}>
       <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
+        <Stagger from={1}>
         <TabHeader title="Earnings" right={help} style={{ marginTop: 3 }} titleGap={18} />
         <View style={{ paddingHorizontal: 20, paddingTop: 24, gap: 22 }}>
           {s === undefined ? (
@@ -135,6 +137,7 @@ export function EarningsView({ summary: s, recent }: EarningsProps) {
             </T>
           ) : null}
         </View>
+        </Stagger>
       </ScrollView>
     </SafeAreaView>
   );

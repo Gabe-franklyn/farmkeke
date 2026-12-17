@@ -6,6 +6,7 @@
 // this screen replaced Get started, so there's nothing behind it; back then
 // goes to Get started rather than closing the app.
 import { router, useFocusEffect } from "expo-router";
+import { Reveal, Stagger } from "@/components/motion/reveal";
 import { useCallback } from "react";
 import { BackHandler, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -42,8 +43,11 @@ export default function LocationPrimer() {
 
   return (
     <SafeAreaView edges={["top", "bottom"]} style={[styles.screen, { backgroundColor: c.canvas }]}>
+      <Reveal index={0}>
       <TopBar brand onBack={goBack} />
+      </Reveal>
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false} bounces={false}>
+        <Stagger from={1}>
         <Artwork id="003" style={styles.art} />
         <Eyebrow style={styles.eyebrow}>Your location</Eyebrow>
         <Title style={styles.title}>Where should we deliver?</Title>
@@ -96,6 +100,7 @@ export default function LocationPrimer() {
             Your location is never shared with farmers.
           </T>
         </View>
+        </Stagger>
       </ScrollView>
     </SafeAreaView>
   );

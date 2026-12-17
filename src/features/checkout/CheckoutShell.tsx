@@ -4,6 +4,7 @@
 // action pinned at the bottom. An empty cart (paid on another screen, or
 // emptied) goes back to the cart.
 import { router } from "expo-router";
+import { countItems, Reveal, Stagger } from "@/components/motion/reveal";
 import { Fragment, useEffect, type ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -68,6 +69,7 @@ export function CheckoutShell({ step, title, subtitle, children, footer }: Props
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: c.canvas }]}>
+      <Reveal index={0}>
       <TopBar
         title="Checkout"
         onBack={() => (router.canGoBack() ? router.back() : router.replace("/cart"))}
@@ -77,20 +79,29 @@ export function CheckoutShell({ step, title, subtitle, children, footer }: Props
           </T>
         }
       />
+      </Reveal>
       <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          <Rail step={step} />
-          <Title size={32} style={styles.title}>
-            {title}
-          </Title>
-          {subtitle ? (
-            <T size={15} lh={20} color="secondary" style={styles.subtitle}>
-              {subtitle}
-            </T>
-          ) : null}
-          <View style={styles.body}>{children}</View>
+          <Reveal index={1}>
+            <Rail step={step} />
+          </Reveal>
+          <Reveal index={2}>
+            <Title size={32} style={styles.title}>
+              {title}
+            </Title>
+            {subtitle ? (
+              <T size={15} lh={20} color="secondary" style={styles.subtitle}>
+                {subtitle}
+              </T>
+            ) : null}
+          </Reveal>
+          <View style={styles.body}>
+            <Stagger from={3}>{children}</Stagger>
+          </View>
         </ScrollView>
-        <View style={styles.footer}>{footer}</View>
+        <Reveal index={3 + countItems(children)} style={styles.footer}>
+          {footer}
+        </Reveal>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

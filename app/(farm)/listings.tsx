@@ -1,6 +1,7 @@
 // F-20 Listings (069): search, status tabs, a two-column grid of listing
 // cards with an Add listing card, bulk select and Add listing.
 import { api } from "@convex/_generated/api";
+import { Reveal, Stagger } from "@/components/motion/reveal";
 import type { Id } from "@convex/_generated/dataModel";
 import { useQuery } from "convex/react";
 import { Image } from "expo-image";
@@ -134,6 +135,7 @@ export default function Listings() {
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.canvas }}>
+      <Reveal index={0}>
       <TabHeader
         style={{ marginTop: 3 }}
         titleGap={27}
@@ -151,6 +153,7 @@ export default function Listings() {
           ) : undefined
         }
       />
+      </Reveal>
 
       {listings === undefined ? (
         <Spinner style={{ marginTop: 40 }} />
@@ -167,6 +170,7 @@ export default function Listings() {
       ) : (
         <>
           <ScrollView contentContainerStyle={{ paddingBottom: 140 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            <Stagger from={1}>
             <View style={[styles.search, { backgroundColor: c.soft }]}>
               <DSearch size={20} color={c.secondary} />
               <TextInput
@@ -204,6 +208,7 @@ export default function Listings() {
             ) : (
               <View style={styles.grid}>{cells}</View>
             )}
+            </Stagger>
           </ScrollView>
           {selecting && selected.length > 0 && (
             <View style={[styles.bulkBar, { backgroundColor: c.card, borderColor: c.rule }]}>

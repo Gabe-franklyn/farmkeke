@@ -2,11 +2,15 @@
 // failed…): the assigned artwork in its 330pt region, a 54pt status badge
 // overlapping the art's faded lower edge, an eyebrow, the title and message,
 // and the actions pinned at the bottom.
+// Motion: the art, badge, eyebrow, title, message and actions reveal top to
+// bottom; the badge scales in, and a success tick lands with a success buzz.
 import type { ReactNode } from "react";
+import { SuccessPop } from "@/components/motion/feedback";
+import { Reveal } from "@/components/motion/reveal";
 import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { SafeAreaView, type Edge } from "react-native-safe-area-context";
 import type { IconComponent } from "@/components/icons";
-import { DArrow } from "@/components/icons/design";
+import { DArrow, DCheck } from "@/components/icons/design";
 import type { ArtworkId } from "@/theme/artwork.generated";
 import { useTheme } from "@/theme/theme";
 import { Artwork } from "./Artwork";
@@ -46,21 +50,29 @@ type StateBodyProps = {
 export function IllustratedState({ art, icon, tone, eyebrow, title, message, children, artTop = 25 }: StateBodyProps) {
   return (
     <View>
-      <Artwork id={art} style={[styles.art, { marginTop: artTop }]} />
+      <Reveal index={1}>
+        <Artwork id={art} style={[styles.art, { marginTop: artTop }]} />
+      </Reveal>
       {/* The badge sits at 400 on the frame: 60pt below the region's top edge of 130… */}
-      <StatusBadge icon={icon} tone={tone} style={styles.badgePlace} />
-      <Eyebrow style={styles.eyebrow}>{eyebrow}</Eyebrow>
-      <Title size={32} style={styles.title}>
-        {title}
-      </Title>
-      {typeof message === "string" ? (
-        <T size={15} lh={22} color="secondary" style={styles.message}>
-          {message}
-        </T>
-      ) : (
-        message
-      )}
-      {children}
+      <SuccessPop delay={90} buzz={icon === DCheck && tone !== "warm"} style={styles.badgePlace}>
+        <StatusBadge icon={icon} tone={tone} />
+      </SuccessPop>
+      <Reveal index={2}>
+        <Eyebrow style={styles.eyebrow}>{eyebrow}</Eyebrow>
+        <Title size={32} style={styles.title}>
+          {title}
+        </Title>
+      </Reveal>
+      <Reveal index={3}>
+        {typeof message === "string" ? (
+          <T size={15} lh={22} color="secondary" style={styles.message}>
+            {message}
+          </T>
+        ) : (
+          message
+        )}
+      </Reveal>
+      {children ? <Reveal index={4}>{children}</Reveal> : null}
     </View>
   );
 }
@@ -82,10 +94,13 @@ export function StateScreen({ onBack, back = "back", action, link, footer, edges
   const { c } = useTheme();
   return (
     <SafeAreaView edges={edges} style={[styles.screen, { backgroundColor: c.canvas }]}>
-      <TopBar brand onBack={onBack} back={back} />
+      <Reveal index={0}>
+        <TopBar brand onBack={onBack} back={back} />
+      </Reveal>
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <IllustratedState {...body} />
       </ScrollView>
+      <Reveal index={5}>
       {footer ?? (
         <View style={[styles.footer, link !== undefined && styles.footerWithLink]}>
           {action !== undefined && (
@@ -100,6 +115,7 @@ export function StateScreen({ onBack, back = "back", action, link, footer, edges
           {link !== undefined && <Link label={link.label} onPress={link.onPress} align="center" style={styles.link} />}
         </View>
       )}
+      </Reveal>
     </SafeAreaView>
   );
 }
@@ -110,7 +126,7 @@ const styles = StyleSheet.create({
   art: { marginHorizontal: -20 },
   badge: { width: 54, height: 54, borderRadius: 27, alignItems: "center", justifyContent: "center" },
   // …so it overlaps the art by 60pt and stands 22pt in from the margin
-  badgePlace: { marginTop: -60, marginLeft: 22 },
+  badgePlace: { marginTop: -60, marginLeft: 22, alignSelf: "flex-start" },
   eyebrow: { marginTop: 16, marginLeft: 1, lineHeight: 13 },
   title: { marginTop: 15 },
   message: { marginTop: 11, marginLeft: 1, maxWidth: 372 },

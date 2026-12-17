@@ -3,6 +3,7 @@
 // delivery and pickup, product count and Visit farm. The
 // shopper's own area comes first (storefront.farms).
 import { api } from "@convex/_generated/api";
+import { Reveal, RevealCell } from "@/components/motion/reveal";
 import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { Image } from "expo-image";
@@ -103,9 +104,10 @@ export default function AllFarms() {
   return (
     <View style={[styles.screen, { backgroundColor: c.canvas }]}>
       <FlatList
+        CellRendererComponent={RevealCell}
         data={shown}
         keyExtractor={(f) => f.id}
-        ListHeaderComponent={header}
+        ListHeaderComponent={<Reveal index={0}>{header}</Reveal>}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}

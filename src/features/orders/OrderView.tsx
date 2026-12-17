@@ -3,6 +3,7 @@
 // another phone). app/order/[id] loads the order; app/dev/orders draws sample
 // orders with it.
 import { api } from "@convex/_generated/api";
+import { successFeedback } from "@/lib/haptics";
 import type { Id } from "@convex/_generated/dataModel";
 import { useMutation } from "convex/react";
 import { Image } from "expo-image";
@@ -11,7 +12,7 @@ import { useState, type ReactNode } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ChevronRight, Clock, CloseCircle, Eye, type IconComponent } from "@/components/icons";
-import { Stagger } from "@/components/motion/reveal";
+import { Reveal, Stagger } from "@/components/motion/reveal";
 import { Avatar, Button, ScreenHeader, StatusBadge, StatusScreen, Text, Timeline } from "@/components/ui";
 import { formatHours } from "@/lib/hours";
 import { formatNaira } from "@/lib/money";
@@ -67,8 +68,11 @@ function Tracking({ o }: { o: OrderDetail }) {
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: c.canvas }]}>
+      <Reveal index={0}>
       <TopBar brand onBack={back} right={<Link label="Message" onPress={() => router.push({ pathname: "/order/[id]/chat", params: { id: o._id } })} />} />
+      </Reveal>
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+        <Stagger from={1}>
         <Title size={32} style={styles.number}>
           {o.number}
         </Title>
@@ -117,6 +121,7 @@ function Tracking({ o }: { o: OrderDetail }) {
           ) : null}
           <Link label="Contact Farmkeke support" align="center" onPress={() => router.push({ pathname: "/support", params: { orderId: o._id } })} />
         </View>
+        </Stagger>
       </ScrollView>
     </SafeAreaView>
   );
@@ -166,6 +171,8 @@ function useNext(o: OrderDetail, payToken: string | null): Next {
     setBusy(true);
     try {
       await run();
+      // Received or collected: the farm's payment is released
+      successFeedback();
     } finally {
       setBusy(false);
     }
@@ -433,6 +440,7 @@ function ViewOnly({ o }: { o: OrderDetail }) {
     <SafeAreaView style={styles.screen}>
       <ScreenHeader title="Order" />
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+        <Stagger from={1}>
         <View style={styles.viewOnly}>
           <Eye size={22} color={colors.pendingInk} />
           <View style={styles.flex}>
@@ -458,6 +466,7 @@ function ViewOnly({ o }: { o: OrderDetail }) {
         </View>
         <Items o={o} />
         {o.linkEmailHint ? <Button label="Create an account" variant="dark" size="large" pill fullWidth onPress={() => router.push("/create-account")} /> : null}
+        </Stagger>
       </ScrollView>
     </SafeAreaView>
   );

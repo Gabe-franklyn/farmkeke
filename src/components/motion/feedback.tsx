@@ -82,19 +82,20 @@ export function useShake() {
 }
 
 /**
- * A success mark (the tick on order placed, payment confirmed, payment
- * released): scales in from 60% and settles, with a success buzz as it lands.
+ * A status mark (the round badge on success, empty and error screens): scales
+ * in from 60% and settles. With `buzz`, a success tick (order placed, payment
+ * confirmed, payment released) lands with a success buzz.
  */
-export function SuccessPop({ delay = 0, style, children }: { delay?: number; style?: StyleProp<ViewStyle>; children: ReactNode }) {
+export function SuccessPop({ delay = 0, buzz = true, style, children }: { delay?: number; buzz?: boolean; style?: StyleProp<ViewStyle>; children: ReactNode }) {
   const reduce = useReduceMotion();
   const scale = useSharedValue(reduce ? 1 : 0.6);
   const opacity = useSharedValue(0);
   useEffect(() => {
-    const timer = setTimeout(successFeedback, delay + 120);
+    const timer = buzz ? setTimeout(successFeedback, delay + 120) : undefined;
     opacity.value = withDelay(delay, withTiming(1, { duration: duration.tap, easing: ease.out, reduceMotion: ReduceMotion.Never }));
     if (!reduce) scale.value = withDelay(delay, withSpring(1, spring.settle));
     return () => clearTimeout(timer);
-    // Plays once, when the screen shows its success
+    // Plays once, when the screen shows its state
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const animated = useAnimatedStyle(() => ({ opacity: opacity.value, transform: [{ scale: scale.value }] }));

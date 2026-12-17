@@ -5,6 +5,7 @@
 // a reference rather than a wallet; held payments, 12 Dec 2026). Since 22
 // Nov 2026 the farm only accepts or declines, so there's no "To prepare" list.
 import { api } from "@convex/_generated/api";
+import { Stagger } from "@/components/motion/reveal";
 import type { FunctionReturnType } from "convex/server";
 import { router } from "expo-router";
 import { Pressable, ScrollView, View } from "react-native";
@@ -43,6 +44,7 @@ export function DashboardView(p: DashboardProps) {
   return (
     <View style={{ flex: 1, backgroundColor: c.canvas }}>
       <ScrollView contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
+        <Stagger from={1}>
         <View style={{ flexDirection: "row", alignItems: "flex-start", marginTop: 14, marginHorizontal: 20 }}>
           <View style={{ flex: 1 }}>
             <Eyebrow>{p.greeting}</Eyebrow>
@@ -154,6 +156,7 @@ export function DashboardView(p: DashboardProps) {
             </T>
           </View>
         </View>
+        </Stagger>
       </ScrollView>
     </View>
   );

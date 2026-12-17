@@ -6,8 +6,8 @@
 // that turns up later (data loading in after a skeleton) fades in quickly
 // instead of re-running the sequence. Reduce motion turns every reveal into
 // a quick fade. Taps work while content is still revealing.
-import { Children, isValidElement, useContext, useState, type ReactNode } from "react";
-import { Platform, type StyleProp, type ViewStyle } from "react-native";
+import { Children, isValidElement, useContext, useState, type ReactElement, type ReactNode } from "react";
+import { Platform, StyleSheet, type CellRendererProps, type StyleProp, type ViewStyle } from "react-native";
 import Animated, { FadeIn, Keyframe, ReduceMotion } from "react-native-reanimated";
 import { NavigationRouteContext } from "expo-router/react-navigation";
 import { reduceMotionNow } from "@/lib/useReduceMotion";
@@ -100,9 +100,27 @@ export function RevealItem({ index, offset = 0, style, children }: { index: numb
 }
 
 /**
+ * The wrapper a child needs so wrapping it doesn't change the layout: it
+ * carries the child's flex and self-alignment (spacers keep pushing content
+ * down). Absolutely positioned children aren't wrapped at all.
+ */
+function wrapping(child: ReactNode): { wrap: boolean; style?: ViewStyle } {
+  if (!isValidElement(child)) return { wrap: true };
+  const flat = StyleSheet.flatten((child as ReactElement<{ style?: StyleProp<ViewStyle> }>).props.style) ?? {};
+  if (flat.position === "absolute") return { wrap: false };
+  const style: ViewStyle = {};
+  if (flat.flex !== undefined) style.flex = flat.flex;
+  if (flat.flexGrow !== undefined) style.flexGrow = flat.flexGrow;
+  if (flat.flexShrink !== undefined) style.flexShrink = flat.flexShrink;
+  if (flat.alignSelf !== undefined) style.alignSelf = flat.alignSelf;
+  if (flat.marginTop === "auto") style.marginTop = "auto";
+  return { wrap: true, style: Object.keys(style).length > 0 ? style : undefined };
+}
+
+/**
  * Reveals each direct child in turn, from `from` (its first child's place on
  * the screen). Use for vertical stacks of content; each child is wrapped in
- * its own animated view.
+ * its own animated view that keeps the child's flex and alignment.
  */
 export function Stagger({
   children,
@@ -121,11 +139,36 @@ export function Stagger({
   const items = Children.toArray(children);
   return (
     <>
-      {items.map((child, i) => (
-        <Animated.View key={isValidElement(child) && child.key != null ? child.key : i} entering={entering(when, from + i, delay)} style={itemStyle}>
-          {child}
-        </Animated.View>
-      ))}
+      {items.map((child, i) => {
+        const key = isValidElement(child) && child.key != null ? child.key : i;
+        const { wrap, style } = wrapping(child);
+        if (!wrap) return child;
+        return (
+          <Animated.View key={key} entering={entering(when, from + i, delay)} style={[style, itemStyle]}>
+            {child}
+          </Animated.View>
+        );
+      })}
     </>
+  );
+}
+
+/** How many items Stagger will reveal for these children (to place what comes after). */
+export function countItems(children: ReactNode): number {
+  return Children.toArray(children).length;
+}
+
+/**
+ * A FlatList cell that reveals with the screen: pass as the list's
+ * `CellRendererComponent`. The first eight rows stagger in after the header;
+ * rows further down, and rows scrolled into view later, just appear. The
+ * list's own props (layout measuring) pass straight through.
+ */
+export function RevealCell<T>({ index, style, children, onLayout }: CellRendererProps<T>) {
+  const when = useRevealWhen(index, true, false);
+  return (
+    <Animated.View onLayout={onLayout} entering={entering(when, index + 1, 0)} style={style}>
+      {children}
+    </Animated.View>
   );
 }

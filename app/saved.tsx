@@ -1,6 +1,7 @@
 // M-86 Saved items (design 024): the basket header over Nested arches and the
 // saved produce. Guests see the sign-in state (102). Signed-in accounts only.
 import { api } from "@convex/_generated/api";
+import { Reveal } from "@/components/motion/reveal";
 import { useMutation, useQuery } from "convex/react";
 import { router } from "expo-router";
 import { Heart } from "@/components/icons";
@@ -44,7 +45,9 @@ export default function Saved() {
 
   return (
     <SafeAreaView edges={["top"]} style={[styles.screen, { backgroundColor: c.canvas }]}>
+      <Reveal index={0}>
       <TopBar brand onBack={back} />
+      </Reveal>
       <ProductGrid
         header={
           <Artwork id="024" style={styles.basket}>

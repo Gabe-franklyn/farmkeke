@@ -2,7 +2,10 @@
 // scrolling content that rises with the keyboard, and an optional footer
 // pinned 11pt above the home indicator (actions sit at y 825–887 on 932pt
 // references).
+// Motion: the page reveals top to bottom the first time it opens: the top bar,
+// each content block in order, then the footer (components/motion/reveal.tsx).
 import type { ReactNode } from "react";
+import { countItems, Reveal, Stagger } from "@/components/motion/reveal";
 import { KeyboardAvoidingView, Platform, ScrollView, View, type StyleProp, type ViewStyle } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import type { ArtworkId } from "@/theme/artwork.generated";
@@ -35,16 +38,24 @@ export function Page({
   const { c } = useTheme();
   return (
     <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: c.canvas }}>
-      <TopBar onBack={onBack} back={back} brand={brand} title={title} right={right} />
+      <Reveal index={0}>
+        <TopBar onBack={onBack} back={back} brand={brand} title={title} right={right} />
+      </Reveal>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         {scroll ? (
           <ScrollView contentContainerStyle={[{ paddingBottom: 24, flexGrow: 1 }, contentStyle]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-            {children}
+            <Stagger from={1}>{children}</Stagger>
           </ScrollView>
         ) : (
-          <View style={[{ flex: 1 }, contentStyle]}>{children}</View>
+          <View style={[{ flex: 1 }, contentStyle]}>
+            <Stagger from={1}>{children}</Stagger>
+          </View>
         )}
-        {footer ? <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 11, gap: 12 }}>{footer}</View> : null}
+        {footer ? (
+          <Reveal index={1 + countItems(children)} style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 11, gap: 12 }}>
+            {footer}
+          </Reveal>
+        ) : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -83,6 +94,7 @@ export function HeaderPage({
     <View style={{ flex: 1, backgroundColor: c.canvas, paddingBottom: insets.bottom }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={[{ paddingBottom: 24, flexGrow: 1 }, contentStyle]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <Reveal index={0}>
           <Artwork id={art}>
             <View style={{ paddingTop: insets.top }}>
               <TopBar title={navTitle} onBack={onBack} back={back} />
@@ -97,9 +109,14 @@ export function HeaderPage({
               )}
             </View>
           </Artwork>
-          {children}
+          </Reveal>
+          <Stagger from={1}>{children}</Stagger>
         </ScrollView>
-        {footer ? <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 11, gap: 12 }}>{footer}</View> : null}
+        {footer ? (
+          <Reveal index={1 + countItems(children)} style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 11, gap: 12 }}>
+            {footer}
+          </Reveal>
+        ) : null}
       </KeyboardAvoidingView>
     </View>
   );

@@ -2,6 +2,7 @@
 // reply (agree, partly or disagree, with a note and photos), Farmkeke's
 // decision, and messages with the buyer and Farmkeke support. Look: 075.
 import { api } from "@convex/_generated/api";
+import { Reveal, Stagger } from "@/components/motion/reveal";
 import type { FunctionReturnType } from "convex/server";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -136,6 +137,7 @@ export function DisputeView({ d, now, generateUploadUrl, onRespond, onSend }: Pr
 
   const header = (
     <View>
+      <Stagger from={1}>
       <PageHead title="Problem report" detail={`${d.number}   ·   ${d.orderNumber}`} style={{ marginHorizontal: 0, marginTop: 17 }} />
       <OrderTicket art="075" eyebrow={status.toUpperCase()} title={d.reasonLabel} detail={`${formatNaira(d.amountKobo)} in question`} style={{ marginTop: 25 }} />
 
@@ -207,12 +209,15 @@ export function DisputeView({ d, now, generateUploadUrl, onRespond, onSend }: Pr
 
       <Stages stages={stages} style={{ marginTop: 22, marginLeft: 3 }} />
       <SectionHead title="Messages" link="Open order" onLink={() => router.push({ pathname: "/farm-order/[id]", params: { id: d.orderId } })} style={{ marginTop: 8 }} />
+      </Stagger>
     </View>
   );
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.canvas }} edges={["top"]}>
+      <Reveal index={0}>
       <TopBar brand onBack={() => (router.canGoBack() ? router.back() : router.replace("/sales"))} />
+      </Reveal>
       <ChatThread
         messages={d.messages
           .map((m) => ({

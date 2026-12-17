@@ -5,6 +5,7 @@
 // Every Nigerian state is listed: where Farmkeke delivers first, then the
 // rest, which lead to M-07 ("We don't deliver to … yet", notify me).
 import { api } from "@convex/_generated/api";
+import { Stagger } from "@/components/motion/reveal";
 import type { Id } from "@convex/_generated/dataModel";
 import { useQuery } from "convex/react";
 import { router, useLocalSearchParams } from "expo-router";
@@ -77,6 +78,7 @@ export default function ChooseArea() {
         contentContainerStyle={styles.body}
         stickyHeaderIndices={undefined}
       >
+        <Stagger from={1}>
         {/* The landscape runs under the navigation row; the title sits 7pt below it */}
         <Artwork id="004" style={{ marginTop: -insets.top }}>
           <View style={{ paddingTop: insets.top }}>
@@ -201,6 +203,7 @@ export default function ChooseArea() {
             })}
           </View>
         )}
+        </Stagger>
       </ScrollView>
 
       <View style={styles.footer}>
@@ -216,6 +219,7 @@ export default function ChooseArea() {
       <BottomSheet visible={statePicker} onClose={() => setStatePicker(false)}>
         <Text variant="heading">Choose a state</Text>
         <ScrollView style={styles.stateList} showsVerticalScrollIndicator={false}>
+          <Stagger from={1}>
           <ListGroup title="We deliver in">
             {served.map((s) => (
               <RadioRow
@@ -245,6 +249,7 @@ export default function ChooseArea() {
               />
             ))}
           </ListGroup>
+          </Stagger>
         </ScrollView>
       </BottomSheet>
     </SafeAreaView>

@@ -1,17 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Keyboard, Modal, Platform, Pressable, StyleSheet, View } from "react-native";
-import Animated, {
-  Easing,
-  interpolate,
-  runOnJS,
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-  withTiming,
-} from "react-native-reanimated";
+import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
+import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import { useReduceMotion as useReducedMotion } from "@/lib/useReduceMotion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, motion, spacing } from "@/theme/tokens";
+import { duration, ease, spring } from "@/theme/motion";
+import { colors, spacing } from "@/theme/tokens";
 import { themed, useScheme } from "@/theme/theme";
 
 type Props = {
@@ -27,8 +21,11 @@ type Props = {
 };
 
 /**
- * Bottom sheet (designs 009, 098): canvas fill, 28pt corners, a 50pt handle. It rises on a soft
- * spring (a touch of settle, no bounce) and drops away quickly on close.
+ * Bottom sheet (designs 009, 098): canvas fill, 28pt corners, a 50pt handle.
+ * Motion (src/theme/motion.ts): it rises from below on a no-wobble spring
+ * over a fading dim, and drops away on a quick ease-in. Drag it down by its
+ * top strip (sheets with a handle) to close: past a quarter of its height, or with a flick, it
+ * closes; otherwise it springs back. Reduce motion: it just fades.
  */
 export function BottomSheet({ visible, onClose, children, dismissible = true, handle = true, minHeight }: Props) {
   useScheme();
@@ -54,22 +51,41 @@ export function BottomSheet({ visible, onClose, children, dismissible = true, ha
     };
   }, [mounted, keyboard, insets.bottom]);
 
+  // The sheet's own height, so it rises from exactly below the screen
+  const height = useSharedValue(600);
+  // How far the finger has dragged it down
+  const drag = useSharedValue(0);
+
   useEffect(() => {
-    const easing = Easing.out(Easing.cubic);
     if (visible) {
       setMounted(true);
-      progress.value = reduceMotion ? 1 : withSpring(1, { damping: 22, stiffness: 210, mass: 0.9, overshootClamping: false });
+      drag.value = 0;
+      progress.value = reduceMotion ? withTiming(1, { duration: duration.fade }) : withSpring(1, spring.sheet);
     } else if (mounted) {
-      progress.value = withTiming(0, { duration: reduceMotion ? 0 : motion.fast + 60, easing: Easing.in(Easing.cubic) }, (finished) => {
+      progress.value = withTiming(0, { duration: reduceMotion ? duration.fade : duration.exit, easing: ease.in }, (finished) => {
         if (finished) runOnJS(setMounted)(false);
       });
     }
-  }, [visible, mounted, progress, reduceMotion]);
+  }, [visible, mounted, progress, drag, reduceMotion]);
 
-  const scrimStyle = useAnimatedStyle(() => ({ opacity: Math.min(progress.value, 1) }));
-  const sheetStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: interpolate(progress.value, [0, 1], [480, 0]) - keyboard.value }],
-  }));
+  const pan = Gesture.Pan()
+    .enabled(dismissible)
+    .activeOffsetY(8)
+    .failOffsetX([-20, 20])
+    .onUpdate((e) => {
+      drag.value = Math.max(0, e.translationY);
+    })
+    .onEnd((e) => {
+      if (drag.value > height.value * 0.25 || e.velocityY > 900) runOnJS(onClose)();
+      else drag.value = withSpring(0, spring.sheet);
+    });
+
+  const scrimStyle = useAnimatedStyle(() => ({ opacity: Math.min(progress.value, 1) * (1 - Math.min(drag.value / Math.max(height.value, 1), 1)) }));
+  const sheetStyle = useAnimatedStyle(() =>
+    reduceMotion
+      ? { opacity: progress.value, transform: [{ translateY: drag.value - keyboard.value }] }
+      : { transform: [{ translateY: (1 - progress.value) * height.value + drag.value - keyboard.value }] },
+  );
 
   if (!mounted) return null;
 
@@ -84,13 +100,23 @@ export function BottomSheet({ visible, onClose, children, dismissible = true, ha
           onPress={onClose}
         />
       </Animated.View>
-      <Animated.View
-        accessibilityViewIsModal
-        style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }, minHeight !== undefined && { minHeight }, sheetStyle]}
-      >
-        {handle && <View style={styles.handle} />}
-        {children}
-      </Animated.View>
+      <GestureHandlerRootView style={styles.root} pointerEvents="box-none">
+        <Animated.View
+          accessibilityViewIsModal
+          onLayout={(e) => (height.value = e.nativeEvent.layout.height)}
+          style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }, minHeight !== undefined && { minHeight }, sheetStyle]}
+        >
+          {/* The top strip (handle included) drags the sheet down */}
+          {handle && (
+            <GestureDetector gesture={pan}>
+              <View style={styles.grab}>
+                <View style={styles.handle} />
+              </View>
+            </GestureDetector>
+          )}
+          {children}
+        </Animated.View>
+      </GestureHandlerRootView>
     </Modal>
   );
 }
@@ -110,6 +136,9 @@ const styles = themed(() => (StyleSheet.create({
     paddingTop: 10,
     gap: spacing.md,
   },
+  root: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 },
+  // Full width and taller than the handle, so it's easy to grab; the handle sits where it always did
+  grab: { marginHorizontal: -spacing.screen, marginTop: -10, paddingTop: 10, marginBottom: -spacing.md, paddingBottom: spacing.md },
   handle: {
     alignSelf: "center",
     width: 50,

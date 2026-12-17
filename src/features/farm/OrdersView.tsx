@@ -2,6 +2,7 @@
 // to reply; the rest show where they're up to. The farm only accepts or
 // declines (22 Nov 2026), so every accepted order sits in one tab. Look: 068.
 import { api } from "@convex/_generated/api";
+import { Reveal, RevealCell } from "@/components/motion/reveal";
 import type { FunctionReturnType } from "convex/server";
 import { router } from "expo-router";
 import { FlatList, View } from "react-native";
@@ -37,10 +38,12 @@ export function OrdersView({ tab, onTab, counts, orders, unreadChats, now }: Ord
   const empty = EMPTY[tab];
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.canvas }}>
+      <Reveal index={0}>
       <TabHeader
         title="Farm orders"
         right={<Link label={unreadChats > 0 ? `Messages · ${unreadChats}` : "Messages"} onPress={() => router.push("/farm-messages")} />}
       />
+      </Reveal>
       <View style={{ marginTop: 22 }}>
         <TabStrip tabs={FARM_TABS} value={tab} onChange={onTab} counts={counts} />
       </View>
@@ -48,6 +51,7 @@ export function OrdersView({ tab, onTab, counts, orders, unreadChats, now }: Ord
         <Spinner style={{ marginTop: 40 }} />
       ) : (
         <FlatList
+          CellRendererComponent={RevealCell}
           data={orders}
           keyExtractor={(o) => o._id}
           contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: 120 }}

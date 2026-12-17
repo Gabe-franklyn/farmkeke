@@ -3,6 +3,7 @@
 // action. The confirmation shows only after the sign-up is saved
 // (areas.requestArea). Change area returns to the area list (004).
 import { api } from "@convex/_generated/api";
+import { Reveal, Stagger } from "@/components/motion/reveal";
 import { useConvex, useQuery } from "convex/react";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
@@ -61,8 +62,11 @@ export default function OutsideArea() {
 
   return (
     <SafeAreaView edges={["top", "bottom"]} style={[styles.screen, { backgroundColor: c.canvas }]}>
+      <Reveal index={0}>
       <TopBar brand onBack={back} />
+      </Reveal>
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <Stagger from={1}>
         <Artwork id="005" style={styles.art} />
         <Eyebrow style={styles.eyebrow}>Delivery availability</Eyebrow>
         <Title size={35} style={styles.title}>{`We don’t deliver to ${place} yet`}</Title>
@@ -125,6 +129,7 @@ export default function OutsideArea() {
           onPress={() => router.push("/choose-area")}
           style={styles.change}
         />
+        </Stagger>
       </ScrollView>
     </SafeAreaView>
   );

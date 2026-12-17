@@ -3,6 +3,7 @@
 // as rows. Guests see the orders placed on this phone; Find my order looks up
 // one placed elsewhere.
 import { api } from "@convex/_generated/api";
+import { Reveal, Stagger } from "@/components/motion/reveal";
 import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { Image } from "expo-image";
@@ -49,7 +50,9 @@ export default function Orders() {
   if (orders === undefined) {
     return (
       <SafeAreaView edges={["top"]} style={[styles.screen, { backgroundColor: c.canvas }]}>
+        <Reveal index={0}>
         <TabHeader title="Your orders" right={messages} />
+        </Reveal>
         <View style={styles.list}>
           <Skeleton height={42} radius={8} style={styles.tabsSkeleton} />
           <Skeleton height={242} radius={25} />
@@ -64,6 +67,7 @@ export default function Orders() {
     return (
       <SafeAreaView edges={["top"]} style={[styles.screen, { backgroundColor: c.canvas }]}>
         <ScrollView contentContainerStyle={styles.emptyBody} showsVerticalScrollIndicator={false}>
+          <Stagger from={1}>
           <TabHeader
             brandWidth={120}
             right={<RoundButton icon={DHelp} size={42} iconSize={21} surface="soft" label="Help" onPress={() => router.push("/help")} />}
@@ -83,6 +87,7 @@ export default function Orders() {
           <Action label="Start shopping" icon={DArrow} onPress={() => router.navigate("/home")} style={styles.emptyAction} />
           <FindRow />
           <Link label="Messages" onPress={() => router.push("/messages")} align="center" style={styles.emptyMessages} />
+          </Stagger>
         </ScrollView>
       </SafeAreaView>
     );
@@ -95,6 +100,7 @@ export default function Orders() {
   return (
     <SafeAreaView edges={["top"]} style={[styles.screen, { backgroundColor: c.canvas }]}>
       <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
+        <Stagger from={1}>
         <TabHeader title="Your orders" right={messages} style={styles.header} />
         <View accessibilityRole="tablist" style={styles.tabs}>
           {(["active", "past"] as const).map((key) => {
@@ -129,6 +135,7 @@ export default function Orders() {
           shown.map((o) => <PastRow key={o._id} o={o} />)
         )}
         <FindRow />
+        </Stagger>
       </ScrollView>
     </SafeAreaView>
   );

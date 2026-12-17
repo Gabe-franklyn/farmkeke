@@ -1,8 +1,11 @@
 // Digit boxes for the texted code (6) and the PIN (4), over one hidden input
-// so the phone's keypad, paste and SMS autofill all work.
-import { forwardRef, useImperativeHandle, useRef } from "react";
+// so the phone's keypad, paste and SMS autofill all work. A wrong code
+// shakes the boxes once, with an error buzz.
+import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { T } from "@/components/design/primitives";
+import { useShake } from "@/components/motion/feedback";
 import { useTheme } from "@/theme/theme";
 
 type Props = {
@@ -24,7 +27,15 @@ export const CodeBoxes = forwardRef<CodeBoxesHandle, Props>(function CodeBoxes({
   const { c } = useTheme();
   const input = useRef<TextInput>(null);
   useImperativeHandle(ref, () => ({ focus: () => input.current?.focus() }));
+  const { style: shakeStyle, shake } = useShake();
+  const hadError = useRef(Boolean(error));
+  useEffect(() => {
+    if (error && !hadError.current) shake();
+    hadError.current = Boolean(error);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [error]);
   return (
+    <Animated.View style={shakeStyle}>
     <Pressable onPress={() => input.current?.focus()} style={styles.row} accessibilityLabel={label} accessibilityHint="Opens the keypad">
       {Array.from({ length }, (_, i) => {
         const filled = value[i] !== undefined;
@@ -65,6 +76,7 @@ export const CodeBoxes = forwardRef<CodeBoxesHandle, Props>(function CodeBoxes({
         accessibilityLabel={label}
       />
     </Pressable>
+    </Animated.View>
   );
 });
 

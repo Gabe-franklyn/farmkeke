@@ -3,7 +3,11 @@
 // header controls, 57pt actions, 72pt boxed fields with the label inside,
 // Inter at 400/500/600/700 with negative tracking given as a percentage of
 // the font size.
-import { forwardRef, useState, type ReactNode } from "react";
+import { forwardRef, useEffect, useRef, useState, type ReactNode } from "react";
+import Animated, { FadeIn, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { useShake } from "@/components/motion/feedback";
+import { tapFeedback } from "@/lib/haptics";
+import { duration, ease } from "@/theme/motion";
 import {
   ActivityIndicator,
   Platform,
@@ -363,10 +367,20 @@ export const Field = forwardRef<TextInput, FieldProps>(function Field(
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(true);
   const borderColor = error ? c.danger : focused ? c.accent : c.rule;
+  // A new error shakes the field once, with an error buzz
+  const { style: shakeStyle, shake } = useShake();
+  const hadError = useRef(Boolean(error));
+  useEffect(() => {
+    if (error && !hadError.current) shake();
+    hadError.current = Boolean(error);
+    // shake is stable in effect: it only writes a shared value
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [error]);
   return (
     <View style={[{ gap: 7 }, style]}>
-      <View
+      <Animated.View
         style={[
+          shakeStyle,
           {
             minHeight: bare ? 0 : label ? 72 : 56,
             flexDirection: "row",
@@ -437,14 +451,18 @@ export const Field = forwardRef<TextInput, FieldProps>(function Field(
           </Pressable>
         )}
         {trailing}
-      </View>
+      </Animated.View>
       {error ? (
-        <View style={{ flexDirection: "row", gap: 6, alignItems: "center", paddingHorizontal: 9 }} accessibilityLiveRegion="polite">
+        <Animated.View
+          entering={FadeIn.duration(duration.tap).reduceMotion(ReduceMotion.Never)}
+          style={{ flexDirection: "row", gap: 6, alignItems: "center", paddingHorizontal: 9 }}
+          accessibilityLiveRegion="polite"
+        >
           <DInfo size={14} color={c.danger} />
           <T size={13} lh={17} color="danger" style={{ flexShrink: 1 }}>
             {error}
           </T>
-        </View>
+        </Animated.View>
       ) : helper !== undefined ? (
         <T size={13} lh={17} color="secondary" style={{ paddingHorizontal: 9 }}>
           {helper}
@@ -856,6 +874,12 @@ export function PageHead({ title, detail, style }: { title: string; detail?: str
 /** The 46×26 switch: accent track when on, rule when off, white knob. */
 export function Switch({ value, onChange, label, disabled = false }: { value: boolean; onChange: (next: boolean) => void; label: string; disabled?: boolean }) {
   const { c } = useTheme();
+  // The knob slides across (150 ms); the track colour follows the value
+  const x = useSharedValue(value ? 20 : 0);
+  useEffect(() => {
+    x.value = withTiming(value ? 20 : 0, { duration: duration.tap, easing: ease.out, reduceMotion: ReduceMotion.System });
+  }, [value, x]);
+  const knob = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
   return (
     <Pressable
       accessibilityRole="switch"
@@ -863,10 +887,13 @@ export function Switch({ value, onChange, label, disabled = false }: { value: bo
       accessibilityState={{ checked: value, disabled }}
       disabled={disabled}
       hitSlop={8}
-      onPress={() => onChange(!value)}
+      onPress={() => {
+        tapFeedback();
+        onChange(!value);
+      }}
       style={{ width: 46, height: 26, borderRadius: 14, backgroundColor: value ? c.accent : c.rule, opacity: disabled ? 0.5 : 1, justifyContent: "center" }}
     >
-      <View style={{ position: "absolute", left: value ? 22 : 2, width: 22, height: 22, borderRadius: 11, backgroundColor: "#FFFFFF" }} />
+      <Animated.View style={[{ position: "absolute", left: 2, width: 22, height: 22, borderRadius: 11, backgroundColor: "#FFFFFF" }, knob]} />
     </Pressable>
   );
 }

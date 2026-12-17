@@ -5,6 +5,8 @@
 // shopper's product page (M-17) and the farmer's listing preview (F-25),
 // which leaves out the stepper, the action and the farm link.
 import { Image } from "expo-image";
+import { Stagger } from "@/components/motion/reveal";
+import { RollingNumber } from "@/components/motion/feedback";
 import { useState } from "react";
 import { FlatList, Pressable, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { Action, Eyebrow, IconWell, Link, Rule, T, Title } from "@/components/design/primitives";
@@ -65,9 +67,12 @@ export function Stepper({ value, min, max, onChange, label }: { value: number; m
       >
         <DMinus size={20} color={c.text} />
       </Pressable>
-      <T size={16} weight={600} lh={21} align="center" style={styles.qty} accessibilityLiveRegion="polite">
-        {String(value)}
-      </T>
+      {/* The number rolls up or down as it changes */}
+      <RollingNumber value={value} style={styles.qty}>
+        <T size={16} weight={600} lh={21} align="center" accessibilityLiveRegion="polite">
+          {String(value)}
+        </T>
+      </RollingNumber>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`More ${label}`}
@@ -137,6 +142,8 @@ export function ProductDetailView(props: Props) {
           </T>
         </View>
       </View>
+      {/* The photo shows at once (it is already on screen from the card); the rest reveals below it */}
+      <Stagger from={2}>
 
       <View style={styles.metaRow}>
         <View style={styles.flex}>{props.category ? <Eyebrow>{props.category}</Eyebrow> : null}</View>
@@ -239,6 +246,7 @@ export function ProductDetailView(props: Props) {
           Buyer protection • We release payment after you confirm receipt.
         </T>
       </View>
+      </Stagger>
     </View>
   );
 }

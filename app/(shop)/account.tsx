@@ -2,6 +2,7 @@
 // Sign out: the basket header with who you are, shortcuts, settings rows,
 // the help cards and rows, Sell on Farmkeke, then sign out and delete.
 import { preloaded, REDESIGN_PHOTOS } from "@/lib/preloadImages";
+import { Stagger } from "@/components/motion/reveal";
 import { AppearanceRow } from "@/features/settings/Appearance";
 import { api } from "@convex/_generated/api";
 import { useQuery } from "convex/react";
@@ -175,6 +176,7 @@ export function SignedInAccount({
   return (
     <SafeAreaView edges={["top"]} style={[styles.screen, { backgroundColor: c.canvas }]}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <Stagger from={1}>
         <AccountTop />
         <BasketHeader art="018">
           <Eyebrow color="gold">Your account</Eyebrow>
@@ -213,6 +215,7 @@ export function SignedInAccount({
         <Link label="Sign out" onPress={onSignOut} align="center" style={styles.signOut} />
         <Link label="Delete account" color="danger" onPress={() => router.push("/settings/delete-account")} align="center" style={styles.delete} />
         {__DEV__ ? <Link label="Component gallery" color="secondary" onPress={() => router.push("/dev/gallery")} align="center" style={styles.delete} /> : null}
+        </Stagger>
       </ScrollView>
     </SafeAreaView>
   );
@@ -247,6 +250,7 @@ function GuestAccount() {
   return (
     <SafeAreaView edges={["top"]} style={[styles.screen, { backgroundColor: c.canvas }]}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <Stagger from={1}>
         <AccountTop />
         <BasketHeader art="097">
           <Eyebrow color="gold">Your account</Eyebrow>
@@ -270,6 +274,7 @@ function GuestAccount() {
         <View style={styles.selling}>
           <SellCard />
         </View>
+        </Stagger>
       </ScrollView>
     </SafeAreaView>
   );

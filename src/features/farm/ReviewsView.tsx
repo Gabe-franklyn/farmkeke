@@ -1,6 +1,7 @@
 // F-80 Reviews: the farm's average, how the stars spread, and every review,
 // filtered by stars (095).
 import { router } from "expo-router";
+import { Reveal, RevealCell } from "@/components/motion/reveal";
 import { FlatList, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
@@ -127,12 +128,15 @@ export function ReviewsView({ summary: s, reviews, filter, onFilter, onLoadMore,
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.canvas }}>
+      <Reveal index={0}>
       <TopBar title="Buyer reviews" onBack={() => (router.canGoBack() ? router.back() : router.replace("/farm"))} />
+      </Reveal>
       <FlatList
+        CellRendererComponent={RevealCell}
         data={reviews ?? []}
         keyExtractor={(r) => r._id}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
-        ListHeaderComponent={header}
+        ListHeaderComponent={<Reveal index={1}>{header}</Reveal>}
         onEndReached={onLoadMore}
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={

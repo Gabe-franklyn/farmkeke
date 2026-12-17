@@ -2,6 +2,7 @@
 // name and place, the stats, how to get its produce, and everything it sells
 // by category.
 import { api } from "@convex/_generated/api";
+import { Reveal } from "@/components/motion/reveal";
 import { useQuery } from "convex/react";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
@@ -126,7 +127,9 @@ export default function FarmPage() {
 
   return (
     <SafeAreaView edges={["top"]} style={[styles.screen, { backgroundColor: c.canvas }]}>
+      <Reveal index={0}>
       <TopBar title={farm?.verified === false ? "Farm" : "Verified grower"} onBack={back} />
+      </Reveal>
       <ProductGrid
         items={items}
         header={header}

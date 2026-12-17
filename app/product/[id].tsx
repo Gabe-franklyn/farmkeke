@@ -4,6 +4,8 @@
 // straight away. M-18 opens a photo full screen. M-22 when the listing is
 // sold out, paused or removed.
 import { api } from "@convex/_generated/api";
+import { Pop } from "@/components/motion/feedback";
+import { Reveal } from "@/components/motion/reveal";
 import { useMutation, useQuery } from "convex/react";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
@@ -128,11 +130,18 @@ export default function ProductPage() {
 
   return (
     <SafeAreaView edges={["top"]} style={[styles.screen, { backgroundColor: c.canvas }]}>
-      <TopBar
-        title="Product details"
-        onBack={back}
-        right={<Link label={count > 0 ? `Cart (${count})` : "Cart"} onPress={() => router.navigate("/cart")} />}
-      />
+      <Reveal index={0}>
+        <TopBar
+          title="Product details"
+          onBack={back}
+          right={
+            // Adding to the cart pops the cart link
+            <Pop trigger={count} scaleTo={1.15}>
+              <Link label={count > 0 ? `Cart (${count})` : "Cart"} onPress={() => router.navigate("/cart")} />
+            </Pop>
+          }
+        />
+      </Reveal>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: 27, paddingBottom: 24 + insets.bottom }}>
         <ProductDetailView
           name={product.name}

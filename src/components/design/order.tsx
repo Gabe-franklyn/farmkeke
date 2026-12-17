@@ -2,8 +2,10 @@
 // numbered stage list, the illustrated order ticket, item lines and the
 // receipt box.
 import { Image } from "expo-image";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
+import { duration, ease } from "@/theme/motion";
 import { DArrow, DCheck } from "@/components/icons/design";
 import { PressableScale } from "@/components/ui/PressableScale";
 import type { ArtworkId } from "@/theme/artwork.generated";
@@ -13,7 +15,38 @@ import { Rule, T } from "./primitives";
 
 export type Stage = { title: string; note?: string; state: "done" | "current" | "todo" };
 
-/** A vertical list of numbered stages: done ones ticked, the current one filled. */
+/** When the mark of stage `i` fills in (ms): one after another, all within 400 ms. */
+const fillAt = (i: number) => Math.min(120 + i * 70, 400);
+
+/**
+ * A stage's mark filling in: the dot grows in, then the line below it draws
+ * down to the next stage. Plays once, when the timeline first shows.
+ */
+function Fill({ i, line, children }: { i: number; line: string | null; children: ReactNode }) {
+  const p = useSharedValue(0);
+  const stem = useSharedValue(0);
+  useEffect(() => {
+    const t = { duration: duration.reveal, easing: ease.out, reduceMotion: ReduceMotion.System };
+    p.value = withDelay(fillAt(i), withTiming(1, t));
+    stem.value = withDelay(fillAt(i) + 60, withTiming(1, t));
+    // Plays once, when the timeline first shows
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const dot = useAnimatedStyle(() => ({ opacity: 0.35 + 0.65 * p.value, transform: [{ scale: 0.7 + 0.3 * p.value }] }));
+  const drawn = useAnimatedStyle(() => ({ transform: [{ scaleY: stem.value }] }));
+  return (
+    <>
+      <Animated.View style={dot}>{children}</Animated.View>
+      {line !== null && (
+        <View style={styles.stemTrack}>
+          <Animated.View style={[StyleSheet.absoluteFill, styles.stemFill, { backgroundColor: line }, drawn]} />
+        </View>
+      )}
+    </>
+  );
+}
+
+/** A vertical list of numbered stages: done ones ticked, the current one filled; they fill in one after another. */
 export function Stages({ stages, style }: { stages: Stage[]; style?: StyleProp<ViewStyle> }) {
   const { c } = useTheme();
   return (
@@ -24,16 +57,28 @@ export function Stages({ stages, style }: { stages: Stage[]; style?: StyleProp<V
         return (
           <View key={`${s.title}-${i}`} style={styles.stage} accessible accessibilityLabel={label}>
             <View style={styles.mark}>
-              <View style={[styles.dot, { backgroundColor: s.state === "done" ? c.selection : s.state === "current" ? c.action : c.soft }]}>
-                {s.state === "done" ? (
-                  <DCheck size={18} color={c.accent} strokeWidth={2} />
-                ) : (
-                  <T size={12} weight={700} lh={16} color={s.state === "current" ? c.onAction : "secondary"}>
-                    {String(i + 1)}
-                  </T>
-                )}
-              </View>
-              {!last && <View style={[styles.stem, { backgroundColor: s.state === "done" ? c.accent : c.rule }]} />}
+              {s.state === "todo" ? (
+                <>
+                  <View style={[styles.dot, { backgroundColor: c.soft }]}>
+                    <T size={12} weight={700} lh={16} color="secondary">
+                      {String(i + 1)}
+                    </T>
+                  </View>
+                  {!last && <View style={[styles.stem, { backgroundColor: c.rule }]} />}
+                </>
+              ) : (
+                <Fill i={i} line={last ? null : s.state === "done" ? c.accent : c.rule}>
+                  <View style={[styles.dot, { backgroundColor: s.state === "done" ? c.selection : c.action }]}>
+                    {s.state === "done" ? (
+                      <DCheck size={18} color={c.accent} strokeWidth={2} />
+                    ) : (
+                      <T size={12} weight={700} lh={16} color={c.onAction}>
+                        {String(i + 1)}
+                      </T>
+                    )}
+                  </View>
+                </Fill>
+              )}
             </View>
             <View style={styles.stageText}>
               <T size={16} weight={600} lh={21}>
@@ -183,6 +228,9 @@ const styles = StyleSheet.create({
   mark: { width: 38, alignItems: "center", paddingTop: 1 },
   dot: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   stem: { width: 2, flex: 1, marginTop: 1 },
+  stemTrack: { width: 2, flex: 1, marginTop: 1 },
+  // Draws down from the top as the stage fills in
+  stemFill: { transformOrigin: "top" },
   stageText: { flex: 1, paddingBottom: 10 },
   note: { marginTop: 2 },
   top: { height: 126, paddingHorizontal: 20 },
