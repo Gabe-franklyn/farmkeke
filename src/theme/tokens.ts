@@ -138,10 +138,11 @@ export const sizes = {
 } as const;
 
 // Motion tokens from the Farmkeke Design System (PRD): ease-out by default.
+// The full motion system (curves, springs, reveals) is src/theme/motion.ts.
 export const motion = {
   fast: 150,
   base: 250,
-  slow: 350,
+  slow: 320,
 } as const;
 
 export const shadow = {

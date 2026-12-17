@@ -1,14 +1,19 @@
 // The floating tab bar of the redesign (shopper 014–018, farmer 067–071):
 // a 66pt pill 15pt from the screen edges, a soft selection behind the current
 // tab, 22pt line icons and 11pt labels. One design on both platforms.
+// Motion (src/theme/motion.ts): the selection fades in behind the new tab,
+// its icon changes colour and does a small pop, a pressed tab shrinks a touch,
+// and a badge pops when its count changes.
+import { useEffect, useRef } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
+import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from "react-native-reanimated";
+import { Pop } from "@/components/motion/feedback";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { IconComponent } from "@/components/icons";
 import { T } from "@/components/design/primitives";
 import { DAccount, DCard, DCart, DCategories, DChart, DHome, DLeaf, DOrders, DStore } from "@/components/icons/design";
 import { keyFeedback } from "@/lib/haptics";
-import { APPLE_EASE_UI } from "@/theme/navigation";
+import { duration, ease, spring } from "@/theme/motion";
 import { fonts } from "@/theme/typography";
 import { useTheme } from "@/theme/theme";
 
@@ -27,8 +32,9 @@ const ICONS: Record<string, TabMeta> = {
   farm: { label: "Farm", icon: DStore },
 };
 
-const SPRING = { damping: 26, stiffness: 380, mass: 0.7, reduceMotion: ReduceMotion.System } as const;
-const PRESS = { duration: 80, easing: APPLE_EASE_UI, reduceMotion: ReduceMotion.System } as const;
+const SPRING = { ...spring.press, reduceMotion: ReduceMotion.System } as const;
+const PRESS = { duration: 90, easing: ease.out, reduceMotion: ReduceMotion.System } as const;
+const TAP = { duration: duration.tap, easing: ease.out, reduceMotion: ReduceMotion.System } as const;
 
 type Route = { key: string; name: string };
 type Props = {
@@ -70,7 +76,19 @@ export function TabBar({ state, navigation, badges = {} }: Props) {
 function Tab({ meta, focused, badge, onPress }: { meta: TabMeta; focused: boolean; badge: number | undefined; onPress: () => void }) {
   const { c } = useTheme();
   const scale = useSharedValue(1);
+  const iconScale = useSharedValue(1);
+  const on = useSharedValue(focused ? 1 : 0);
+  const was = useRef(focused);
+  useEffect(() => {
+    on.value = withTiming(focused ? 1 : 0, TAP);
+    // Becoming the current tab: the icon pops a little and settles
+    if (focused && !was.current) iconScale.value = withSequence(withTiming(1.14, { ...TAP, duration: 110 }), withSpring(1, { ...spring.settle, reduceMotion: ReduceMotion.System }));
+    was.current = focused;
+  }, [focused, on, iconScale]);
   const lift = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  const pill = useAnimatedStyle(() => ({ opacity: on.value }));
+  const icon = useAnimatedStyle(() => ({ transform: [{ scale: iconScale.value }] }));
+  const onIcon = useAnimatedStyle(() => ({ opacity: on.value }));
   const tint = focused ? c.accent : c.secondary;
   return (
     <Pressable
@@ -80,13 +98,17 @@ function Tab({ meta, focused, badge, onPress }: { meta: TabMeta; focused: boolea
       onPress={onPress}
       onPressIn={() => (scale.value = withTiming(0.92, PRESS))}
       onPressOut={() => (scale.value = withSpring(1, SPRING))}
-      style={[styles.tab, focused && { backgroundColor: c.selection }]}
+      style={styles.tab}
     >
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.pill, { backgroundColor: c.selection }, pill]} />
       <Animated.View style={[styles.inner, lift]}>
-        <View>
-          <meta.icon size={22} color={tint} />
+        <Animated.View style={icon}>
+          <meta.icon size={22} color={c.secondary} />
+          <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, onIcon]}>
+            <meta.icon size={22} color={c.accent} />
+          </Animated.View>
           <Badge count={badge} />
-        </View>
+        </Animated.View>
         <T size={11} weight={600} lh={15} color={tint} numberOfLines={1} maxFontSizeMultiplier={1.15} style={styles.label}>
           {meta.label}
         </T>
@@ -99,11 +121,13 @@ function Badge({ count }: { count: number | undefined }) {
   const { c } = useTheme();
   if (count === undefined || count <= 0) return null;
   return (
-    <View pointerEvents="none" style={[styles.badge, { backgroundColor: c.action, borderColor: c.subtle }]}>
-      <T size={9.5} weight={700} lh={11} ls={0} color={c.onAction} maxFontSizeMultiplier={1}>
-        {count > 9 ? "9+" : String(count)}
-      </T>
-    </View>
+    <Pop trigger={count} style={styles.badgeSlot}>
+      <View pointerEvents="none" style={[styles.badge, { backgroundColor: c.action, borderColor: c.subtle }]}>
+        <T size={9.5} weight={700} lh={11} ls={0} color={c.onAction} maxFontSizeMultiplier={1}>
+          {count > 9 ? "9+" : String(count)}
+        </T>
+      </View>
+    </Pop>
   );
 }
 
@@ -113,10 +137,9 @@ const styles = StyleSheet.create({
   tab: { flex: 1, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center" },
   inner: { alignItems: "center", paddingTop: 1 },
   label: { marginTop: 6, fontFamily: fonts.semibold },
+  pill: { borderRadius: 28 },
+  badgeSlot: { position: "absolute", top: -6, left: 13 },
   badge: {
-    position: "absolute",
-    top: -6,
-    left: 13,
     minWidth: 17,
     height: 17,
     borderRadius: 9,

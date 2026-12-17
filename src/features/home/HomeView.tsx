@@ -12,6 +12,8 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Brand } from "@/components/design/Brand";
 import { Eyebrow, RoundButton, T } from "@/components/design/primitives";
+import { Pop } from "@/components/motion/feedback";
+import { Reveal, RevealItem } from "@/components/motion/reveal";
 import type { IconComponent } from "@/components/icons";
 import { DArrow, DBell, DCart, DCategories, DDown, DFilter, DPin, DRight, DSearch } from "@/components/icons/design";
 import { PressableScale, ProductCard, Skeleton } from "@/components/ui";
@@ -75,6 +77,8 @@ export function HomeView(props: Props) {
   const card = Math.floor((width - 40 - 14) / 2);
   const k = (width - 40) / 390;
 
+  // Product tiles in screen order, so the first eight stagger in after the sections above them
+  let tile = 0;
   const grid = (items: HomeProduct[] | undefined, key: string) => {
     const list = items ?? [];
     const rows: HomeProduct[][] = [];
@@ -91,8 +95,8 @@ export function HomeView(props: Props) {
         {rows.map((pair, i) => (
           <View key={i} style={styles.row}>
             {pair.map((p) => (
+              <RevealItem key={p.id} index={tile++} offset={5}>
               <ProductCard
-                key={p.id}
                 name={p.name}
                 priceKobo={p.priceKobo}
                 unit={p.unit}
@@ -104,6 +108,7 @@ export function HomeView(props: Props) {
                 delivery={p.delivery}
                 pickup={p.pickup}
               />
+              </RevealItem>
             ))}
           </View>
         ))}
@@ -112,6 +117,7 @@ export function HomeView(props: Props) {
   };
 
   const sectionHead = (title: string, link?: { label: string; onPress?: () => void }) => (
+    <Reveal index={4}>
     <View style={styles.sectionHead}>
       <T size={20} weight={700} lh={26} ls={-3} accessibilityRole="header" style={styles.flex}>
         {title}
@@ -124,6 +130,7 @@ export function HomeView(props: Props) {
         </Pressable>
       )}
     </View>
+    </Reveal>
   );
 
   const farms = props.farms ?? [];
@@ -169,7 +176,10 @@ export function HomeView(props: Props) {
 
   return (
     <ScrollView style={{ backgroundColor: c.canvas }} showsVerticalScrollIndicator={false} contentContainerStyle={[styles.scroll, { paddingTop: insets.top }]}>
-      {/* Header: wordmark and area on the left, cart and alerts on the right */}
+      {/* Header: wordmark and area on the left, cart and alerts on the right.
+          The screen reveals top to bottom: header, search, featured card,
+          categories, then sections and their tiles (src/theme/motion.ts). */}
+      <Reveal index={0}>
       <View style={styles.header}>
         <View style={styles.flex}>
           <Brand width={137} style={styles.brand} />
@@ -187,13 +197,20 @@ export function HomeView(props: Props) {
             <DDown size={16} color={c.text} />
           </Pressable>
         </View>
-        {props.onCart ? <RoundButton icon={DCart} iconSize={21} surface="soft" label={props.cartCount ? `Cart, ${props.cartCount} items` : "Cart"} onPress={props.onCart} /> : null}
+        {props.onCart ? (
+          // Adding to the cart pops the cart button
+          <Pop trigger={props.cartCount ?? 0} scaleTo={1.15}>
+            <RoundButton icon={DCart} iconSize={21} surface="soft" label={props.cartCount ? `Cart, ${props.cartCount} items` : "Cart"} onPress={props.onCart} />
+          </Pop>
+        ) : null}
         <View style={styles.bell}>
           <RoundButton icon={DBell} iconSize={21} surface="soft" label={props.unreadAlerts > 0 ? `Notifications, ${props.unreadAlerts} new` : "Notifications"} onPress={props.onAlerts} />
           {props.unreadAlerts > 0 ? <View pointerEvents="none" style={[styles.dot, { borderColor: c.soft }]} /> : null}
         </View>
       </View>
+      </Reveal>
 
+      <Reveal index={1}>
       <Pressable
         accessibilityRole="search"
         accessibilityLabel="Search produce"
@@ -207,10 +224,12 @@ export function HomeView(props: Props) {
         </T>
         <DFilter size={20} color={c.secondary} />
       </Pressable>
+      </Reveal>
 
       {/* The featured product the admin picks in the admin portal (none chosen: no card).
           Its photo fills the card under a dark wash so the copy reads on any photo. */}
       {props.banner != null ? (
+        <Reveal index={2}>
         <PressableScale
           accessibilityRole="button"
           accessibilityLabel={`${props.banner.title}. ${props.banner.buttonLabel}`}
@@ -247,8 +266,10 @@ export function HomeView(props: Props) {
             </T>
           </View>
         </PressableScale>
+        </Reveal>
       ) : null}
 
+      <Reveal index={3}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.categoriesRow} contentContainerStyle={styles.categories}>
         {props.categories === undefined
           ? Array.from({ length: 6 }, (_, i) => (
@@ -269,6 +290,7 @@ export function HomeView(props: Props) {
               )),
             ]}
       </ScrollView>
+      </Reveal>
 
       {sections === undefined ? (
         <View style={styles.section}>
@@ -278,20 +300,22 @@ export function HomeView(props: Props) {
       ) : sections.length === 0 ? (
         <View style={styles.section}>
           {sectionHead("Fresh picks")}
+          <Reveal index={5}>
           <T size={15} weight={600} lh={20} color="accent">
             Fresh produce is on its way
           </T>
           <T size={14} lh={19} color="secondary" style={styles.emptyCopy}>
             Farms near you are setting up their stalls. Their produce will show up here.
           </T>
-          {farmsCard !== null && <View style={styles.card}>{farmsCard}</View>}
+          </Reveal>
+          {farmsCard !== null && <Reveal index={6} style={styles.card}>{farmsCard}</Reveal>}
         </View>
       ) : (
         <>
           <View style={styles.section}>
             {sectionHead(sentence(first!.title), { label: "All categories", onPress: props.onAllCategories })}
             {grid(first!.items.slice(0, 2), "first")}
-            {farmsCard !== null && <View style={styles.farmsGap}>{farmsCard}</View>}
+            {farmsCard !== null && <Reveal index={7} style={styles.farmsGap}>{farmsCard}</Reveal>}
             {first!.items.length > 2 && <View style={styles.afterCards}>{grid(first!.items.slice(2, PER_SECTION), "first-more")}</View>}
           </View>
           {sections.slice(1).map((s) => (

@@ -28,6 +28,8 @@ import { currentScheme, themed, useScheme } from "@/theme/theme";
 // Crash reports (audit STORE-04): on only when the build has a Sentry DSN
 initSentry();
 void SplashScreen.preventAutoHideAsync();
+// The splash hands over with a fade, not a cut (motion system)
+SplashScreen.setOptions({ duration: 300, fade: true });
 // Decode the welcome and sign-up photos, and the redesign artwork for the
 // phone's theme, while the splash shows, so illustrated screens appear whole.
 // Capped so a slow phone never waits long on the splash.

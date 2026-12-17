@@ -1,13 +1,15 @@
+// Buttons and cards shrink to 97% under the finger and spring back crisply
+// when let go (motion system, src/theme/motion.ts). Skipped with Reduce motion.
+// The press never delays the tap itself.
 import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import { useReduceMotion as useReducedMotion } from "@/lib/useReduceMotion";
-import { APPLE_EASE_UI } from "@/theme/navigation";
+import { ease, PRESSED_SCALE, spring } from "@/theme/motion";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-// Press in quickly; let go and it springs back crisply, with no visible bounce.
-const PRESS_IN = { duration: 90, easing: APPLE_EASE_UI } as const;
-const RELEASE = { damping: 22, stiffness: 420, mass: 0.6 } as const;
+// Press in quickly (well inside the 150 ms tap budget); let go and it springs back with no bounce.
+const PRESS_IN = { duration: 100, easing: ease.out } as const;
 
 type Props = Omit<PressableProps, "style"> & {
   style?: StyleProp<ViewStyle>;
@@ -16,7 +18,7 @@ type Props = Omit<PressableProps, "style"> & {
 };
 
 /** Pressable that shrinks a touch under the finger (skipped with reduce motion). */
-export function PressableScale({ style, pressedScale = 0.97, onPressIn, onPressOut, ...rest }: Props) {
+export function PressableScale({ style, pressedScale = PRESSED_SCALE, onPressIn, onPressOut, ...rest }: Props) {
   const reduceMotion = useReducedMotion();
   const scale = useSharedValue(1);
   const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
@@ -29,7 +31,7 @@ export function PressableScale({ style, pressedScale = 0.97, onPressIn, onPressO
         onPressIn?.(event);
       }}
       onPressOut={(event) => {
-        if (!reduceMotion) scale.value = withSpring(1, RELEASE);
+        if (!reduceMotion) scale.value = withSpring(1, spring.press);
         onPressOut?.(event);
       }}
       style={[style, animatedStyle]}

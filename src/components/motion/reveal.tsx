@@ -1,61 +1,66 @@
-// Content reveal (APK correction #1, Nov 2026). The screen transition
-// (screenMotion.tsx) already brings a screen's content in, so content that is
-// there when the screen arrives just arrives with it: no second animation, no
-// piece-by-piece build-up. Content that shows up later (data loading in, a
-// sub-tab switched, a list refreshed) fades in quickly with a small rise and
-// at most a few tens of milliseconds between pieces. A block given an explicit
-// `delay` is part of a choreographed sequence (a success tick, then its text)
-// and always plays, on a compressed timeline. Skipped when the phone's
-// "reduce motion" setting is on (PRD: motion respects reduce-motion).
+// Top-to-bottom content reveals (Dec 2026 motion system, src/theme/motion.ts).
+// When a screen first appears, its sections fade in and rise 14pt in order:
+// header, hero, cards, lists, buttons; 45 ms apart, the last starting by
+// 300 ms. It happens once per screen: content that refreshes, a screen you
+// come back to, or list rows scrolled into view don't animate again. Content
+// that turns up later (data loading in after a skeleton) fades in quickly
+// instead of re-running the sequence. Reduce motion turns every reveal into
+// a quick fade. Taps work while content is still revealing.
 import { Children, isValidElement, useContext, useState, type ReactNode } from "react";
 import { Platform, type StyleProp, type ViewStyle } from "react-native";
 import Animated, { FadeIn, Keyframe, ReduceMotion } from "react-native-reanimated";
 import { NavigationRouteContext } from "expo-router/react-navigation";
-import { APPLE_EASE_UI } from "@/theme/navigation";
+import { reduceMotionNow } from "@/lib/useReduceMotion";
+import { duration, ease, reveal, revealDelay } from "@/theme/motion";
 import { arrivalOf } from "./screenMotion";
 
-/** Gap between consecutive items, and how many items the gap grows for. */
-export const REVEAL_STEP_MS = 25;
-const MAX_STAGGERED = 4;
-const DURATION = 200;
-const RISE = 6;
-/** Content that mounts within this long of its screen arriving came with the screen. */
-const ARRIVAL_WINDOW_MS = 400;
-/** Choreographed delays play at this fraction of what the caller asked for. */
-const DELAY_SCALE = 0.6;
+/** A quick fade, for late content and for Reduce motion. */
+function fadeIn(delay = 0) {
+  return FadeIn.duration(duration.fade).delay(delay).reduceMotion(ReduceMotion.Never);
+}
 
-/** Entering animation for the item at `index` (0 = first on screen). */
-export function revealIn(index: number, baseDelay = 0) {
-  const delay = Math.round(baseDelay * DELAY_SCALE) + Math.min(index, MAX_STAGGERED) * REVEAL_STEP_MS;
+/** The reveal for the item at `index` (0 = top), plus an optional choreographed delay. */
+export function revealIn(index: number, extraDelay = 0) {
+  const delay = Math.min(revealDelay(index) + extraDelay, 400);
+  if (reduceMotionNow()) return fadeIn();
   // In a browser, Reanimated pins an element at its first measured position and
   // size once an animation with custom starting values ends, so anything that
   // later grows overlaps what's below it. The browser therefore just fades.
-  if (Platform.OS === "web") return FadeIn.duration(DURATION).delay(delay).reduceMotion(ReduceMotion.System);
+  if (Platform.OS === "web") return FadeIn.duration(duration.reveal).delay(delay).reduceMotion(ReduceMotion.Never);
   return new Keyframe({
-    0: { opacity: 0, transform: [{ translateY: RISE }] },
-    100: { opacity: 1, transform: [{ translateY: 0 }], easing: APPLE_EASE_UI },
+    0: { opacity: 0, transform: [{ translateY: reveal.rise }] },
+    100: { opacity: 1, transform: [{ translateY: 0 }], easing: ease.out },
   })
-    .duration(DURATION)
+    .duration(duration.reveal)
     .delay(delay)
-    .reduceMotion(ReduceMotion.System);
+    .reduceMotion(ReduceMotion.Never);
 }
+
+type When = "with-screen" | "late" | "never";
 
 /**
- * Whether content mounting now should animate: not when it is arriving with
- * its screen (the screen transition shows it), unless it is choreographed.
- * Decided once, when the content first mounts.
+ * How content mounting now should appear, decided once when it first mounts:
+ * with its screen's first appearance (the staggered reveal), late (a quick
+ * fade), or not at all (a list row far down, scrolled into view).
  */
-function useShouldReveal(delay: number): boolean {
+function useRevealWhen(index: number, list: boolean, choreographed: boolean): When {
   const route = useContext(NavigationRouteContext);
-  const [reveal] = useState(() => {
-    if (delay > 0) return true;
-    if (!route) return true;
-    return Date.now() - arrivalOf(route.key) > ARRIVAL_WINDOW_MS;
+  const [when] = useState<When>(() => {
+    if (choreographed) return "with-screen";
+    const withScreen = !route || Date.now() - arrivalOf(route.key) <= reveal.window;
+    if (list && index >= reveal.listItems) return "never";
+    return withScreen ? "with-screen" : "late";
   });
-  return reveal;
+  return when;
 }
 
-/** One revealed block. */
+function entering(when: When, index: number, delay: number) {
+  if (when === "never") return undefined;
+  if (when === "late") return fadeIn();
+  return revealIn(index, delay);
+}
+
+/** One block, revealed in its place in the screen's top-to-bottom order. */
 export function Reveal({
   index = 0,
   delay = 0,
@@ -63,46 +68,61 @@ export function Reveal({
   pointerEvents,
   children,
 }: {
+  /** Its place from the top of the screen (0 = first). */
   index?: number;
+  /** An extra delay for a choreographed sequence (a success tick, then its text); always plays. */
   delay?: number;
   style?: StyleProp<ViewStyle>;
   /** "none" lets touches pass through decorative content. */
   pointerEvents?: "auto" | "none" | "box-none" | "box-only";
   children: ReactNode;
 }) {
-  const reveal = useShouldReveal(delay);
+  const when = useRevealWhen(index, false, delay > 0);
   return (
-    <Animated.View entering={reveal ? revealIn(index, delay) : undefined} style={style} pointerEvents={pointerEvents}>
+    <Animated.View entering={entering(when, index, delay)} style={style} pointerEvents={pointerEvents}>
       {children}
     </Animated.View>
   );
 }
 
 /**
- * Reveals each direct child in turn. Use for vertical stacks of content;
- * each child is wrapped in its own animated view.
+ * A row of a list (FlatList renderItem, mapped rows). The first eight stagger
+ * in with the screen (or fade in, if they arrive after it); rows further down,
+ * and rows scrolled into view later, just appear.
+ */
+export function RevealItem({ index, offset = 0, style, children }: { index: number; offset?: number; style?: StyleProp<ViewStyle>; children: ReactNode }) {
+  const when = useRevealWhen(index, true, false);
+  return (
+    <Animated.View entering={entering(when, index + offset, 0)} style={style}>
+      {children}
+    </Animated.View>
+  );
+}
+
+/**
+ * Reveals each direct child in turn, from `from` (its first child's place on
+ * the screen). Use for vertical stacks of content; each child is wrapped in
+ * its own animated view.
  */
 export function Stagger({
   children,
   delay = 0,
+  from = 0,
   itemStyle,
 }: {
   children: ReactNode;
   delay?: number;
+  from?: number;
   /** Style for the view wrapped around each child (e.g. to keep children centred or stretched). */
   itemStyle?: StyleProp<ViewStyle>;
 }) {
-  const reveal = useShouldReveal(delay);
+  const when = useRevealWhen(from, false, delay > 0);
   // toArray already drops null, undefined and booleans.
   const items = Children.toArray(children);
   return (
     <>
-      {items.map((child, index) => (
-        <Animated.View
-          key={isValidElement(child) && child.key != null ? child.key : index}
-          entering={reveal ? revealIn(index, delay) : undefined}
-          style={itemStyle}
-        >
+      {items.map((child, i) => (
+        <Animated.View key={isValidElement(child) && child.key != null ? child.key : i} entering={entering(when, from + i, delay)} style={itemStyle}>
           {child}
         </Animated.View>
       ))}

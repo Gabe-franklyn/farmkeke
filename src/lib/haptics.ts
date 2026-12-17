@@ -1,10 +1,10 @@
-// Small vibrations on iPhone, as iOS apps use them: a light tap when
-// something is added or switched, a success buzz when an order goes
-// through. Android apps mostly don't, so these do nothing there (or on web).
+// Small vibrations on iPhone and Android (Dec 2026 motion system): a light tap
+// when something is added or switched, a success buzz when an order goes
+// through, an error buzz on a wrong PIN or a form error. Nothing on web.
 import * as Haptics from "expo-haptics";
 import { Platform } from "react-native";
 
-const on = Platform.OS === "ios";
+const on = Platform.OS === "ios" || Platform.OS === "android";
 
 /** Added to cart, a switch flipped, a tab of choices changed. */
 export function tapFeedback() {
@@ -16,7 +16,7 @@ export function successFeedback() {
   if (on) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
 }
 
-/** A wrong PIN or code. */
+/** A wrong PIN or code, or a field with an error. */
 export function errorFeedback() {
   if (on) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => undefined);
 }

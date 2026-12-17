@@ -5,6 +5,10 @@
 // a light produce collage (delivery or pickup), slide 3 deep green with the
 // "pay once the farm accepts" order card. Skip or Get started goes to
 // Get started. Photo credits are on the About screen.
+// Motion (Dec 2026, src/theme/motion.ts): the first time each slide is
+// reached, its illustration fades and grows in (96% to 100%), then the title,
+// the text and the buttons rise in turn. The page dots stretch into a pill
+// using transforms only.
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
@@ -32,10 +36,10 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowRight, Bike, Check, ChevronLeft, Leaf, ShieldCheck, Shop, Verified } from "@/components/icons";
-import { Reveal } from "@/components/motion/reveal";
 import { ForestBackdrop, Glass } from "@/components/premium";
 import { Button, Text, Wordmark } from "@/components/ui";
-import { APPLE_EASE_UI } from "@/theme/navigation";
+import { useReduceMotion } from "@/lib/useReduceMotion";
+import { duration, ease, easeFn, reveal } from "@/theme/motion";
 import { colors } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
 import { useScreenWidth } from "@/theme/useScreenSize";
@@ -55,6 +59,27 @@ export default function Welcome() {
   // Next/Back: the page position the buttons animate, and whether that's running
   const pageX = useSharedValue(0);
   const driving = useSharedValue(false);
+  // Each slide's entry (0 -> 1), played the first time the slide settles in view
+  const entry0 = useSharedValue(0);
+  const entry1 = useSharedValue(0);
+  const entry2 = useSharedValue(0);
+  const reduce = useReduceMotion();
+  const reduced = useSharedValue(reduce);
+  useEffect(() => {
+    reduced.value = reduce;
+  }, [reduce, reduced]);
+  useAnimatedReaction(
+    () => {
+      const at = scrollX.value / Math.max(width, 1);
+      const page = Math.round(at);
+      // "Settled" once the slide is nearly fully in view
+      return Math.abs(at - page) < 0.12 ? page : -1;
+    },
+    (page) => {
+      const e = page === 0 ? entry0 : page === 1 ? entry1 : page === 2 ? entry2 : null;
+      if (e !== null && e.value === 0) e.value = withTiming(1, { duration: reduced.value ? duration.fade * 2 : ENTRY_MS, easing: Easing.linear });
+    },
+  );
 
   const onScroll = useAnimatedScrollHandler({
     onScroll: (e) => {
@@ -82,7 +107,7 @@ export default function Welcome() {
   const goTo = (i: number) => {
     pageX.value = scrollX.value;
     driving.value = true;
-    pageX.value = withTiming(i * width, { duration: 360, easing: APPLE_EASE_UI, reduceMotion: ReduceMotion.System }, (done) => {
+    pageX.value = withTiming(i * width, { duration: duration.screen, easing: ease.out, reduceMotion: ReduceMotion.System }, (done) => {
       if (done) driving.value = false;
     });
   };
@@ -105,7 +130,9 @@ export default function Welcome() {
         {/* 1. Fresh from Nigerian farms */}
         <View style={[styles.slide, styles.dark, slide]}>
           <Parallax scrollX={scrollX} index={0} width={width} factor={0.45} style={[styles.heroPhoto, { height: height * 0.68 }]}>
-            <Image {...photoProps("farmerGreens")} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={{ left: "30%", top: "20%" }} accessible={false} />
+            <Entry p={entry0} reduced={reduced} kind="art" style={StyleSheet.absoluteFill}>
+              <Image {...photoProps("farmerGreens")} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={{ left: "30%", top: "20%" }} accessible={false} />
+            </Entry>
           </Parallax>
           <LinearGradient
             colors={["rgba(11,26,7,0.6)", "rgba(11,26,7,0)", "rgba(11,26,7,0)", "rgba(11,26,7,0.9)", colors.forestDeep]}
@@ -116,7 +143,7 @@ export default function Welcome() {
           <TopBar tone="dark" onSkip={finish} />
           <View style={styles.flex} />
           <Parallax scrollX={scrollX} index={0} width={width} factor={-0.15} style={styles.floatRow}>
-            <Reveal index={2} delay={250}>
+            <Entry p={entry0} reduced={reduced} start={0.2}>
               <Bob>
                 <Glass style={styles.farmCard}>
                   <Image {...photoProps("farmerField")} style={styles.farmThumb} contentFit="cover" accessible={false} />
@@ -129,8 +156,8 @@ export default function Welcome() {
                   </View>
                 </Glass>
               </Bob>
-            </Reveal>
-            <Reveal index={3} delay={250} style={styles.harvested}>
+            </Entry>
+            <Entry p={entry0} reduced={reduced} start={0.3} style={styles.harvested}>
               <Bob delay={700}>
                 <Glass style={styles.pill}>
                   <View style={styles.tick}>
@@ -139,26 +166,30 @@ export default function Welcome() {
                   <Text style={styles.pillText}>Harvested today</Text>
                 </Glass>
               </Bob>
-            </Reveal>
+            </Entry>
           </Parallax>
           <SlideText scrollX={scrollX} index={0} width={width}>
             <PageDots scrollX={scrollX} width={width} tone="dark" />
-            <Text style={[styles.title, styles.onDark]} accessibilityRole="header">
-              Fresh food,{"\n"}straight from <Text style={[styles.title, styles.lime]}>Nigerian farms</Text>
-            </Text>
-            <Text style={[styles.body, styles.bodyDark]}>Buy from verified farmers near you. No middlemen, fair prices, picked the day you order.</Text>
+            <Entry p={entry0} reduced={reduced} start={TITLE}>
+              <Text style={[styles.title, styles.onDark]} accessibilityRole="header">
+                Fresh food,{"\n"}straight from <Text style={[styles.title, styles.lime]}>Nigerian farms</Text>
+              </Text>
+            </Entry>
+            <Entry p={entry0} reduced={reduced} start={BODY}>
+              <Text style={[styles.body, styles.bodyDark]}>Buy from verified farmers near you. No middlemen, fair prices, picked the day you order.</Text>
+            </Entry>
           </SlideText>
-          <View style={styles.bottomRow}>
+          <Entry p={entry0} reduced={reduced} start={BUTTONS} style={styles.bottomRow}>
             <Text style={styles.count}>1 of 3</Text>
             <Button label="Next" iconRight={ArrowRight} size="hero" onPress={() => goTo(1)} style={styles.next} />
-          </View>
+          </Entry>
         </View>
 
         {/* 2. Delivered, or ready for pickup */}
         <View style={[styles.slide, slide]}>
           <LinearGradient colors={[colors.tint, colors.white]} locations={[0, 0.6]} style={StyleSheet.absoluteFill} />
           <TopBar tone="light" onSkip={finish} />
-          <View style={styles.collageWrap}>
+          <Entry p={entry1} reduced={reduced} kind="art" style={styles.collageWrap}>
             <View style={styles.blob} />
             <Parallax scrollX={scrollX} index={1} width={width} factor={0.3} style={styles.collage}>
               <View style={styles.col}>
@@ -193,20 +224,24 @@ export default function Welcome() {
                 </View>
               </Bob>
             </Parallax>
-          </View>
+          </Entry>
           <SlideText scrollX={scrollX} index={1} width={width}>
             <PageDots scrollX={scrollX} width={width} tone="light" />
-            <Text style={[styles.title, styles.titleLight]} accessibilityRole="header">
-              Delivered to your door, or ready for pickup
-            </Text>
-            <Text style={[styles.body, styles.bodyLight]}>Choose what suits you at checkout. We'll tell you when it's on the way.</Text>
+            <Entry p={entry1} reduced={reduced} start={TITLE}>
+              <Text style={[styles.title, styles.titleLight]} accessibilityRole="header">
+                Delivered to your door, or ready for pickup
+              </Text>
+            </Entry>
+            <Entry p={entry1} reduced={reduced} start={BODY}>
+              <Text style={[styles.body, styles.bodyLight]}>Choose what suits you at checkout. We'll tell you when it's on the way.</Text>
+            </Entry>
           </SlideText>
-          <View style={styles.bottomRow}>
+          <Entry p={entry1} reduced={reduced} start={BUTTONS} style={styles.bottomRow}>
             <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => goTo(0)} style={({ pressed }) => [styles.backSquare, pressed && styles.pressed]}>
               <ChevronLeft size={20} color={colors.forest} strokeWidth={2} />
             </Pressable>
             <Button label="Next" iconRight={ArrowRight} variant="dark" size="hero" onPress={() => goTo(2)} style={styles.next} />
-          </View>
+          </Entry>
         </View>
 
         {/* 3. Pay only once the farm accepts */}
@@ -215,7 +250,7 @@ export default function Welcome() {
           <View style={[styles.ring, { width: 380, height: 380, right: -90, top: insets.top + 60 }]} />
           <View style={[styles.ring, styles.ringInner, { width: 260, height: 260, right: -30, top: insets.top + 120 }]} />
           <TopBar tone="dark" onSkip={finish} />
-          <View style={styles.orderArea}>
+          <Entry p={entry2} reduced={reduced} kind="art" style={styles.orderArea}>
             <Parallax scrollX={scrollX} index={2} width={width} factor={0.2}>
               <View style={styles.stackBack} />
               <View style={styles.stackMid} />
@@ -249,17 +284,21 @@ export default function Welcome() {
                 <Text style={styles.badgeText}>Buyer protection on every order</Text>
               </View>
             </Parallax>
-          </View>
+          </Entry>
           <SlideText scrollX={scrollX} index={2} width={width}>
             <PageDots scrollX={scrollX} width={width} tone="dark" />
-            <Text style={[styles.title, styles.onDark]} accessibilityRole="header">
-              Pay only once the farm <Text style={[styles.title, styles.lime]}>accepts</Text>
-            </Text>
-            <Text style={[styles.body, styles.bodyDark]}>The farm is paid only once you confirm it arrived well. If anything is wrong, we'll make it right.</Text>
+            <Entry p={entry2} reduced={reduced} start={TITLE}>
+              <Text style={[styles.title, styles.onDark]} accessibilityRole="header">
+                Pay only once the farm <Text style={[styles.title, styles.lime]}>accepts</Text>
+              </Text>
+            </Entry>
+            <Entry p={entry2} reduced={reduced} start={BODY}>
+              <Text style={[styles.body, styles.bodyDark]}>The farm is paid only once you confirm it arrived well. If anything is wrong, we'll make it right.</Text>
+            </Entry>
           </SlideText>
-          <View style={styles.bottomRow}>
+          <Entry p={entry2} reduced={reduced} start={BUTTONS} style={styles.bottomRow}>
             <Button label="Get started" iconRight={ArrowRight} size="hero" fullWidth onPress={finish} style={styles.flex} />
-          </View>
+          </Entry>
         </View>
       </Animated.ScrollView>
     </View>
@@ -321,13 +360,11 @@ function SlideText({ scrollX, index, width, children }: { scrollX: SharedValue<n
     };
   });
   return (
-    <Animated.View style={[styles.text, animated]}>
-      <Reveal index={0}>{children}</Reveal>
-    </Animated.View>
+    <Animated.View style={[styles.text, animated]}>{children}</Animated.View>
   );
 }
 
-/** Three dots; the one for the page in view stretches into a bar as you swipe. */
+/** Three dots; the one for the page in view stretches into a pill as you swipe. */
 function PageDots({ scrollX, width, tone }: { scrollX: SharedValue<number>; width: number; tone: "dark" | "light" }) {
   useScheme();
   return (
@@ -339,23 +376,99 @@ function PageDots({ scrollX, width, tone }: { scrollX: SharedValue<number>; widt
   );
 }
 
-function Dot({ i, scrollX, width, tone }: { i: number; scrollX: SharedValue<number>; width: number; tone: "dark" | "light" }) {
-  useScheme();
-  const on = tone === "dark" ? colors.lime : colors.forest;
-  const off = tone === "dark" ? "rgba(255,255,255,0.3)" : "rgba(30,59,22,0.18)";
-  const animated = useAnimatedStyle(() => {
-    const p = interpolate(scrollX.value, [(i - 1) * width, i * width, (i + 1) * width], [0, 1, 0], Extrapolation.CLAMP);
-    return { width: 7 + p * 19, opacity: 0.55 + p * 0.45 };
-  });
-  return <Animated.View style={[styles.dot, { backgroundColor: off }, animated]}>{<DotFill i={i} scrollX={scrollX} width={width} color={on} />}</Animated.View>;
+const DOT = 7;
+const DOT_STRETCH = 19;
+const DOT_GAP = 6;
+const BAR = 26;
+
+/** How far the dot for page `i` is stretched (0 = a dot, 1 = the full pill). */
+function stretchOf(i: number, x: number, width: number) {
+  "worklet";
+  return interpolate(x, [(i - 1) * width, i * width, (i + 1) * width], [0, 1, 0], Extrapolation.CLAMP);
 }
 
-function DotFill({ i, scrollX, width, color }: { i: number; scrollX: SharedValue<number>; width: number; color: string }) {
+/**
+ * One dot, drawn as two round caps and a bar between them. The caps move and
+ * the bar scales, so stretching it animates transforms only (never its width).
+ */
+function Dot({ i, scrollX, width, tone }: { i: number; scrollX: SharedValue<number>; width: number; tone: "dark" | "light" }) {
   useScheme();
-  const animated = useAnimatedStyle(() => ({
-    opacity: interpolate(scrollX.value, [(i - 0.6) * width, i * width, (i + 0.6) * width], [0, 1, 0], Extrapolation.CLAMP),
+  const dark = tone === "dark";
+  const on = dark ? colors.lime : colors.forest;
+  const off = dark ? "#FFFFFF" : "rgb(30,59,22)";
+  const offOpacity = (dark ? 0.3 : 0.18) * 0.55;
+  // Where this dot starts and how long it is right now
+  const shape = useDerivedValue(() => {
+    let x = 0;
+    for (let j = 0; j < i; j++) x += DOT + DOT_STRETCH * stretchOf(j, scrollX.value, width) + DOT_GAP;
+    const p = stretchOf(i, scrollX.value, width);
+    return { x, w: DOT + DOT_STRETCH * p, p };
+  });
+  const left = useAnimatedStyle(() => ({ transform: [{ translateX: shape.value.x }] }));
+  const right = useAnimatedStyle(() => ({ transform: [{ translateX: shape.value.x + shape.value.w - DOT }] }));
+  const bar = useAnimatedStyle(() => {
+    const span = shape.value.w - DOT;
+    return { transform: [{ translateX: shape.value.x + DOT / 2 + span / 2 - BAR / 2 }, { scaleX: Math.max(span, 0.001) / BAR }] };
+  });
+  const fill = useAnimatedStyle(() => ({
+    opacity:
+      interpolate(scrollX.value, [(i - 0.6) * width, i * width, (i + 0.6) * width], [0, 1, 0], Extrapolation.CLAMP) * (0.55 + 0.45 * shape.value.p),
   }));
-  return <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: color, borderRadius: 4 }, animated]} />;
+  const pieces = (color: string) => (
+    <>
+      <Animated.View style={[styles.dotCap, { backgroundColor: color }, left]} />
+      <Animated.View style={[styles.dotBar, { backgroundColor: color }, bar]} />
+      <Animated.View style={[styles.dotCap, { backgroundColor: color }, right]} />
+    </>
+  );
+  return (
+    <>
+      <View needsOffscreenAlphaCompositing style={[StyleSheet.absoluteFill, { opacity: offOpacity }]}>
+        {pieces(off)}
+      </View>
+      <Animated.View needsOffscreenAlphaCompositing style={[StyleSheet.absoluteFill, fill]}>
+        {pieces(on)}
+      </Animated.View>
+    </>
+  );
+}
+
+/** How long a slide's entry takes, and where each part starts on it (0-1). */
+const ENTRY_MS = 520;
+const TITLE = 0.15;
+const BODY = 0.27;
+const BUTTONS = 0.38;
+/** Each part runs for half the entry (260 ms). */
+const PART = 0.5;
+
+/**
+ * One part of a slide's entry: the illustration ("art") fades in while
+ * growing from 96%; text and buttons ("rise") fade in while rising 14pt.
+ * With Reduce motion, every part just fades.
+ */
+function Entry({
+  p,
+  reduced,
+  start = 0,
+  kind = "rise",
+  style,
+  children,
+}: {
+  p: SharedValue<number>;
+  reduced: SharedValue<boolean>;
+  start?: number;
+  kind?: "art" | "rise";
+  style?: object;
+  children: ReactNode;
+}) {
+  const animated = useAnimatedStyle(() => {
+    const t = easeFn.out(Math.min(Math.max((p.value - start) / PART, 0), 1));
+    if (reduced.value) return { opacity: Math.min(p.value * 2, 1) };
+    return kind === "art"
+      ? { opacity: t, transform: [{ scale: 0.96 + 0.04 * t }] }
+      : { opacity: t, transform: [{ translateY: (1 - t) * reveal.rise }] };
+  });
+  return <Animated.View style={[style, animated]}>{children}</Animated.View>;
 }
 
 /** A gentle, endless float for the cards that sit on the photos. */
@@ -412,8 +525,9 @@ const styles = themed(() => (StyleSheet.create({
   pillText: { fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 16, color: colors.white },
   tick: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.lime, alignItems: "center", justifyContent: "center" },
   text: { paddingHorizontal: 24 },
-  dots: { flexDirection: "row", gap: 6, alignItems: "center", marginBottom: 20 },
-  dot: { height: 7, borderRadius: 4, overflow: "hidden" },
+  dots: { width: DOT * 3 + DOT_STRETCH + DOT_GAP * 2, height: DOT, marginBottom: 20 },
+  dotCap: { position: "absolute", left: 0, top: 0, width: DOT, height: DOT, borderRadius: DOT / 2 },
+  dotBar: { position: "absolute", left: 0, top: 0, width: BAR, height: DOT },
   title: { fontFamily: fonts.displayHeavy, fontSize: 32, lineHeight: 38, letterSpacing: -1 },
   titleLight: { color: colors.forest, fontSize: 28, lineHeight: 34 },
   body: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 23, marginTop: 11, maxWidth: 330 },

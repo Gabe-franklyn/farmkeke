@@ -1,41 +1,29 @@
 // Screen-to-screen motion, shared by every navigator so the whole app moves
-// the same way: quick, with one Apple-like curve (fast start, long soft
-// settle). All of it runs natively, off the JS thread. The root stack's three
-// arrival styles (push, scale, lift) live in components/motion/screenMotion.tsx.
-import { Easing, Platform } from "react-native";
-import { Easing as ReanimatedEasing } from "react-native-reanimated";
+// the same way. Timing and curves come from the motion system
+// (src/theme/motion.ts); the root stack's transitions live in
+// components/motion/screenMotion.tsx. All of it runs natively, off the JS
+// thread.
+import { Platform } from "react-native";
+import { duration, ease, navEase } from "./motion";
 
-/**
- * The app's one transition curve: the cubic-bezier iOS uses for sheets and
- * drawers. It starts quickly and settles gently, so screens feel instant
- * without snapping.
- */
-export const APPLE_EASE = Easing.bezier(0.32, 0.72, 0, 1);
+/** The arrival curve for React Native's Animated (kept under its old name). */
+export const APPLE_EASE = navEase.out;
 
-/** The same curve for Reanimated (worklet-safe), for in-screen motion. */
-export const APPLE_EASE_UI = ReanimatedEasing.bezier(0.32, 0.72, 0, 1);
+/** The arrival curve for Reanimated (kept under its old name). */
+export const APPLE_EASE_UI = ease.out;
 
-/**
- * Durations (ms) for screen changes. Opening a little slower than closing,
- * like iOS. The push itself uses UIKit's spring (screenMotion.tsx); these are
- * for the scale, lift, sheet and fade transitions. Tightened in Dec 2026 so
- * screens arrive swiftly rather than drifting in.
- */
+/** Durations (ms) for screen changes, from the motion system. */
 export const transition = {
-  open: 300,
-  close: 240,
-  scaleOpen: 250,
-  scaleClose: 200,
-  liftOpen: 230,
-  liftClose: 190,
-  fade: 160,
+  open: duration.screen,
+  close: duration.screenBack,
+  sheetOpen: duration.sheet,
+  sheetClose: duration.exit + 40,
+  fade: duration.fade,
 } as const;
 
 /**
- * Pushing a screen onto the nested native stacks (onboarding, sign-in):
- * iPhone keeps UIKit's own push, with swipe-from-the-edge to go back. Android
- * uses the iOS-style slide (200 ms, the old screen drifting left underneath)
- * instead of the system's 450 ms Material transition, which felt slow.
+ * Pushing onto a nested native stack: iPhone keeps UIKit's own push, Android
+ * the iOS-style slide rather than the system's slower Material transition.
  */
 export const pushAnimation = Platform.OS === "android" ? ("ios_from_right" as const) : ("default" as const);
 
@@ -45,8 +33,8 @@ export const stackScreenOptions = {
   animation: pushAnimation,
 } as const;
 
-/** Switching tabs: a short cross-fade on the same curve. */
+/** Switching tabs: a quick cross-fade (the tab bar icon does its own small scale). */
 export const tabTransition = {
   animation: "fade",
-  transitionSpec: { animation: "timing", config: { duration: 150, easing: APPLE_EASE } },
+  transitionSpec: { animation: "timing", config: { duration: 180, easing: navEase.out } },
 } as const;
