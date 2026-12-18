@@ -2,7 +2,7 @@
   "applinks": {
     "details": [
       {
-        "appIDs": ["APPLE_TEAM_ID.com.farmkeke.app"],
+        "appIDs": ["LD37RSVDG4.com.farmkeke.app"],
         "components": [
           { "/": "/orders/*" },
           { "/": "/shop/product/*" },

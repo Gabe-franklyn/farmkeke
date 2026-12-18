@@ -48,3 +48,5 @@ farmkeke-docs.zip
 google-services.json
 # Firebase service account keys (push sending): never commit
 *firebase-adminsdk*.json
+# Google Play service account key (store submission): kept on EAS, never commit
+*service-account*.json
