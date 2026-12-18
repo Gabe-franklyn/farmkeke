@@ -4,7 +4,7 @@
     "target": {
       "namespace": "android_app",
       "package_name": "com.farmkeke.app",
-      "sha256_cert_fingerprints": ["ANDROID_SHA256_FINGERPRINT"]
+      "sha256_cert_fingerprints": ["FF:DE:54:19:71:D3:51:41:95:A6:33:56:8C:39:0B:53:98:57:C8:ED:4A:10:D2:B7:5C:D4:BF:AC:74:45:A4:F8"]
     }
   }
 ]
