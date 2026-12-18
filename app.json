@@ -85,7 +85,7 @@
           "locationWhenInUsePermission": "Farmkeke uses your location to show produce that can reach you and the farms closest to you.",
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false,
-          "motionUsagePermission": false
+          "motionUsagePermission": "Farmkeke does not track your movement. A location tool in the app includes this feature, but Farmkeke does not use it."
         }
       ],
       "@react-native-community/datetimepicker",
