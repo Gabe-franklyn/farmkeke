@@ -9,6 +9,12 @@ import { api } from "@/convex/api";
 import type { OrderDetail } from "@/convex/returns/orders";
 import { lookupFor, type FoundOrder } from "./lookup";
 
+// A payout can close formal disputes while the status still says Delivered.
+// The owner can still send an order-linked report to support.
+export function canSendReport(o: OrderDetail) {
+  return !o.viewOnly && !o.disputeId && (o.canReport || ["delivered", "collected", "completed"].includes(o.status));
+}
+
 export type OrderAccess =
   | { state: "loading" }
   | { state: "missing" }

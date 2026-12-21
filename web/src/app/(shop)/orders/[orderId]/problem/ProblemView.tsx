@@ -1,6 +1,6 @@
 "use client";
 
-// W-53 Report a problem (disputes.open). Only for an order that's on its way,
+// W-53 Report a problem (disputes.open or support.open). Only for an order that's on its way,
 // delivered or collected, from the account or device that placed it. Photos upload through
 // disputes.generateUploadUrl. Each choice is its own reason, and the units
 // affected per item go as itemQuantities, so the amount at stake is the value
@@ -13,7 +13,7 @@ import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { capitalise, Thumb } from "@/components/cart/parts";
 import { dayLabel } from "@/components/orders/format";
 import { uploadError, uploadPhoto } from "@/components/orders/upload";
-import { useOrder } from "@/components/orders/useOrder";
+import { canSendReport, useOrder } from "@/components/orders/useOrder";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { api, type Id } from "@/convex/api";
 import type { DisputeReason, OrderDetail } from "@/convex/returns/orders";
@@ -30,7 +30,6 @@ const REASONS: Array<{ id: string; label: string; reason: DisputeReason }> = [
   { id: "short", label: "Less than I ordered", reason: "short" },
   { id: "other", label: "Something else", reason: "other" },
 ];
-const MAX_PHOTOS = 5;
 
 export function ProblemView({ orderId }: { orderId: string }) {
   const access = useOrder(orderId);
@@ -38,15 +37,14 @@ export function ProblemView({ orderId }: { orderId: string }) {
   if (access.state === "missing" || access.order.viewOnly) return <CantReport orderId={orderId} why="other-device" />;
   const o = access.order;
   if (o.disputeId) return <CantReport orderId={orderId} why="reported" />;
-  if (!o.canReport) return <CantReport orderId={orderId} why={o.status === "completed" ? "completed" : "not-yet"} />;
-  return <Form order={o} />;
+  if (!canSendReport(o)) return <CantReport orderId={orderId} why="not-yet" />;
+  return <Form key={o._id} order={o} />;
 }
 
-function CantReport({ orderId, why }: { orderId: string; why: "other-device" | "reported" | "completed" | "not-yet" }) {
+function CantReport({ orderId, why }: { orderId: string; why: "other-device" | "reported" | "not-yet" }) {
   const text = {
     "other-device": "Only the account or device that placed this order can report a problem with it. Contact support and we'll help.",
     reported: "You've already reported a problem with this order. Follow the case to see where it's up to.",
-    completed: "You've confirmed this order, so the payment has gone to the farm. Contact support and we'll help.",
     "not-yet": "You can report a problem once the rider is bringing your order, or once you've collected it.",
   }[why];
   return (
@@ -79,6 +77,11 @@ type Errors = Partial<Record<"reason" | "items" | "note" | "photos" | "form", st
 function Form({ order: o }: { order: OrderDetail }) {
   const router = useRouter();
   const open = useMutation(api.disputes.open);
+  const openTicket = useMutation(api.support.open);
+  const [closed, setClosed] = useState(false);
+  const [ticket, setTicket] = useState<string | null>(null);
+  const support = !o.canReport || closed;
+  const maxPhotos = support ? 4 : 5;
   const getUrl = useMutation(api.disputes.generateUploadUrl);
   const [choice, setChoice] = useState<string | null>(null);
   const [picked, setPicked] = useState<Record<number, number>>({}); // item index → units affected
@@ -90,6 +93,16 @@ function Form({ order: o }: { order: OrderDetail }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const noteRef = useRef<HTMLTextAreaElement>(null);
   const reason = REASONS.find((r) => r.id === choice);
+
+  if (ticket) {
+    return (
+      <section role="status" className="card mx-auto mt-12 max-w-[560px] p-6 text-center">
+        <h1 className="h1">Report sent to support</h1>
+        <p className="p my-4">Farmkeke support received your report for {o.number}. Your reference is {ticket}.</p>
+        <ButtonLink href={routes.order(o._id)} variant="dark">Back to order</ButtonLink>
+      </section>
+    );
+  }
 
   const onKey = (e: KeyboardEvent) => {
     const i = REASONS.findIndex((r) => r.id === choice);
@@ -106,7 +119,7 @@ function Form({ order: o }: { order: OrderDetail }) {
     setErrors((x) => ({ ...x, photos: undefined }));
     setUploading(true);
     try {
-      for (const file of Array.from(files).slice(0, MAX_PHOTOS - photos.length)) {
+      for (const file of Array.from(files).slice(0, maxPhotos - photos.length)) {
         const id = await uploadPhoto(() => getUrl({}), file);
         setPhotos((p) => [...p, { id, url: URL.createObjectURL(file) }]);
       }
@@ -120,6 +133,7 @@ function Form({ order: o }: { order: OrderDetail }) {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (busy || uploading) return;
     const indexes = Object.keys(picked).map(Number);
     const n: Errors = {};
     if (!reason) n.reason = "Choose what went wrong.";
@@ -129,26 +143,44 @@ function Form({ order: o }: { order: OrderDetail }) {
     if (n.reason) return document.getElementById(`reason-${REASONS[0]!.id}`)?.focus();
     if (n.items) return document.getElementById(`item-${o.items[0]?.index}`)?.focus();
     if (n.note) return noteRef.current?.focus();
+    if (photos.length > maxPhotos) return setErrors({ photos: "Remove one photo before sending to support." });
     setBusy(true);
     try {
+      const orderId = o._id as Id<"orders">;
+      const photoIds = photos.map((p) => p.id as Id<"_storage">);
+      if (support) {
+        const items = o.items.filter((it) => picked[it.index]);
+        const names = items.map((it) => `${picked[it.index]} × ${it.name}`).join(", ");
+        // Leave space for the full note within support's 4,000 character limit.
+        const affected = names.length <= 1800 ? names : items.map((it) => `#${it.index + 1} × ${picked[it.index]}`).join(", ");
+        const body = [`Order ${o.number} — ${reason!.label}`, affected, note.trim()].join("\n");
+        const result = await openTicket({ side: "shop", orderId, body, photoIds });
+        setTicket(result.number);
+        return;
+      }
       await open({
-        orderId: o._id as Id<"orders">,
+        orderId,
         reason: reason!.reason,
         itemIndexes: indexes,
         itemQuantities: indexes.map((i) => picked[i]!),
         note: note.trim(),
-        photoIds: photos.map((p) => p.id as Id<"_storage">),
+        photoIds,
       });
       router.push(routes.problemReported(o._id));
     } catch (err) {
       setBusy(false);
       const code = errorCode(err);
+      if (code === "ORDER_CLOSED" || code === "REPORT_WINDOW_CLOSED") {
+        setClosed(true);
+        setErrors({ form: "The dispute window closed. Review your details and send them to support instead." });
+        return;
+      }
       setErrors({
         form:
           code === "ALREADY_REPORTED"
             ? "You've already reported a problem with this order."
-            : code === "ORDER_CLOSED" || code === "REPORT_WINDOW_CLOSED"
-              ? "This order can't be reported any more: the farm has already been paid. Contact support and we'll help."
+            : code === "RATE_LIMITED"
+              ? "Please wait before sending another report."
               : code === "NOTE_TOO_LONG"
                 ? "That's a bit long. Keep it under 2,000 characters."
                 : "We couldn't send your report. Check your connection and try again.",
@@ -168,6 +200,7 @@ function Form({ order: o }: { order: OrderDetail }) {
           {o.number} · {o.farmName}
           {o.deliveredAt ? ` · ${o.fulfilment === "pickup" ? "Collected" : "Delivered"} ${dayLabel(o.deliveredAt)}` : ""}
         </p>
+        {support && <p className="p mt-2">The dispute window has closed. You can still send this report directly to Farmkeke support for review.</p>}
       </div>
       <form noValidate onSubmit={submit} className="grid grid-cols-[minmax(0,7fr)_minmax(0,5fr)] items-start gap-6 m:grid-cols-1 m:gap-3">
         <div className="card">
@@ -259,7 +292,7 @@ function Form({ order: o }: { order: OrderDetail }) {
           </Question>
 
           <Question n={3} title="Add photos" id="q-photos">
-            <p className="cap mt-1.5">Clear photos help us resolve this faster. Up to 5.</p>
+            <p className="cap mt-1.5">Clear photos help us resolve this faster. Up to {maxPhotos}.</p>
             <div className="mt-3.5 flex flex-wrap gap-2.5">
               {photos.map((p, i) => (
                 <div key={p.id} className="flex flex-col items-center">
@@ -267,20 +300,25 @@ function Form({ order: o }: { order: OrderDetail }) {
                   <img src={p.url} alt={`Photo ${i + 1}`} className="size-24 rounded-[14px] object-cover" />
                   <button
                     type="button"
-                    onClick={() => setPhotos((ps) => ps.filter((x) => x.id !== p.id))}
+                    onClick={() => {
+                      URL.revokeObjectURL(p.url);
+                      setPhotos((ps) => ps.filter((x) => x.id !== p.id));
+                      setErrors((x) => ({ ...x, photos: undefined }));
+                    }}
                     className="min-h-11 cursor-pointer border-0 bg-transparent text-xs font-semibold text-err"
                   >
                     Remove<span className="sr-only"> photo {i + 1}</span>
                   </button>
                 </div>
               ))}
-              {photos.length < MAX_PHOTOS ? (
+              {photos.length < maxPhotos ? (
                 <>
                   <input
                     ref={fileRef}
                     type="file"
                     accept="image/*"
                     multiple
+                    disabled={uploading || busy}
                     className="sr-only"
                     id="photo-input"
                     onChange={(e) => addPhotos(e.target.files)}
@@ -307,6 +345,7 @@ function Form({ order: o }: { order: OrderDetail }) {
             <textarea
               ref={noteRef}
               rows={3}
+              maxLength={2000}
               aria-labelledby="q-note"
               aria-invalid={errors.note ? true : undefined}
               aria-describedby={errors.note ? "note-error" : undefined}
@@ -327,45 +366,51 @@ function Form({ order: o }: { order: OrderDetail }) {
         </div>
 
         <aside className="flex flex-col gap-5">
-          <section className="card flex items-start gap-3 p-[22px]">
-            <span aria-hidden className="flex size-[42px] flex-none items-center justify-center rounded-xl bg-tint text-forest">
-              <ShieldCheck className="size-5" strokeWidth={1.75} />
-            </span>
-            <div>
-              <div className="text-[15px] font-bold">You&apos;re covered</div>
-              <p className="mt-1 text-[13px] leading-[19px] text-muted">
-                If we decide you&apos;re owed money for your {naira(o.totalKobo)} order, Farmkeke refunds you. Banks usually take 3 to 10
-                working days to show it.
-              </p>
-            </div>
-          </section>
+          {!support && (
+            <section className="card flex items-start gap-3 p-[22px]">
+              <span aria-hidden className="flex size-[42px] flex-none items-center justify-center rounded-xl bg-tint text-forest">
+                <ShieldCheck className="size-5" strokeWidth={1.75} />
+              </span>
+              <div>
+                <div className="text-[15px] font-bold">You&apos;re covered</div>
+                <p className="mt-1 text-[13px] leading-[19px] text-muted">
+                  If we decide you&apos;re owed money for your {naira(o.totalKobo)} order, Farmkeke refunds you. Banks usually take 3 to 10
+                  working days to show it.
+                </p>
+              </div>
+            </section>
+          )}
           <section aria-labelledby="next-title" className="card p-[22px]">
             <h2 id="next-title" className="h3 text-base">
               What happens next
             </h2>
-            <ol className="m-0 mt-3.5 flex list-none flex-col gap-3.5 p-0 text-sm leading-5">
-              {[
-                `${o.farmName} sees your report and can reply within 12 hours`,
-                "Our team reviews the photos and both sides",
-                "We decide: a full or part refund to you, or release to the farm",
-              ].map((t, i) => (
-                <li key={t} className="flex gap-3">
-                  <span aria-hidden className="flex size-6 flex-none items-center justify-center rounded-full bg-lime-soft text-xs font-bold text-forest">
-                    {i + 1}
-                  </span>
-                  <span>{t}</span>
-                </li>
-              ))}
-            </ol>
+            {support ? (
+              <p className="p mt-3">Our team will receive your order details, message and any photos. You’ll get a support reference after sending.</p>
+            ) : (
+              <ol className="m-0 mt-3.5 flex list-none flex-col gap-3.5 p-0 text-sm leading-5">
+                {[
+                  `${o.farmName} sees your report and can reply within 12 hours`,
+                  "Our team reviews the photos and both sides",
+                  "We decide: a full or part refund to you, or release to the farm",
+                ].map((t, i) => (
+                  <li key={t} className="flex gap-3">
+                    <span aria-hidden className="flex size-6 flex-none items-center justify-center rounded-full bg-lime-soft text-xs font-bold text-forest">
+                      {i + 1}
+                    </span>
+                    <span>{t}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
             {errors.form ? (
               <p role="alert" className="field-error mt-4">
                 {errors.form}
               </p>
             ) : null}
             <Button type="submit" variant="lime" fullWidth loading={busy} disabled={uploading} className="mt-5 min-h-[52px] rounded-[14px]">
-              Submit report
+              {support ? "Send to support" : "Submit report"}
             </Button>
-            <p className="cap mt-2.5 text-center">We&apos;ll update you by email and in the app</p>
+            {!support && <p className="cap mt-2.5 text-center">We&apos;ll update you by email and in the app</p>}
           </section>
         </aside>
       </form>

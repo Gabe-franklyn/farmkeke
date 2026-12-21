@@ -1,7 +1,7 @@
 # Farmkeke bugs and fixes — 21 December 2026
 
-The eight corrections below are implemented in the mobile app. Use the
-verification steps on Android and iOS before submitting the updated builds.
+The nine corrections below are implemented in the mobile app. Fix 9 also
+applies to the website. Verify each affected platform before release.
 
 ## 1. Headings clip the bottoms of letters
 
@@ -140,3 +140,19 @@ buyer and rider numbers. Check each number in the phone app without placing
 a call. Reassign the rider and confirm the displayed number and “Call”
 button both update while the buyer’s number stays the same. Check the
 shopper’s rider button and both support screens as well.
+
+## 9. Let shoppers report problems after delivery
+
+The order list offered “Report a problem” for delivered orders, but the
+form could say delivery had not happened once a payout had started. On web
+and mobile, eligible reports still open formal disputes. When that window
+closes, the buyer can send the affected items, quantities, note and up to
+four photos to support with the order attached. A support ticket leaves
+the payment and payout unchanged.
+
+**Verification** — Use test orders on web, Android and iOS. Check that a
+delivered order before payout opens a dispute. On a separate order with
+a failed payout, check that “Send to support” creates a ticket for the
+correct order. Check that opening the form before payout and submitting
+afterwards preserves the draft and asks the buyer to review it again.
+View-only visitors cannot submit, and existing disputes link to their case.

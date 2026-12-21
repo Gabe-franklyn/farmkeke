@@ -18,7 +18,7 @@ import { capitalise, Thumb } from "@/components/cart/parts";
 import { dayLabel, dayTime, hoursSummary, shortName, weekdayTime, windowLabel } from "@/components/orders/format";
 import { PickupQr } from "@/components/orders/PickupQr";
 import { relDay } from "@/components/orders/rows";
-import { useOrder } from "@/components/orders/useOrder";
+import { canSendReport, useOrder } from "@/components/orders/useOrder";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { LoadingRegion, Skeleton } from "@/components/ui/Skeleton";
 import { Timeline, type TimelineStep } from "@/components/ui/Timeline";
@@ -453,7 +453,7 @@ function Tracking({ order: o }: { order: OrderDetail }) {
               <HelpLink href={routes.dispute(o._id)} icon={<Flag className="size-[18px]" strokeWidth={1.75} />}>
                 View your problem report
               </HelpLink>
-            ) : o.canReport ? (
+            ) : canSendReport(o) ? (
               <HelpLink href={routes.reportProblem(o._id)} icon={<Flag className="size-[18px]" strokeWidth={1.75} />}>
                 Report a problem
               </HelpLink>
@@ -545,12 +545,14 @@ function NextStep({ order: o }: { order: OrderDetail }) {
   );
   // Held payments: problems can be reported until Farmkeke pays the farm.
   // Older orders: until the order closes, a day after delivery or collection.
-  const reportLine = o.reportBy
-    ? `Something wrong? Report it by ${dayTime(o.reportBy)}. After that, the order closes.`
-    : o.escrow === "held"
-      ? "Something wrong? You can still report a problem until Farmkeke pays the farm."
-      : "Something wrong? Report a problem.";
-  const reportButton = o.canReport ? (
+  const reportLine = !o.canReport
+    ? "Something wrong? Send a report to Farmkeke support."
+    : o.reportBy
+      ? `Something wrong? Report it by ${dayTime(o.reportBy)}. After that, the order closes.`
+      : o.escrow === "held"
+        ? "Something wrong? You can still report a problem until Farmkeke pays the farm."
+        : "Something wrong? Report a problem.";
+  const reportButton = canSendReport(o) ? (
     <ButtonLink href={routes.reportProblem(o._id)} variant={pickup ? "ghost" : "lime"} fullWidth className="mt-4 min-h-[52px] rounded-[14px]">
       Report a problem
     </ButtonLink>

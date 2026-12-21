@@ -8,6 +8,11 @@ import { create } from "zustand";
 
 export type OrderDetail = NonNullable<FunctionReturnType<typeof api.orders.consumer.get>>;
 
+/** After a payout, the owner can still report a received order to support. */
+export function canSendReport(o: OrderDetail) {
+  return !o.viewOnly && !o.disputeId && (o.canReport || ["delivered", "collected", "completed"].includes(o.status));
+}
+
 type Lookup = { orderId: string; number: string; phone: string };
 
 /** The last Find my order lookup, for this app session only. */

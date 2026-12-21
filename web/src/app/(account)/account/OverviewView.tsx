@@ -65,7 +65,7 @@ function Overview() {
             <div className="text-base font-bold">
               {delivered.number} from {delivered.farmName} was {delivered.status === "collected" ? "collected" : "delivered"}
             </div>
-            <div className="mt-0.5 text-sm text-on-forest">Check everything arrived, then confirm it on the order. Something wrong? Report a problem.</div>
+            <div className="mt-0.5 text-sm text-on-forest">Check your items. If something went wrong, open the order to report it.</div>
           </div>
           <ButtonLink href={routes.order(delivered._id)} variant="lime" className="text-sm">
             View order

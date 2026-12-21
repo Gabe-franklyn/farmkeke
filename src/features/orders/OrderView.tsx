@@ -23,7 +23,7 @@ import { dayLabel, dayTime, shortName } from "./format";
 import { PickupQr } from "./PickupQr";
 import { badge, ENDED, RANK } from "./status";
 import { orderSteps } from "./steps";
-import type { OrderDetail } from "./useOrder";
+import { canSendReport, type OrderDetail } from "./useOrder";
 import { themed, useScheme, useTheme } from "@/theme/theme";
 import { ItemLine, OrderTicket, Receipt, Stages, type Stage } from "@/components/design/order";
 import { Eyebrow, Link, NavRow, T, Title, TopBar } from "@/components/design/primitives";
@@ -118,7 +118,7 @@ function Tracking({ o }: { o: OrderDetail }) {
         <View style={styles.help}>
           {o.disputeId ? (
             <Link label="View your problem report" align="center" onPress={() => router.push({ pathname: "/order/[id]/dispute", params: { id: o._id } })} />
-          ) : o.canReport && next.secondary?.label !== "Report a problem" ? (
+          ) : canSendReport(o) && next.secondary?.label !== "Report a problem" ? (
             <Link label="Report a problem" color="danger" align="center" onPress={() => router.push({ pathname: "/order/[id]/problem", params: { id: o._id } })} />
           ) : null}
           <Link label="Contact Farmkeke support" align="center" onPress={() => router.push({ pathname: "/support", params: { orderId: o._id } })} />
@@ -181,12 +181,14 @@ function useNext(o: OrderDetail, payToken: string | null): Next {
   };
   const report = () => router.push({ pathname: "/order/[id]/problem", params: { id: o._id } });
   const until = o.reportBy ? dayTime(o.reportBy) : null;
-  const reportLine = until
-    ? `Check your items. Report anything wrong by ${until}.`
-    : o.escrow === "held"
-      ? "Check your items. You can still report a problem before the farm is paid."
-      : "Check your items. Something wrong? Report a problem.";
-  const reportSecondary = o.canReport ? { label: "Report a problem", onPress: report, danger: true } : undefined;
+  const reportLine = !o.canReport
+    ? "Something wrong? Send a report to Farmkeke support."
+    : until
+      ? `Check your items. Report anything wrong by ${until}.`
+      : o.escrow === "held"
+        ? "Check your items. You can still report a problem before the farm is paid."
+        : "Check your items. Something wrong? Report a problem.";
+  const reportSecondary = canSendReport(o) ? { label: "Report a problem", onPress: report, danger: true } : undefined;
 
   if (o.canConfirmReceipt) {
     return {

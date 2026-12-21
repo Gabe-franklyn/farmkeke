@@ -1,4 +1,4 @@
-// M-67 Report a problem: the form (disputes.open). The route (app/order/[id]/problem)
+// M-67 Report a problem: the form (disputes.open or support.open). The route (app/order/[id]/problem)
 // checks the order can be reported; the sample page (app/dev/orders) draws it too.
 // Look (034 / 114): reason chips, the order's items with Select, a boxed
 // note, an Add photos row and a note on what happens next. Send report stays
@@ -30,15 +30,18 @@ const REASONS = [
   { reason: "other", label: "Something else" },
 ] as const;
 type Reason = (typeof REASONS)[number]["reason"];
-const MAX_PHOTOS = 5;
 
 type Errors = Partial<Record<"reason" | "items" | "note" | "form", string>>;
 
 export function ProblemForm({ o }: { o: OrderDetail }) {
   const { c } = useTheme();
   const open = useMutation(api.disputes.open);
+  const openTicket = useMutation(api.support.open);
+  const [closed, setClosed] = useState(false);
+  const support = !o.canReport || closed;
+  const maxPhotos = support ? 4 : 5;
   const generateUploadUrl = useMutation(api.disputes.generateUploadUrl);
-  const photos = useAttachments(() => generateUploadUrl({}), MAX_PHOTOS);
+  const photos = useAttachments(() => generateUploadUrl({}), maxPhotos);
   const [reason, setReason] = useState<Reason | null>(null);
   const [picked, setPicked] = useState<Record<number, number>>({}); // item index → units affected
   const [note, setNote] = useState("");
@@ -48,14 +51,28 @@ export function ProblemForm({ o }: { o: OrderDetail }) {
   const atStake = o.items.reduce((sum, it) => sum + (picked[it.index] ?? 0) * it.priceKobo, 0);
 
   const submit = async () => {
+    if (busy || photos.uploading) return;
     const e: Errors = {};
     if (!reason) e.reason = "Choose what went wrong.";
     if (indexes.length === 0) e.items = "Tick the items affected.";
     if (!note.trim()) e.note = "Tell us what happened, in a sentence or two.";
     setErrors(e);
-    if (Object.keys(e).length > 0 || photos.uploading) return;
+    if (Object.keys(e).length > 0) return;
+    if (photos.failed) return setErrors({ form: "Retry or remove any photos that failed to upload." });
+    if (photos.ids.length > maxPhotos) return setErrors({ form: "Remove one photo before sending to support." });
     setBusy(true);
     try {
+      if (support) {
+        const items = o.items.filter((it) => picked[it.index]);
+        const names = items.map((it) => `${picked[it.index]} × ${it.name}`).join(", ");
+        // Leave space for the full note within support's 4,000 character limit.
+        const affected = names.length <= 1800 ? names : items.map((it) => `#${it.index + 1} × ${picked[it.index]}`).join(", ");
+        const label = REASONS.find((r) => r.reason === reason)!.label;
+        const body = [`Order ${o.number} — ${label}`, affected, note.trim()].join("\n");
+        const { ticketId } = await openTicket({ side: "shop", orderId: o._id, body, photoIds: photos.ids });
+        router.replace({ pathname: "/support/[ticketId]", params: { ticketId } });
+        return;
+      }
       const { number } = await open({
         orderId: o._id as Id<"orders">,
         reason: reason!,
@@ -68,12 +85,17 @@ export function ProblemForm({ o }: { o: OrderDetail }) {
     } catch (err) {
       setBusy(false);
       const code = errorCode(err);
+      if (code === "ORDER_CLOSED" || code === "REPORT_WINDOW_CLOSED") {
+        setClosed(true);
+        setErrors({ form: "The dispute window closed. Review your details and send them to support instead." });
+        return;
+      }
       setErrors({
         form:
           code === "ALREADY_REPORTED"
             ? "You've already reported a problem with this order."
-            : code === "ORDER_CLOSED" || code === "REPORT_WINDOW_CLOSED"
-              ? "This order can't be reported any more: the farm has already been paid. Contact support and we'll help."
+            : code === "RATE_LIMITED"
+              ? "Please wait before sending another report."
               : code === "NOTE_TOO_LONG"
                 ? "That's a bit long. Keep it under 2,000 characters."
                 : "We couldn't send your report. Check your connection and try again.",
@@ -95,11 +117,16 @@ export function ProblemForm({ o }: { o: OrderDetail }) {
               {errors.form}
             </T>
           ) : null}
-          <Action label="Send report" loading={busy} disabled={!complete || photos.uploading} onPress={() => void submit()} />
+          <Action label={support ? "Send to support" : "Send report"} loading={busy} disabled={!complete || photos.uploading} onPress={() => void submit()} />
         </>
       }
     >
       <PageHead title="Report a problem" detail={detail} />
+      {support && (
+        <Guidance icon={DInfo} style={{ marginTop: 16, marginHorizontal: 20 }}>
+          The dispute window has closed. You can still send this report directly to Farmkeke support for review.
+        </Guidance>
+      )}
 
       <T size={20} weight={700} lh={26} ls={-3} style={{ marginTop: 35, marginHorizontal: 20 }}>
         What went wrong?
@@ -176,7 +203,7 @@ export function ProblemForm({ o }: { o: OrderDetail }) {
           {errors.items}
         </T>
       ) : null}
-      {atStake > 0 ? (
+      {!support && atStake > 0 ? (
         <T size={14} lh={19} color="secondary" style={{ marginTop: 8, marginHorizontal: 20 }}>
           Amount in question: <T size={14} weight={600} lh={19}>{formatNaira(atStake)}</T> (delivery isn't included)
         </T>
@@ -197,7 +224,7 @@ export function ProblemForm({ o }: { o: OrderDetail }) {
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Add photos. Optional, up to ${MAX_PHOTOS} photos`}
+        accessibilityLabel={`Add photos. Optional, up to ${maxPhotos} photos`}
         disabled={photos.full}
         onPress={() => void photos.add()}
         style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", marginTop: 14, marginHorizontal: 20, minHeight: 70, opacity: pressed || photos.full ? 0.6 : 1 })}
@@ -211,7 +238,7 @@ export function ProblemForm({ o }: { o: OrderDetail }) {
               Add photos
             </T>
             <T size={13} lh={17} color="secondary" style={{ marginTop: 3 }}>
-              {photos.items.length > 0 ? `${photos.items.length} of ${MAX_PHOTOS} added` : `Optional • Up to ${MAX_PHOTOS} photos`}
+              {photos.items.length > 0 ? `${photos.items.length} of ${maxPhotos} added` : `Optional • Up to ${maxPhotos} photos`}
             </T>
           </View>
           <DRight size={18} color={c.secondary} />
@@ -224,7 +251,9 @@ export function ProblemForm({ o }: { o: OrderDetail }) {
       ) : null}
 
       <Guidance icon={DInfo} style={{ marginTop: 4, marginHorizontal: 20 }}>
-        The farm can reply. We usually decide within 24 hours and issue any refund due.
+        {support
+          ? "Our team will receive your order details, message and any photos. You can follow the conversation in Support."
+          : "The farm can reply. We usually decide within 24 hours and issue any refund due."}
       </Guidance>
     </Page>
   );

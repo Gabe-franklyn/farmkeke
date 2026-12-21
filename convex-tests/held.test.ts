@@ -282,8 +282,11 @@ test("a payout Paystack refuses: marked failed, the farm is told, staff send it 
   const s = await seed(t);
   // Paid in test mode, then a live key for the payout
   delete process.env.PAYSTACK_SECRET_KEY;
-  const orderId = await paidOrder(t, s, s.account, "pickup", 1);
+  const orderId = await paidOrder(t, s, s.account, "delivery", 1);
   await deliver(t, s, orderId);
+  const buyer = as(t, s.account);
+  await buyer.mutation(api.orders.consumer.confirmReceipt, { orderId });
+  expect(await buyer.query(api.orders.consumer.get, { orderId })).toMatchObject({ canReport: true });
   process.env.PAYSTACK_SECRET_KEY = "sk_test_secret";
   const finance = as(t, s.finance);
   const { payoutId } = await finance.mutation(api.admin.payouts.release, { farmId: s.farmA, orderIds: [orderId] });
@@ -295,6 +298,20 @@ test("a payout Paystack refuses: marked failed, the farm is told, staff send it 
   // The order stays paid out (not held again) while staff deal with it
   expect(await t.run(async (ctx) => (await ctx.db.get(orderId))!)).toMatchObject({ escrow: "released", payoutId });
   expect((await as(t, s.farmerA).query(api.orders.farmer.get, { orderId }))!.payout).toMatchObject({ stage: "payout_failed" });
+
+  // A delivery can still say "Delivered" after a payout attempt closes disputes.
+  // Only the buyer can attach this order to a shopper support ticket.
+  expect(await buyer.query(api.orders.consumer.get, { orderId })).toMatchObject({
+    status: "delivered", viewOnly: false, canReport: false,
+  });
+  const report = { side: "shop" as const, orderId, body: "One item arrived damaged", photoIds: [] };
+  await expect(as(t, s.guest).mutation(api.support.open, report)).rejects.toThrow(/NOT_FOUND/);
+  const { ticketId } = await buyer.mutation(api.support.open, report);
+  expect(await buyer.query(api.support.get, { ticketId })).toMatchObject({ status: "open", order: { orderId } });
+  const afterReport = await t.run(async (ctx) => (await ctx.db.get(orderId))!);
+  expect(afterReport).toMatchObject({ escrow: "released", payoutId, status: "delivered" });
+  expect(afterReport.disputeId).toBeUndefined();
+  expect(await t.run(async (ctx) => (await ctx.db.get(payoutId))!.status)).toBe("failed");
 
   refuse = false;
   await expect(finance.mutation(api.admin.payouts.retry, { payoutId, reason: " " })).rejects.toThrow();
