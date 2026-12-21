@@ -1,9 +1,7 @@
 // Push for the whole app (Phase 9), mounted once in the root layout:
 // - makes the Android channel at startup (Android 13+ won't show the
 //   permission prompt, or issue a token, without one);
-// - asks a signed-in shopper to turn push on (the primer, M-48) a moment
-//   after Home first opens; farmers are asked by the farm tabs (F-12), and
-//   Settings > Notifications can ask again later;
+// - owns one permission reminder across onboarding, shopping and selling;
 // - keeps this phone's token registered to whoever is signed in: once per
 //   app run, again when the phone's token changes, and on return to the app
 //   until it succeeds;
@@ -17,10 +15,12 @@ import type { Id } from "@convex/_generated/dataModel";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import * as Notifications from "expo-notifications";
 import { router, usePathname, type Href } from "expo-router";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Platform } from "react-native";
 import { usePrefs, usePrefsHydrated } from "@/store/prefs";
 import { usePush } from "@/store/push";
+import { useShopUi } from "@/store/shopUi";
+import { useKeyboardOpen } from "@/lib/useKeyboardOpen";
 import { PushPrimer, usePrimer } from "./PushPrimer";
 import { ensureChannel, pushPlatform, pushSupported, readPushStatus, readPushToken } from "./push";
 
@@ -68,8 +68,12 @@ export function PushManager() {
   const ready = hydrated && !isLoading;
   const viewerId = viewer?._id ?? null;
 
-  // M-48 for everyone signed in, not only after a first order: on Home, once
-  const primer = usePrimer("shop", viewer != null && !viewer.isGuest && mode === "shop" && pathname === "/home", 1500);
+  const [foreground, setForeground] = useState(false);
+  const keyboardOpen = useKeyboardOpen();
+  const adding = useShopUi((s) => s.addingId !== null);
+  const primer = usePrimer(ready && foreground, status);
+  // Defer a due reminder during typing, cart selection or a settings request.
+  const canPresent = !keyboardOpen && !adding && pathname !== "/settings/notifications";
 
   // The channel first: Android 13+ only shows the prompt once one exists
   useEffect(() => {
@@ -110,14 +114,24 @@ export function PushManager() {
   // The permission can change in the phone's Settings: read it again on
   // return, and retry a registration that failed (no network, say)
   useEffect(() => {
-    const refresh = () =>
+    let revision = 0;
+    const refresh = (active: boolean) => {
+      const request = ++revision;
+      setForeground(false);
+      if (!active) return;
       void readPushStatus().then((s) => {
+        if (request !== revision) return;
         setStatus(s);
+        setForeground(true);
         if (s === "granted") void syncRef.current();
       });
-    refresh();
-    const sub = AppState.addEventListener("change", (s) => s === "active" && refresh());
-    return () => sub.remove();
+    };
+    refresh(AppState.currentState === "active");
+    const sub = AppState.addEventListener("change", (s) => refresh(s === "active"));
+    return () => {
+      revision++;
+      sub.remove();
+    };
   }, [setStatus]);
 
   // Permission granted, or someone (else) signed in
@@ -180,5 +194,5 @@ export function PushManager() {
     void Notifications.setBadgeCountAsync(isAuthenticated ? unread : 0).catch(() => undefined);
   }, [unread, status, isAuthenticated]);
 
-  return <PushPrimer side="shop" visible={primer.open} onClose={primer.close} status={primer.status} />;
+  return <PushPrimer side={mode} visible={primer.open && canPresent} onClose={primer.close} status={status} />;
 }

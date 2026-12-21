@@ -141,7 +141,7 @@ function SellCard() {
           We collect from your farm and pay you after buyers confirm delivery.
         </T>
         <PressableScale accessibilityRole="button" accessibilityLabel="Apply as a farmer" onPress={() => router.push("/sell")} style={styles.sellButton}>
-          <T size={15} weight={600} lh={20} color="#1E3B16">
+          <T size={15} weight={600} lh={20} color="#1E3B16" numberOfLines={1} adjustsFontSizeToFit align="center">
             Apply as a farmer
           </T>
         </PressableScale>
@@ -303,13 +303,13 @@ const styles = StyleSheet.create({
   helpCardSub: { marginTop: 3 },
   helpRows: { marginTop: 12, marginHorizontal: 20 },
   selling: { marginTop: 16, marginHorizontal: 20 },
-  sell: { height: 157, borderRadius: 22, overflow: "hidden", backgroundColor: "#1E3B16" },
+  sell: { minHeight: 157, paddingBottom: 14, borderRadius: 22, overflow: "hidden", backgroundColor: "#1E3B16" },
   sellPhoto: { position: "absolute", top: 0, bottom: 0, left: -95, width: 488 },
   sellFade: { position: "absolute", left: 0, top: 0, bottom: 0, width: 282 },
   sellTitle: { marginTop: 13, marginLeft: 16 },
-  sellCopy: { marginTop: 7, marginLeft: 16, width: 210 },
-  sellButton: { position: "absolute", left: 15, bottom: 14, width: 164, height: 44, borderRadius: 17, backgroundColor: "#A9D654", alignItems: "center", justifyContent: "center" },
-  sellLinks: { marginTop: 18, paddingHorizontal: 2, flexDirection: "row", justifyContent: "space-between" },
+  sellCopy: { marginTop: 7, marginLeft: 16, width: "62%", maxWidth: 210 },
+  sellButton: { marginTop: 15, marginLeft: 16, alignSelf: "flex-start", minWidth: 164, maxWidth: "80%", paddingHorizontal: 16, minHeight: 44, borderRadius: 17, backgroundColor: "#A9D654", alignItems: "center", justifyContent: "center" },
+  sellLinks: { marginTop: 18, paddingHorizontal: 2, flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "space-between" },
   signOut: { marginTop: 32 },
   delete: { marginTop: 24 },
   sheetTitle: { marginTop: 12 },

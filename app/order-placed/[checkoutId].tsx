@@ -17,7 +17,6 @@ import type { Id } from "@convex/_generated/dataModel";
 import { ConfirmContact } from "@/features/checkout/ConfirmContact";
 import { useCheckoutDraft } from "@/features/checkout/draft";
 import { plural } from "@/features/checkout/useQuote";
-import { PushPrimer, usePrimer } from "@/features/push/PushPrimer";
 import { errorCode } from "@/lib/errors";
 import { formatNaira } from "@/lib/money";
 import { displayPhone } from "@/lib/phone";
@@ -64,8 +63,6 @@ export default function OrderPlaced() {
   useEffect(() => {
     if (done) successFeedback();
   }, [done]);
-  // M-48: after the first order, offer order updates by push
-  const primer = usePrimer("shop", status === "paid" || placedDelivery, 1400);
 
   if (summary === undefined || toPay) {
     return (
@@ -164,7 +161,6 @@ export default function OrderPlaced() {
           onPress={() => (orders.length === 1 ? router.replace({ pathname: "/order/[id]", params: { id: orders[0]!._id } }) : router.replace("/orders"))}
         />
       </View>
-      <PushPrimer side="shop" visible={primer.open} onClose={primer.close} status={primer.status} />
     </SafeAreaView>
   );
 }

@@ -83,7 +83,7 @@ export function Button({
       ) : (
         <View style={styles.content}>
           {Icon !== undefined && <Icon size={small ? 16 : 20} color={fg} />}
-          <T size={small ? 13 : 15} weight={600} lh={small ? 17 : 20} color={fg} numberOfLines={1}>
+          <T size={small ? 13 : 15} weight={600} lh={small ? 17 : 20} color={fg} align="center" style={{ flexShrink: 1 }}>
             {label}
           </T>
           {IconRight !== undefined && <IconRight size={small ? 16 : 20} color={fg} />}
@@ -96,5 +96,5 @@ export function Button({
 const styles = StyleSheet.create({
   base: { alignItems: "center", justifyContent: "center" },
   fullWidth: { alignSelf: "stretch" },
-  content: { flexDirection: "row", alignItems: "center", gap: 8 },
+  content: { maxWidth: "100%", flexDirection: "row", alignItems: "center", gap: 8 },
 });

@@ -7,9 +7,9 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Action, Link, Spinner, T, TabHeader } from "@/components/design/primitives";
+import { Action, Link, NotificationBell, Spinner, T, TabHeader } from "@/components/design/primitives";
 import { DBell, DCard, DChart, DChat, DClock, DDoc, DGuide, DMail, DOrders, DStar, DStore, DSupport, DTruck } from "@/components/icons/design";
-import { LinkRow, RoundButton, Section, Tile } from "@/features/farm/ui";
+import { LinkRow, Section, Tile } from "@/features/farm/ui";
 import { LEAD_TIMES } from "@/features/farmer/constants";
 import { SetupCard, setupDone } from "@/features/farmer/SetupCard";
 import { SwitchModeSheet } from "@/features/farmer/SwitchModeSheet";
@@ -43,7 +43,7 @@ export default function FarmTab() {
         <TabHeader
           style={{ marginTop: 3 }}
           brandWidth={128}
-          right={<RoundButton icon={DBell} label={unreadAlerts > 0 ? `Notifications, ${unreadAlerts} new` : "Notifications"} dot={unreadAlerts > 0} onPress={() => router.push({ pathname: "/notifications", params: { side: "farm" } })} />}
+          right={<NotificationBell count={unreadAlerts} onPress={() => router.push({ pathname: "/notifications", params: { side: "farm" } })} />}
         />
         {farm ? (
           <Pressable accessibilityRole="button" accessibilityLabel={`${farm.name}. Business profile`} onPress={() => router.push("/farm-settings/profile")} style={{ marginTop: 23, marginHorizontal: 20 }}>

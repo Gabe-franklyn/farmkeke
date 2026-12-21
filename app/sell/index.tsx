@@ -89,7 +89,7 @@ export default function SellOnFarmkeke() {
           We save your progress as you go.
         </T>
       </View>
-      <Action label={label} icon={DArrow} loading={busy || loading} onPress={() => void apply()} style={{ marginTop: 22, marginHorizontal: 20, alignSelf: "auto" }} />
+      <Action label={label} icon={DArrow} singleLine loading={busy || loading} onPress={() => void apply()} style={{ marginTop: 22, marginHorizontal: 20 }} />
       {error ? (
         <T size={14} lh={19} color="danger" style={{ marginTop: 10, marginHorizontal: 20 }}>
           {error}

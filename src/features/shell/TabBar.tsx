@@ -109,7 +109,7 @@ function Tab({ meta, focused, badge, onPress }: { meta: TabMeta; focused: boolea
           </Animated.View>
           <Badge count={badge} />
         </Animated.View>
-        <T size={11} weight={600} lh={15} color={tint} numberOfLines={1} maxFontSizeMultiplier={1.15} style={styles.label}>
+        <T size={11} weight={600} lh={15} color={tint} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.15} style={styles.label}>
           {meta.label}
         </T>
       </Animated.View>
@@ -124,7 +124,7 @@ function Badge({ count }: { count: number | undefined }) {
     <Pop trigger={count} style={styles.badgeSlot}>
       <View pointerEvents="none" style={[styles.badge, { backgroundColor: c.action, borderColor: c.subtle }]}>
         <T size={9.5} weight={700} lh={11} ls={0} color={c.onAction} maxFontSizeMultiplier={1}>
-          {count > 9 ? "9+" : String(count)}
+          {count > 99 ? "99+" : String(count)}
         </T>
       </View>
     </Pop>

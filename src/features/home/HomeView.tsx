@@ -11,11 +11,11 @@ import { Fragment } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Brand } from "@/components/design/Brand";
-import { Eyebrow, RoundButton, T } from "@/components/design/primitives";
+import { Eyebrow, NotificationBell, RoundButton, T } from "@/components/design/primitives";
 import { Pop } from "@/components/motion/feedback";
 import { Reveal, RevealItem } from "@/components/motion/reveal";
 import type { IconComponent } from "@/components/icons";
-import { DArrow, DBell, DCart, DCategories, DDown, DFilter, DPin, DRight, DSearch } from "@/components/icons/design";
+import { DArrow, DCart, DCategories, DDown, DFilter, DPin, DRight, DSearch } from "@/components/icons/design";
 import { PressableScale, ProductCard, Skeleton } from "@/components/ui";
 import { initials } from "@/components/ui/Avatar";
 import { ProductCardSkeleton } from "@/components/ui/ProductCard";
@@ -200,13 +200,10 @@ export function HomeView(props: Props) {
         {props.onCart ? (
           // Adding to the cart pops the cart button
           <Pop trigger={props.cartCount ?? 0} scaleTo={1.15}>
-            <RoundButton icon={DCart} iconSize={21} surface="soft" label={props.cartCount ? `Cart, ${props.cartCount} items` : "Cart"} onPress={props.onCart} />
+            <RoundButton icon={DCart} iconSize={21} surface="soft" badge={props.cartCount} label={props.cartCount ? `Cart, ${props.cartCount} items` : "Cart"} onPress={props.onCart} />
           </Pop>
         ) : null}
-        <View style={styles.bell}>
-          <RoundButton icon={DBell} iconSize={21} surface="soft" label={props.unreadAlerts > 0 ? `Notifications, ${props.unreadAlerts} new` : "Notifications"} onPress={props.onAlerts} />
-          {props.unreadAlerts > 0 ? <View pointerEvents="none" style={[styles.dot, { borderColor: c.soft }]} /> : null}
-        </View>
+        <NotificationBell count={props.unreadAlerts} onPress={props.onAlerts} />
       </View>
       </Reveal>
 
@@ -261,7 +258,7 @@ export function HomeView(props: Props) {
             {props.banner.subtitle}
           </T>
           <View style={styles.featureButton}>
-            <T size={15} weight={600} lh={20} color="#1E3B16" numberOfLines={1}>
+            <T size={15} weight={600} lh={20} color="#1E3B16" align="center">
               {props.banner.buttonLabel}
             </T>
           </View>
@@ -369,14 +366,12 @@ const styles = StyleSheet.create({
   header: { marginHorizontal: 20, marginTop: 9, flexDirection: "row", alignItems: "flex-start", gap: 11 },
   brand: { height: 25 },
   area: { marginTop: 11, flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", minHeight: 19 },
-  bell: { marginTop: 3 },
-  dot: { position: "absolute", top: 8, right: 8, width: 10, height: 10, borderRadius: 5, borderWidth: 1, backgroundColor: "#83B53F" },
   search: { marginHorizontal: 20, marginTop: 22, height: 54, borderRadius: 27, flexDirection: "row", alignItems: "center", gap: 13, paddingLeft: 17, paddingRight: 19 },
   feature: { marginHorizontal: 20, marginTop: 17, borderRadius: 26, overflow: "hidden", backgroundColor: "#102920" },
   featureEyebrow: { marginTop: 23, marginLeft: 18, lineHeight: 13 },
   featureTitle: { marginTop: 16, marginLeft: 17, marginRight: 120, lineHeight: 33 },
   featureSub: { marginTop: 4, marginLeft: 18, marginRight: 70, opacity: 0.85 },
-  featureButton: { alignSelf: "flex-start", marginTop: 16, marginBottom: 19, marginLeft: 17, minWidth: 157, height: 45, paddingHorizontal: 20, borderRadius: 17, backgroundColor: "#A9D654", alignItems: "center", justifyContent: "center" },
+  featureButton: { alignSelf: "flex-start", marginTop: 16, marginBottom: 19, marginHorizontal: 17, minWidth: 157, minHeight: 45, paddingHorizontal: 20, paddingVertical: 6, borderRadius: 17, backgroundColor: "#A9D654", alignItems: "center", justifyContent: "center" },
   categoriesRow: { marginTop: 21, flexGrow: 0 },
   // 67pt per button: 49pt circles 18pt apart, labels centred under them
   categories: { paddingHorizontal: 13 },

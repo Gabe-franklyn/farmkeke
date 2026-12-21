@@ -5,10 +5,11 @@
 import { router } from "expo-router";
 import { countItems, Reveal, Stagger } from "@/components/motion/reveal";
 import type { ReactNode } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Eyebrow, T, TopBar } from "@/components/design/primitives";
 import { DCheck } from "@/components/icons/design";
+import { useKeyboardOpen } from "@/lib/useKeyboardOpen";
 import { useTheme } from "@/theme/theme";
 
 /** Sign-up has five steps: phone, about you, photos, bank, review. */
@@ -107,6 +108,7 @@ type Props = {
 export function SellShell({ children, footer, back = "back", onBack, step, title, pinFooter = true, bare = false, right }: Props) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
+  const keyboardOpen = useKeyboardOpen();
   const leave = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace("/home")));
 
   return (
@@ -132,7 +134,7 @@ export function SellShell({ children, footer, back = "back", onBack, step, title
           <SellSteps current={step.current} />
         </Reveal>
       ) : null}
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <ScrollView
           contentContainerStyle={[bare ? styles.bare : styles.content, { paddingTop: step ? 20 : 27 }, styles.grow]}
           keyboardShouldPersistTaps="handled"
@@ -142,7 +144,7 @@ export function SellShell({ children, footer, back = "back", onBack, step, title
           {footer && !pinFooter ? <Reveal index={2 + countItems(children)} style={styles.footerInline}>{footer}</Reveal> : null}
         </ScrollView>
         {footer && pinFooter ? (
-          <Reveal index={2 + countItems(children)} style={[styles.footerPinned, { paddingBottom: Math.max(insets.bottom, 12) + 11 }]}>
+          <Reveal index={2 + countItems(children)} style={[styles.footerPinned, { paddingBottom: keyboardOpen ? 10 : Math.max(insets.bottom, 12) + 11 }]}>
             {footer}
           </Reveal>
         ) : null}

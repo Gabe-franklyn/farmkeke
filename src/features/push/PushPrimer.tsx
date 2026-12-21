@@ -1,8 +1,6 @@
-// M-48 (shopper: on Home after signing in, PushManager, or after the first
-// order, whichever comes first) and F-12 (farmer, on first switch to
-// farmer mode): why turn on push, shown before the phone's own prompt so the
-// one chance to ask isn't wasted. Two sample alerts show what's coming.
-import { useEffect, useState } from "react";
+// A dismissible explanation with sample alerts. Only an explicit tap
+// requests system permission or opens the phone's settings.
+import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { Bell, Box, CashIn, Clipboard, TruckFast, type IconComponent } from "@/components/icons";
@@ -60,16 +58,11 @@ export function PushPrimer({ side, visible, onClose, status }: { side: Side; vis
   useScheme();
   const copy = COPY[side];
   const setStatus = usePush((s) => s.setStatus);
-  const markPrimerSeen = usePush((s) => s.markPrimerSeen);
   const [busy, setBusy] = useState(false);
   const blocked = status === "denied";
 
-  // Seen once it opens, whatever the answer
-  useEffect(() => {
-    if (visible) markPrimerSeen(side);
-  }, [visible, side, markPrimerSeen]);
-
   const turnOn = async () => {
+    if (busy) return;
     if (blocked) {
       openPushSettings();
       onClose();
@@ -123,21 +116,26 @@ const styles = themed(() => (StyleSheet.create({
   title: { fontFamily: fonts.displayBold, fontSize: 19, lineHeight: 24, color: colors.ink, textAlign: "center" },
 })));
 
-/**
- * Opens the primer once per side, a moment after `armed` turns true: the
- * shopper's on Home or after an order is placed, while the phone can still
- * be asked;
- * the farmer's in farmer mode whenever push is off (F-12).
- */
-export function usePrimer(side: Side, armed: boolean, delay = 900) {
-  const status = usePush((s) => s.status);
-  const seen = usePush((s) => s.primerSeen[side]);
-  const [open, setOpen] = useState(false);
-  const eligible = armed && !seen && (status === "undetermined" || (side === "farm" && status === "denied"));
+/** One timer across both modes. Wait a full minute after each dismissal. */
+export function usePrimer(active: boolean, status: PushStatus | null) {
+  const [due, setDue] = useState(false);
+  const dismissed = useRef(false);
+  const needsPermission = status === "undetermined" || status === "denied";
   useEffect(() => {
-    if (!eligible) return;
-    const t = setTimeout(() => setOpen(true), delay);
+    if (!needsPermission) {
+      setDue(false);
+      return;
+    }
+    if (!active || due) return;
+    const t = setTimeout(() => setDue(true), dismissed.current ? 60_000 : 1_500);
     return () => clearTimeout(t);
-  }, [eligible, delay]);
-  return { open, close: () => setOpen(false), status };
+  }, [active, due, needsPermission]);
+
+  return {
+    open: active && needsPermission && due,
+    close: () => {
+      dismissed.current = true;
+      setDue(false);
+    },
+  };
 }

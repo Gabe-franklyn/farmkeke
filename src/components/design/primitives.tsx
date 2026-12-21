@@ -13,6 +13,7 @@ import {
   Platform,
   Pressable,
   ScrollView,
+  StyleSheet,
   Text as RNText,
   TextInput,
   View,
@@ -23,7 +24,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import type { IconComponent } from "@/components/icons";
-import { DBack, DClose, DEye, DFilter, DInfo, DRight, DSearch } from "@/components/icons/design";
+import { DBack, DBell, DClose, DEye, DFilter, DInfo, DRight, DSearch } from "@/components/icons/design";
 import { PressableScale } from "@/components/ui/PressableScale";
 import { fonts } from "@/theme/typography";
 import { palettes, useTheme, type Palette } from "@/theme/theme";
@@ -43,7 +44,8 @@ export function ts(size: number, weight: Weight = 400, lineHeight?: number, trac
   return {
     fontFamily: family[weight],
     fontSize: size,
-    lineHeight: lineHeight ?? Math.round(size * 1.33),
+    // Inter needs room for descenders even on tightly spaced headings.
+    lineHeight: Math.max(lineHeight ?? Math.round(size * 1.33), Math.ceil(size * 1.25)),
     letterSpacing: (size * tracking) / 100,
   };
 }
@@ -65,11 +67,13 @@ export type TProps = TextProps & {
 export function T({ size = 15, weight = 400, lh, ls = -0.8, color = "text", align, style, ...rest }: TProps) {
   const { c } = useTheme();
   const resolved = (c as Record<string, string>)[color] ?? color;
+  // Apply the same font metrics to stylesheet overrides and inline props.
+  const { fontSize = size, lineHeight = lh, ...overrides } = StyleSheet.flatten(style) ?? {};
   return (
     <RNText
       maxFontSizeMultiplier={1.6}
       {...rest}
-      style={[ts(size, weight, lh, ls), { color: resolved }, align !== undefined && { textAlign: align }, style]}
+      style={[ts(fontSize, weight, lineHeight, ls), { color: resolved }, align !== undefined && { textAlign: align }, overrides]}
     />
   );
 }
@@ -83,11 +87,10 @@ export function Eyebrow({ children, color = "accent", style }: { children: React
   );
 }
 
-/** Large page title (37/42 or 32/35 in the layers). */
+/** Large page title aligned to its container's content margin. */
 export function Title({ children, size = 37, style, color = "text" }: { children: ReactNode; size?: number; style?: StyleProp<TextStyle>; color?: ToneName | (string & {}) }) {
-  const lh = size >= 37 ? Math.round(size * 1.135) : size >= 32 ? Math.round(size * 1.1) : Math.round(size * 1.15);
   return (
-    <T size={size} weight={700} lh={lh} ls={-3} color={color} accessibilityRole="header" style={[{ marginLeft: -1 }, style]}>
+    <T size={size} weight={700} lh={Math.ceil(size * 1.25)} ls={-3} color={color} accessibilityRole="header" style={style}>
       {children}
     </T>
   );
@@ -100,6 +103,8 @@ export function RoundButton({
   onPress,
   size = 44,
   iconSize = 22,
+  badge = 0,
+  alert = false,
   style,
   surface = "card",
 }: {
@@ -108,6 +113,8 @@ export function RoundButton({
   onPress?: () => void;
   size?: number;
   iconSize?: number;
+  badge?: number;
+  alert?: boolean;
   style?: StyleProp<ViewStyle>;
   surface?: ToneName;
 }) {
@@ -132,7 +139,28 @@ export function RoundButton({
       ]}
     >
       <Icon size={iconSize} color={c.text} />
+      {badge > 0 && (
+        <View pointerEvents="none" style={{
+          position: "absolute", top: -3, right: -3, minWidth: 20, height: 20,
+          borderRadius: 10, paddingHorizontal: 5, alignItems: "center", justifyContent: "center",
+          backgroundColor: alert ? "#C52231" : c.action,
+        }}>
+          <T size={11} weight={700} lh={15} color={alert ? "#FFFFFF" : c.onAction} maxFontSizeMultiplier={1}>
+            {badge >= 99 ? "99+" : String(badge)}
+          </T>
+        </View>
+      )}
     </Pressable>
+  );
+}
+
+export function NotificationBell({ count, onPress }: { count: number; onPress: () => void }) {
+  return (
+    <RoundButton
+      icon={DBell} iconSize={21} surface="soft" badge={count} alert
+      label={count > 0 ? `Notifications, ${count} unread` : "Notifications"}
+      onPress={onPress}
+    />
   );
 }
 
@@ -179,8 +207,8 @@ export type ActionVariant = "primary" | "soft" | "outline" | "quiet" | "danger" 
 
 /**
  * The 57pt full-width action: primary fill (forest, or lime in dark), soft,
- * outline and quiet (text only). The label is centred; an icon sits 22pt from
- * the right edge.
+ * outline and quiet (text only). Icons and label share a centred row so
+ * narrow buttons only reserve the space their icons actually need.
  */
 export function Action({
   label,
@@ -188,6 +216,7 @@ export function Action({
   variant = "primary",
   icon: Icon,
   leadingIcon: Leading,
+  singleLine = false,
   disabled = false,
   loading = false,
   weight = 600,
@@ -200,6 +229,7 @@ export function Action({
   variant?: ActionVariant;
   icon?: IconComponent;
   leadingIcon?: IconComponent;
+  singleLine?: boolean;
   disabled?: boolean;
   loading?: boolean;
   weight?: Weight;
@@ -234,7 +264,10 @@ export function Action({
           backgroundColor: bg,
           alignItems: "center",
           justifyContent: "center",
-          paddingHorizontal: 56,
+          paddingHorizontal: 16,
+          paddingVertical: 6,
+          flexDirection: "row",
+          gap: 8,
           alignSelf: "stretch",
         },
         border !== undefined && { borderWidth: 1, borderColor: border },
@@ -245,19 +278,16 @@ export function Action({
         <ActivityIndicator color={fg} />
       ) : (
         <>
-          {Leading !== undefined && (
-            <View style={{ position: "absolute", left: 22 }}>
-              <Leading size={21} color={fg} />
-            </View>
-          )}
-          <T size={15} weight={weight} lh={21} color={fg} align="center" numberOfLines={2}>
+          {Leading !== undefined && <Leading size={21} color={fg} />}
+          <T
+            size={15} weight={weight} lh={21} color={fg} align="center"
+            style={{ flexShrink: 1 }}
+            numberOfLines={singleLine ? 1 : undefined}
+            adjustsFontSizeToFit={singleLine}
+          >
             {label}
           </T>
-          {Icon !== undefined && (
-            <View style={{ position: "absolute", right: 22 }}>
-              <Icon size={21} color={fg} />
-            </View>
-          )}
+          {Icon !== undefined && <Icon size={21} color={fg} />}
         </>
       )}
     </PressableScale>
@@ -562,7 +592,7 @@ export function TabHeader({
         {right}
       </View>
       {title !== undefined && (
-        <Title size={32} style={{ marginTop: titleGap, lineHeight: 35 }}>
+        <Title size={32} style={{ marginTop: titleGap }}>
           {title}
         </Title>
       )}

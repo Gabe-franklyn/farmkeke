@@ -19,8 +19,9 @@
 // sits at its bottom. While the keyboard is up the bar drops the home
 // indicator / navigation bar padding, which the keyboard already covers.
 import { Image } from "expo-image";
-import { useEffect, useRef, useState, type ReactElement } from "react";
-import { ActivityIndicator, FlatList, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { useRef, useState, type ReactElement } from "react";
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { useKeyboardOpen } from "@/lib/useKeyboardOpen";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DArrow, DCheck, DPlus } from "@/components/icons/design";
 import { Eyebrow, T } from "@/components/design/primitives";
@@ -71,21 +72,6 @@ type Props = {
   /** Press and hold one of the other side's messages to report it */
   onReport?: (messageId: string) => void;
 };
-
-/** Whether the phone's keyboard is up (iPhone says so as it starts to move; Android once it's shown). */
-function useKeyboardOpen() {
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    const ios = Platform.OS === "ios";
-    const show = Keyboard.addListener(ios ? "keyboardWillShow" : "keyboardDidShow", () => setOpen(true));
-    const hide = Keyboard.addListener(ios ? "keyboardWillHide" : "keyboardDidHide", () => setOpen(false));
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
-  return open;
-}
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

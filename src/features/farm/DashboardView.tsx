@@ -11,8 +11,8 @@ import { router } from "expo-router";
 import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArtworkCard } from "@/components/design/Artwork";
-import { Eyebrow, Guidance, NavRow, SectionHead, Spinner, T } from "@/components/design/primitives";
-import { DArrow, DBell, DChat, DInfo, DLeaf, DOrders, DPlus, DStar } from "@/components/icons/design";
+import { Eyebrow, Guidance, NavRow, NotificationBell, SectionHead, Spinner, T } from "@/components/design/primitives";
+import { DArrow, DChat, DInfo, DLeaf, DOrders, DPlus, DStar } from "@/components/icons/design";
 import { SetupCard, setupDone } from "@/features/farmer/SetupCard";
 import { formatNaira } from "@/lib/money";
 import { statusCard, useTheme } from "@/theme/theme";
@@ -52,22 +52,10 @@ export function DashboardView(p: DashboardProps) {
               {p.farmName ?? "Your farm"}
             </T>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={p.unreadAlerts > 0 ? `Notifications, ${p.unreadAlerts} unread` : "Notifications"}
-            hitSlop={4}
+          <NotificationBell
+            count={p.unreadAlerts}
             onPress={() => router.push({ pathname: "/notifications", params: { side: "farm" } })}
-            style={({ pressed }) => ({ width: 45, height: 45, borderRadius: 23, marginTop: 1, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.7 : 1 })}
-          >
-            <DBell size={21} color={c.text} />
-            {p.unreadAlerts > 0 ? (
-              <View pointerEvents="none" style={{ position: "absolute", top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: "#A9D654", alignItems: "center", justifyContent: "center" }}>
-                <T size={11} weight={700} lh={15} color="#1E3B16" maxFontSizeMultiplier={1}>
-                  {p.unreadAlerts >= 99 ? "99+" : String(p.unreadAlerts)}
-                </T>
-              </View>
-            ) : null}
-          </Pressable>
+          />
         </View>
 
         <Pressable accessibilityRole="button" accessibilityLabel={`${n} new orders. View orders`} onPress={() => router.navigate("/sales")} style={({ pressed }) => ({ marginTop: 28, marginHorizontal: 20, opacity: pressed ? 0.9 : 1 })}>

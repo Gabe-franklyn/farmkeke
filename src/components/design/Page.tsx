@@ -103,7 +103,7 @@ export function HeaderPage({
                   {titleNode}
                 </View>
               ) : (
-                <Title size={34} style={{ marginTop: 11, marginHorizontal: 19, maxWidth: 230, lineHeight: 36 }}>
+                <Title size={34} style={{ marginTop: 11, marginHorizontal: 20, maxWidth: 230 }}>
                   {title}
                 </Title>
               )}

@@ -85,10 +85,13 @@ export const useCart = create<Cart>()(
   ),
 );
 
-/** Item count (for the tab badge), products total and number of farms. */
+/** A listing counts once even when bought in different units or quantities. */
+export const cartProductCount = ({ lines }: Pick<Cart, "lines">) =>
+  new Set(lines.map((line) => line.listingId)).size;
+
 export function useCartSummary() {
   const lines = useCart((s) => s.lines);
-  const count = lines.reduce((n, l) => n + l.quantity, 0);
+  const count = cartProductCount({ lines });
   const itemsTotalKobo = lines.reduce((n, l) => n + l.priceKobo * l.quantity, 0);
   const farmCount = new Set(lines.map((l) => l.farmId)).size;
   return { lines, count, itemsTotalKobo, farmCount };

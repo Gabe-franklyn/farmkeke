@@ -1,14 +1,14 @@
 // M-87 Notifications (041; F-11 for farmers, ?side=farm): newest first under
 // day eyebrows, with All updates / Orders / Payments tabs; unread marked with
-// a dot. Tapping one marks it read and opens what it's about. Messages staff
+// a dot. Opening the inbox clears that side's unread count. Messages staff
 // send from Admin → Messages (kinds "broadcast" and "offer") get a megaphone,
 // a "From Farmkeke" or "Offer" label, and their full text.
 import { api } from "@convex/_generated/api";
 import { Reveal, RevealCell } from "@/components/motion/reveal";
 import type { Id } from "@convex/_generated/dataModel";
-import { useMutation, usePaginatedQuery } from "convex/react";
-import { router, useLocalSearchParams, type Href } from "expo-router";
-import { useState } from "react";
+import { useConvexAuth, useMutation, usePaginatedQuery } from "convex/react";
+import { router, useFocusEffect, useLocalSearchParams, type Href } from "expo-router";
+import { useCallback, useMemo, useState } from "react";
 import { FlatList, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Eyebrow, Link, PageHead, Spinner, T, TopBar, UnderlineTabs } from "@/components/design/primitives";
@@ -16,6 +16,7 @@ import { Bell, Megaphone, type IconComponent } from "@/components/icons";
 import { DBell, DCard, DChat, DFilter, DHelp, DOrders, DPin, DRight, DStar, DTruck } from "@/components/icons/design";
 import { EmptyState } from "@/components/ui";
 import { dayLabel, lagosDay } from "@/features/orders/format";
+import { showToast } from "@/store/toast";
 import { useTheme } from "@/theme/theme";
 
 const PAGE = 20;
@@ -50,7 +51,18 @@ export default function Notifications() {
   const side = params.side === "farm" ? "farm" : "shop";
   const { results, status, loadMore } = usePaginatedQuery(api.notifications.list, { side }, { initialNumItems: PAGE });
   const markRead = useMutation(api.notifications.markRead);
+  const { isAuthenticated } = useConvexAuth();
   const markAllRead = useMutation(api.notifications.markAllRead);
+  const clearUnread = useMemo(() => markAllRead.withOptimisticUpdate((store, args) => {
+    store.setQuery(api.notifications.unreadCount, { side: args.side }, 0);
+  }), [markAllRead]);
+  // Run once per visit, independent of pagination and the selected filter.
+  // Leave new arrivals unread until tapped or the next visit.
+  const markInboxRead = useCallback(() => {
+    if (!isAuthenticated) return;
+    void clearUnread({ side }).catch(() => showToast({ message: "Couldn't mark notifications as read. Try again.", tone: "error" }));
+  }, [isAuthenticated, clearUnread, side]);
+  useFocusEffect(markInboxRead);
   const anyUnread = results.some((n) => !n.read);
   const [tab, setTab] = useState<Tab>("all");
   const shown = tab === "all" ? results : results.filter((n) => tabOf(n) === tab);
@@ -102,7 +114,7 @@ export default function Notifications() {
       <TopBar
         brand
         onBack={() => (router.canGoBack() ? router.back() : router.replace(side === "farm" ? "/dashboard" : "/home"))}
-        right={anyUnread ? <Link label="Mark all read" onPress={() => void markAllRead({ side })} /> : undefined}
+        right={anyUnread ? <Link label="Mark all read" onPress={markInboxRead} /> : undefined}
       />
       </Reveal>
       <FlatList
