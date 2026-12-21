@@ -16,6 +16,7 @@ import { Reveal, Stagger } from "@/components/motion/reveal";
 import { Avatar, Button, ScreenHeader, StatusBadge, StatusScreen, Text, Timeline } from "@/components/ui";
 import { formatHours } from "@/lib/hours";
 import { formatNaira } from "@/lib/money";
+import { phoneContact } from "@/lib/phoneContact";
 import { colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
 import { dayLabel, dayTime, shortName } from "./format";
@@ -59,6 +60,7 @@ function Tracking({ o }: { o: OrderDetail }) {
   const pickup = o.fulfilment === "pickup";
   const payToken = o.bill?.state === "ready_to_pay" ? o.bill.payToken : null;
   const next = useNext(o, payToken);
+  const riderPhone = phoneContact(o.rider?.phone);
   const back = () => (router.canGoBack() ? router.back() : router.replace("/orders"));
   const stages: Stage[] = orderSteps(o, undefined).map((step) => ({
     title: step.title,
@@ -90,7 +92,7 @@ function Tracking({ o }: { o: OrderDetail }) {
             icon={DTruck}
             title={shortName(o.rider.name)}
             subtitle="Your Farmkeke rider"
-            right={o.rider.phone ? <Link label="Call" size={13} onPress={() => void Linking.openURL(`tel:${o.rider!.phone}`)} style={styles.center} /> : undefined}
+            right={riderPhone ? <Link label="Call" size={13} onPress={riderPhone.call} style={styles.center} /> : undefined}
           />
         ) : null}
 

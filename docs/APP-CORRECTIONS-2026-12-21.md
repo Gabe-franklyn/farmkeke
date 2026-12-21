@@ -1,6 +1,6 @@
-# Farmkeke app corrections — 21 December 2026
+# Farmkeke bugs and fixes — 21 December 2026
 
-The seven corrections below are implemented in the mobile app. Use the
+The eight corrections below are implemented in the mobile app. Use the
 verification steps on Android and iOS before submitting the updated builds.
 
 ## 1. Headings clip the bottoms of letters
@@ -123,3 +123,20 @@ needed. Keep shopper and farmer counts separate.
 **Verification** — Receive two notifications and check that the badge shows
 2. Open Notifications and return without tapping a message. The badge should
 be gone. A new notification should bring it back with 1. Repeat in both modes.
+
+## 8. Show the assigned rider’s number and fix blank dialers
+
+Farmers now see the rider’s phone number below their name on the order.
+“Call” opens the rider’s number and “Call buyer” opens the buyer’s number.
+The shopper’s rider button and both support screens use the same dialing
+logic. Missing or invalid numbers have no call button. If the phone app
+cannot open, Farmkeke displays the number for manual dialing.
+
+**Build requirement** — Create a new Android build to include the native
+`expo-intent-launcher` module.
+
+**Verification** — On Android and iOS, use an active delivery with different
+buyer and rider numbers. Check each number in the phone app without placing
+a call. Reassign the rider and confirm the displayed number and “Call”
+button both update while the buyer’s number stays the same. Check the
+shopper’s rider button and both support screens as well.

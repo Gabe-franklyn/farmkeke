@@ -12,6 +12,7 @@ import { Page } from "@/components/design/Page";
 import { Action, ChoiceChip, Eyebrow, NavRow, PageHead, T, ts } from "@/components/design/primitives";
 import { DArrow, DCamera, DChat, DMail, DPhone } from "@/components/icons/design";
 import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_TEL } from "@/content/help";
+import { phoneContact } from "@/lib/phoneContact";
 import { AttachmentStrip } from "@/features/chat/AttachmentStrip";
 import { useAttachments } from "@/features/chat/useAttachments";
 import { dayMonth } from "@/features/orders/format";
@@ -119,7 +120,7 @@ export default function Support() {
       <View style={{ marginTop: 6, marginHorizontal: 20 }}>
         <NavRow icon={DCamera} title={photos.items.length > 0 ? `Add a photo (${photos.items.length} of 4)` : "Add a photo"} onPress={photos.full ? undefined : () => void photos.add()} />
         <NavRow icon={DMail} title="Prefer email?" subtitle={SUPPORT_EMAIL} onPress={() => void Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} />
-        <NavRow icon={DPhone} title="Prefer to call?" subtitle={`${SUPPORT_PHONE} · Mon to Sat, 8am to 8pm`} onPress={() => void Linking.openURL(`tel:${SUPPORT_PHONE_TEL}`)} last />
+        <NavRow icon={DPhone} title="Prefer to call?" subtitle={`${SUPPORT_PHONE} · Mon to Sat, 8am to 8pm`} onPress={phoneContact(SUPPORT_PHONE_TEL)?.call} last />
       </View>
     </Page>
   );

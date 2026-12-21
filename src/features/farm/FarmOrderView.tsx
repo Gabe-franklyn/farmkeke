@@ -10,7 +10,7 @@ import { Reveal, Stagger } from "@/components/motion/reveal";
 import type { FunctionReturnType } from "convex/server";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Linking, Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { ItemLine, OrderTicket, Receipt, Stages, type Stage } from "@/components/design/order";
 import { Action, Guidance, Link, NavRow, PageHead, SectionHead, T, TopBar } from "@/components/design/primitives";
@@ -19,7 +19,7 @@ import type { TimelineStep } from "@/components/ui";
 import { dayTime } from "@/features/orders/format";
 import { errorCode, errorMessage } from "@/lib/errors";
 import { formatNaira } from "@/lib/money";
-import { displayPhone } from "@/lib/phone";
+import { phoneContact } from "@/lib/phoneContact";
 import { showToast } from "@/store/toast";
 import type { ArtworkId } from "@/theme/artwork.generated";
 import { useTheme } from "@/theme/theme";
@@ -127,6 +127,8 @@ export function FarmOrderView({ order: o, actions, now }: { order: FarmOrder; ac
   const [sheet, setSheet] = useState<"decline" | "code" | null>(null);
   const [busy, setBusy] = useState(false);
   const step = stepFor(o);
+  const riderPhone = phoneContact(o.rider?.phone);
+  const buyerPhone = phoneContact(o.consumer.phone);
   const ended = ENDED.includes(o.status);
   const b = farmBadge(o);
   const pct = o.money.productKobo > 0 ? Math.round((o.money.feeKobo / o.money.productKobo) * 1000) / 10 : 0;
@@ -277,7 +279,7 @@ export function FarmOrderView({ order: o, actions, now }: { order: FarmOrder; ac
             dense
             rows={[
               { label: "Buyer", value: o.consumer.firstName || "Buyer" },
-              { label: "Phone", value: displayPhone(o.consumer.phone) },
+              { label: "Phone", value: buyerPhone?.display ?? "Unavailable" },
               o.fulfilment === "delivery"
                 ? { label: "Area", value: o.address ? `${o.address.areaName}, ${o.address.lga}` : "–" }
                 : { label: "Where", value: o.pickupPoint?.name ?? "At your farm" },
@@ -291,14 +293,16 @@ export function FarmOrderView({ order: o, actions, now }: { order: FarmOrder; ac
             <NavRow
               icon={DTruck}
               title={o.rider.name}
-              subtitle="Rider"
-              right={<Link label="Call" onPress={() => void Linking.openURL(`tel:${o.rider!.phone}`)} />}
+              subtitle={riderPhone ? `Rider · ${riderPhone.display}` : "Rider · Phone unavailable"}
+              right={riderPhone ? <Link label="Call" onPress={riderPhone.call} /> : undefined}
               last
             />
           ) : null}
           {o.isActive ? (
             <View style={{ flexDirection: "row", gap: 10, marginTop: 14 }}>
-              <Action label="Call buyer" variant="soft" height={48} leadingIcon={DPhone} onPress={() => void Linking.openURL(`tel:${o.consumer.phone}`)} style={{ flex: 1, alignSelf: "auto", paddingHorizontal: 12 }} />
+              {buyerPhone ? (
+                <Action label="Call buyer" variant="soft" height={48} leadingIcon={DPhone} onPress={buyerPhone.call} style={{ flex: 1, alignSelf: "auto", paddingHorizontal: 12 }} />
+              ) : null}
               <Action label="Message" variant="soft" height={48} leadingIcon={DChat} onPress={() => router.push({ pathname: "/farm-order/[id]/chat", params: { id: o._id } })} style={{ flex: 1, alignSelf: "auto", paddingHorizontal: 12 }} />
             </View>
           ) : null}

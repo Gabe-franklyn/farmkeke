@@ -8,6 +8,7 @@ import { HeaderPage } from "@/components/design/Page";
 import { NavRow, T } from "@/components/design/primitives";
 import { DChat, DMail, DSupport } from "@/components/icons/design";
 import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_TEL } from "@/content/help";
+import { phoneContact } from "@/lib/phoneContact";
 
 export default function FarmerSupport() {
   const farm = useQuery(api.farms.mine);
@@ -20,7 +21,7 @@ export default function FarmerSupport() {
       <View style={{ marginTop: 14, marginHorizontal: 20 }}>
         <NavRow compact icon={DChat} title="Message Farmkeke" subtitle="Start a private support conversation" onPress={() => router.push({ pathname: "/support", params: { side: "farm" } })} />
         <NavRow compact icon={DMail} title="Email us" subtitle={SUPPORT_EMAIL} onPress={() => void Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${subject}`)} />
-        <NavRow compact icon={DSupport} title="Call or WhatsApp" subtitle={`${SUPPORT_PHONE} · Mon–Sat, 8 am–8 pm`} onPress={() => void Linking.openURL(`tel:${SUPPORT_PHONE_TEL}`)} />
+        <NavRow compact icon={DSupport} title="Call or WhatsApp" subtitle={`${SUPPORT_PHONE} · Mon–Sat, 8 am–8 pm`} onPress={phoneContact(SUPPORT_PHONE_TEL)?.call} />
       </View>
     </HeaderPage>
   );
