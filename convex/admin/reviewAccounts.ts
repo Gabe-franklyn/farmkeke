@@ -8,7 +8,6 @@
 //
 // Run it again to change the PIN. The PIN is an argument, never in the code.
 import { ConvexError, v } from "convex/values";
-import { Scrypt } from "lucia";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { internalAction, internalMutation } from "../_generated/server";
@@ -31,7 +30,7 @@ export const createReviewFarmer = internalAction({
     if (phone === null) throw new ConvexError("That isn't a Nigerian mobile number");
     const problem = pinProblem(args.pin);
     if (problem !== null) throw new ConvexError("Use 4 digits, not all the same and not a run like 1234");
-    const secret = await new Scrypt().hash(args.pin);
+    const secret = await ctx.runAction(internal.credentialHash.derive, { password: args.pin });
     const farmId: Id<"farms"> = await ctx.runMutation(internal.admin.reviewAccounts.writeReviewFarmer, {
       phone,
       secret,

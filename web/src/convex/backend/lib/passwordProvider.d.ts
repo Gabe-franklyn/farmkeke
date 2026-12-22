@@ -1,5 +1,5 @@
 import { type ConvexCredentialsConfig } from "@convex-dev/auth/server";
-export type AuthErrorCode = "INVALID_CREDENTIALS" | "TOO_MANY_ATTEMPTS" | "EMAIL_TAKEN" | "INVALID_EMAIL" | "WEAK_PASSWORD" | "NAME_REQUIRED" | "INVALID_CODE" | "BLOCKED";
+export type AuthErrorCode = "AUTH_UNAVAILABLE" | "RESET_INCOMPLETE" | "INVALID_CREDENTIALS" | "TOO_MANY_ATTEMPTS" | "EMAIL_TAKEN" | "INVALID_EMAIL" | "WEAK_PASSWORD" | "NAME_REQUIRED" | "INVALID_CODE" | "BLOCKED";
 /** Rules shown as you type on M-51 and M-55. */
 export declare function passwordProblems(password: string): {
     length: boolean;

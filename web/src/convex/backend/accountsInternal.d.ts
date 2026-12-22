@@ -1,5 +1,9 @@
 export declare const PASSWORD_PROVIDER = "password";
 export declare const MAX_FAILED_SIGN_INS_PER_HOUR = 5;
+export declare const credentialSalt: import("convex/server").RegisteredQuery<"internal", {
+    id: string;
+    provider: string;
+}, Promise<string | null>>;
 /** The password account for an email, if any. */
 export declare const passwordAccountByEmail: import("convex/server").RegisteredQuery<"internal", {
     email: string;

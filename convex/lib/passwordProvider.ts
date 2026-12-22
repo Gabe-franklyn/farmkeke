@@ -10,15 +10,14 @@ import {
   createAccount,
   invalidateSessions,
   modifyAccountCredentials,
-  retrieveAccount,
   signInViaProvider,
 } from "@convex-dev/auth/server";
 import { ConvexError } from "convex/values";
-import { Scrypt } from "lucia";
 import { internal } from "../_generated/api";
 import type { DataModel, Doc, Id } from "../_generated/dataModel";
 import { env } from "../_generated/server";
 import { PASSWORD_PROVIDER } from "../accountsInternal";
+import { checkPassword, prepareSecret, verificationFailed, credentialCrypto } from "./credentials";
 import { sendEmail } from "./email";
 // The reset email in the shared design (same signature as email.ts's older one)
 import { passwordResetEmail } from "./emails";
@@ -26,6 +25,8 @@ import { looksLikeEmail, normalizeNigerianPhone } from "./phone";
 import { STAFF_FLOWS, staffAuthorize, staffProviders } from "./staffAuth";
 
 export type AuthErrorCode =
+  | "AUTH_UNAVAILABLE"
+  | "RESET_INCOMPLETE"
   | "INVALID_CREDENTIALS"
   | "TOO_MANY_ATTEMPTS"
   | "EMAIL_TAKEN"
@@ -97,10 +98,7 @@ type FoundAccount = { accountId: Id<"authAccounts">; userId: Id<"users">; email?
 export const FarmkekePassword: ConvexCredentialsConfig = ConvexCredentials<DataModel>({
   id: PASSWORD_PROVIDER,
   extraProviders: [passwordReset, ...staffProviders],
-  crypto: {
-    hashSecret: async (password) => await new Scrypt().hash(password),
-    verifySecret: async (password, hash) => await new Scrypt().verify(hash, password),
-  },
+  crypto: credentialCrypto,
   authorize: async (params, ctx): Promise<Authorized> => {
     // Admin Portal flows (lib/staffAuth.ts)
     if (STAFF_FLOWS.has(String(params.flow))) return await staffAuthorize(params, ctx);
@@ -118,7 +116,7 @@ export const FarmkekePassword: ConvexCredentialsConfig = ConvexCredentials<DataM
         if (existing !== null) fail("EMAIL_TAKEN");
         const { user }: { user: Doc<"users"> } = await createAccount(ctx, {
           provider: PASSWORD_PROVIDER,
-          account: { id: email, secret: password },
+          account: { id: email, secret: await prepareSecret(ctx, password) },
           profile: { email, name },
           shouldLinkViaEmail: false,
           shouldLinkViaPhone: false,
@@ -140,25 +138,8 @@ export const FarmkekePassword: ConvexCredentialsConfig = ConvexCredentials<DataM
             });
         if (found === null) fail("INVALID_CREDENTIALS");
         const email: string = phone ? found!.email! : normalizeEmail(identifier);
-        try {
-          const { user }: { user: Doc<"users"> } = await retrieveAccount(ctx, {
-            provider: PASSWORD_PROVIDER,
-            account: { id: email, secret: password },
-          });
-          if (user.blockedAt !== undefined) fail("BLOCKED");
-          return { userId: user._id };
-        } catch (error) {
-          if (error instanceof ConvexError) throw error;
-          const reason = error instanceof Error ? error.message : "";
-          if (reason === "TooManyFailedAttempts") fail("TOO_MANY_ATTEMPTS");
-          const attemptsLeft: number = await ctx.runQuery(internal.accountsInternal.signInAttemptsLeft, {
-            accountId: found!.accountId,
-            now: Date.now(),
-          });
-          return attemptsLeft < 1
-            ? fail("TOO_MANY_ATTEMPTS")
-            : fail("INVALID_CREDENTIALS", { attemptsLeft });
-        }
+        const user = await checkPassword(ctx, found!, email, password);
+        return { userId: user._id };
       }
 
       case "reset": {
@@ -188,20 +169,22 @@ export const FarmkekePassword: ConvexCredentialsConfig = ConvexCredentials<DataM
           email,
         });
         if (found === null) fail("INVALID_CODE");
+        // Finish the expensive step before consuming the one-use email link.
+        const secret = await prepareSecret(ctx, newPassword);
         let result: Authorized;
         try {
           result = await signInViaProvider(ctx, passwordReset, {
             params: { email, code: String(params.code ?? "") },
           });
-        } catch {
-          // Wrong, expired or already-used link (M-57)
-          result = null;
+        } catch (error) {
+          verificationFailed(error);
         }
         if (result === null || result.userId !== found!.userId) fail("INVALID_CODE");
-        await modifyAccountCredentials(ctx, {
-          provider: PASSWORD_PROVIDER,
-          account: { id: email, secret: newPassword },
-        });
+        try {
+          await modifyAccountCredentials(ctx, { provider: PASSWORD_PROVIDER, account: { id: email, secret } });
+        } catch {
+          throw new ConvexError({ code: "RESET_INCOMPLETE" });
+        }
         // Other phones signed in to this account are signed out (M-56).
         const keep = result!.sessionId;
         await invalidateSessions(ctx, { userId: result!.userId, except: keep ? [keep] : [] });

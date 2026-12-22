@@ -10,11 +10,11 @@
 // (phoneAuth.checkCode) aren't sign-in calls: one that signs nobody in would
 // sign out whoever is on the phone.
 import { ConvexCredentials } from "@convex-dev/auth/providers/ConvexCredentials";
-import { getAuthUserId, modifyAccountCredentials, retrieveAccount } from "@convex-dev/auth/server";
+import { getAuthUserId, modifyAccountCredentials } from "@convex-dev/auth/server";
 import { ConvexError } from "convex/values";
-import { Scrypt } from "lucia";
+import { credentialCrypto, matchCredential, prepareSecret } from "./credentials";
 import { internal } from "../_generated/api";
-import type { DataModel, Doc, Id } from "../_generated/dataModel";
+import type { DataModel, Id } from "../_generated/dataModel";
 import { PHONE_PROVIDER } from "../phoneAuth";
 import { codeHash as hash } from "./codeHash";
 import { normalizeNigerianPhone } from "./phone";
@@ -40,10 +40,7 @@ export function pinProblem(pin: string): "PIN_FORMAT" | "WEAK_PIN" | null {
 
 export const PhoneCode = ConvexCredentials<DataModel>({
   id: PHONE_PROVIDER,
-  crypto: {
-    hashSecret: async (pin) => await new Scrypt().hash(pin),
-    verifySecret: async (pin, hashed) => await new Scrypt().verify(hashed, pin),
-  },
+  crypto: credentialCrypto,
   authorize: async (params, ctx): Promise<{ userId: Id<"users"> } | null> => {
     switch (params.flow) {
       case "verify": {
@@ -53,6 +50,7 @@ export const PhoneCode = ConvexCredentials<DataModel>({
         const pin = params.pin === undefined ? null : String(params.pin);
         const problem = pin === null ? null : pinProblem(pin);
         if (problem) throw new ConvexError({ code: problem });
+        const secret = pin === null ? null : await prepareSecret(ctx, pin);
         const found: { userId: Id<"users"> } | { error: "INVALID_CODE"; attemptsLeft: number } = await ctx.runMutation(internal.phoneAuth.useCode, {
           phone,
           codeHash: await hash(code, phone),
@@ -60,8 +58,8 @@ export const PhoneCode = ConvexCredentials<DataModel>({
         });
         if ("error" in found) throw new ConvexError({ code: found.error, attemptsLeft: found.attemptsLeft });
         // The code just proved the phone, so the PIN is set in the same step (and unlocks it)
-        if (pin !== null) {
-          await modifyAccountCredentials(ctx, { provider: PHONE_PROVIDER, account: { id: phone, secret: pin } });
+        if (secret !== null) {
+          await modifyAccountCredentials(ctx, { provider: PHONE_PROVIDER, account: { id: phone, secret } });
           await ctx.runMutation(internal.phoneAuth.pinCleared, { userId: found.userId });
         }
         return { userId: found.userId };
@@ -78,7 +76,7 @@ export const PhoneCode = ConvexCredentials<DataModel>({
         if (gate === null || gate.phone === null || gate.verifiedAt === null || Date.now() - gate.verifiedAt > PIN_WINDOW_MS) {
           throw new ConvexError({ code: "VERIFY_AGAIN" });
         }
-        await modifyAccountCredentials(ctx, { provider: PHONE_PROVIDER, account: { id: gate.phone, secret: pin } });
+        await modifyAccountCredentials(ctx, { provider: PHONE_PROVIDER, account: { id: gate.phone, secret: await prepareSecret(ctx, pin) } });
         await ctx.runMutation(internal.phoneAuth.pinCleared, { userId });
         return { userId };
       }
@@ -91,13 +89,8 @@ export const PhoneCode = ConvexCredentials<DataModel>({
         if (found.blocked) throw new ConvexError({ code: "BLOCKED" });
         // Five wrong PINs in a row: only a new PIN, set with a texted code, opens it again
         if (found.locked) throw new ConvexError({ code: "PIN_LOCKED" });
-        let user: Doc<"users">;
-        try {
-          ({ user } = await retrieveAccount(ctx, { provider: PHONE_PROVIDER, account: { id: phone, secret: pin } }));
-        } catch (error) {
-          if (error instanceof ConvexError) throw error;
-          const reason = error instanceof Error ? error.message : "";
-          if (reason === "TooManyFailedAttempts") throw new ConvexError({ code: "TOO_MANY_ATTEMPTS" });
+        const user = await matchCredential(ctx, PHONE_PROVIDER, phone, pin);
+        if (!user) {
           const counted: { locked: boolean; attemptsLeft: number } = await ctx.runMutation(internal.phoneAuth.pinFailed, { accountId: found.accountId });
           if (counted.locked) throw new ConvexError({ code: "PIN_LOCKED" });
           const hourly: number = await ctx.runQuery(internal.accountsInternal.signInAttemptsLeft, { accountId: found.accountId, now: Date.now() });

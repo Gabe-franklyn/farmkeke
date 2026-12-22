@@ -16,6 +16,8 @@ export function errorData<T extends object>(error: unknown): Partial<T> {
 }
 
 const MESSAGES: Record<string, string> = {
+  AUTH_UNAVAILABLE: "We couldn't check your details right now. Please try again in a minute.",
+  RESET_INCOMPLETE: "We couldn't finish the password change. Request a new link before trying again.",
   INVALID_CREDENTIALS: "That email and password don't match. Check them and try again.",
   WRONG_PASSWORD: "That password isn't right.",
   WRONG_PIN: "That PIN isn't right.",

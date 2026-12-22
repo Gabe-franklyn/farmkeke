@@ -33,6 +33,8 @@ type Errors = Partial<Record<"identifier" | "password" | "form", string>>;
 
 function messageFor(e: unknown): Errors {
   switch (errorCode(e)) {
+    case "AUTH_UNAVAILABLE":
+      return { form: "We couldn't check your details right now. Please try again in a minute." };
     case "INVALID_CREDENTIALS": {
       const left = errorData<{ attemptsLeft?: number }>(e)?.attemptsLeft;
       return {

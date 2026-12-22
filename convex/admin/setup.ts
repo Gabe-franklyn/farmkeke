@@ -12,6 +12,7 @@ import { ConvexError, v } from "convex/values";
 import { api, internal } from "../_generated/api";
 import type { DataModel, Doc, Id } from "../_generated/dataModel";
 import { internalAction, internalMutation, type MutationCtx } from "../_generated/server";
+import { prepareSecret } from "../lib/credentials";
 import { PASSWORD_PROVIDER } from "../accountsInternal";
 import { writeAudit } from "../lib/audit";
 import { BUILT_IN_ROLES, LEGACY_ROLE_MAP } from "../lib/permissions";
@@ -149,7 +150,7 @@ export const createFounder = internalAction({
       // A random password nobody knows; the Founder makes their own from the email.
       const { user }: { user: Doc<"users"> } = await createAccount<DataModel>(ctx, {
         provider: PASSWORD_PROVIDER,
-        account: { id: email, secret: randomSecret() },
+        account: { id: email, secret: await prepareSecret(ctx, randomSecret()) },
         profile: { email, name },
         shouldLinkViaEmail: false,
         shouldLinkViaPhone: false,

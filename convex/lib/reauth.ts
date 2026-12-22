@@ -2,7 +2,7 @@
 // change (the farm's payout account): their PIN if they log in by phone, or
 // their password. Wrong PINs here count towards the same lock as logging in,
 // so this can't be used to guess a PIN either.
-import { retrieveAccount } from "@convex-dev/auth/server";
+import { matchCredential } from "./credentials";
 import { ConvexError } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
@@ -21,10 +21,7 @@ export async function confirmItsYou(ctx: ActionCtx, secret: string | undefined):
 
   if (who.phone !== null && /^\d{4}$/.test(value)) {
     if (who.locked) throw new ConvexError({ code: "PIN_LOCKED" });
-    try {
-      await retrieveAccount(ctx, { provider: PHONE_PROVIDER, account: { id: who.phone, secret: value } });
-    } catch (error) {
-      if (error instanceof Error && error.message === "TooManyFailedAttempts") throw new ConvexError({ code: "TOO_MANY_ATTEMPTS" });
+    if (!(await matchCredential(ctx, PHONE_PROVIDER, who.phone, value))) {
       const counted: { locked: boolean; attemptsLeft: number } = await ctx.runMutation(internal.phoneAuth.pinFailed, {
         accountId: who.accountId!,
       });
@@ -33,11 +30,8 @@ export async function confirmItsYou(ctx: ActionCtx, secret: string | undefined):
     return;
   }
   if (who.email !== null) {
-    try {
-      await retrieveAccount(ctx, { provider: PASSWORD_PROVIDER, account: { id: who.email, secret: value } });
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : "";
-      throw new ConvexError({ code: reason === "TooManyFailedAttempts" ? "TOO_MANY_ATTEMPTS" : "WRONG_PASSWORD" });
+    if (!(await matchCredential(ctx, PASSWORD_PROVIDER, who.email, value))) {
+      throw new ConvexError({ code: "WRONG_PASSWORD" });
     }
     return;
   }

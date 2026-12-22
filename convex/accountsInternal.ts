@@ -3,7 +3,7 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
+import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { getViewer } from "./lib/auth";
 import { farmVisibilityChanged } from "./lib/listingCounts";
 import { ENDED } from "./lib/orders";
@@ -12,6 +12,22 @@ import { hitLimit } from "./lib/rateLimit";
 export const PASSWORD_PROVIDER = "password";
 // Failed sign-ins allowed per account per hour (refills gradually). M-50.
 export const MAX_FAILED_SIGN_INS_PER_HOUR = 5;
+
+// Only the salt leaves this query. Convex Auth still checks the current
+// credential and updates its rate limit atomically in auth:store.
+export const credentialSalt = internalQuery({
+  args: { provider: v.string(), id: v.string() },
+  returns: v.union(v.string(), v.null()),
+  handler: async (ctx, { provider, id }) => {
+    const account = await ctx.db.query("authAccounts")
+      .withIndex("providerAndAccountId", (q) => q.eq("provider", provider).eq("providerAccountId", id))
+      .unique();
+    if (!account?.secret) return null;
+    const attempts = await attemptsLeft(ctx, account._id, Date.now());
+    if (attempts < 1) return "limited";
+    return account.secret.split(":")[0]!;
+  },
+});
 
 /** The password account for an email, if any. */
 export const passwordAccountByEmail = internalQuery({
@@ -49,16 +65,18 @@ export const passwordAccountByPhone = internalQuery({
 /** Sign-in attempts left before the short pause (same formula as Convex Auth). */
 export const signInAttemptsLeft = internalQuery({
   args: { accountId: v.id("authAccounts"), now: v.number() },
-  handler: async (ctx, args) => {
+  handler: (ctx, { accountId, now }) => attemptsLeft(ctx, accountId, now),
+});
+
+async function attemptsLeft(ctx: QueryCtx, accountId: Id<"authAccounts">, now: number) {
     const limit = await ctx.db
       .query("authRateLimits")
-      .withIndex("identifier", (q) => q.eq("identifier", args.accountId))
+      .withIndex("identifier", (q) => q.eq("identifier", accountId))
       .unique();
     if (limit === null) return MAX_FAILED_SIGN_INS_PER_HOUR;
-    const refill = ((args.now - limit.lastAttemptTime) * MAX_FAILED_SIGN_INS_PER_HOUR) / 3_600_000;
+    const refill = ((now - limit.lastAttemptTime) * MAX_FAILED_SIGN_INS_PER_HOUR) / 3_600_000;
     return Math.floor(Math.min(MAX_FAILED_SIGN_INS_PER_HOUR, limit.attemptsLeft + refill));
-  },
-});
+}
 
 /**
  * Reset emails per address per hour, so the reset forms can't be used to

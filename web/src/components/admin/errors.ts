@@ -9,6 +9,8 @@ const MESSAGES: Record<string, string> = {
   STAFF_DEACTIVATED: "Your access to the admin portal was removed. Ask the Founder if you think this is a mistake.",
   STAFF_VERIFY: "Your session needs a new sign-in code. Sign in again.",
   BLOCKED: "This account is blocked. Contact Farmkeke support.",
+  AUTH_UNAVAILABLE: "We couldn’t check your details right now. Please try again in a minute.",
+  RESET_INCOMPLETE: "We couldn’t finish the password change. Request a new link before trying again.",
   INVALID_CODE: "That code is wrong or has expired. Check the latest email, or send a new code.",
   WEAK_PASSWORD: "Use 10 or more characters, with at least one letter and one number.",
   INVALID_EMAIL: "Enter a valid email address.",

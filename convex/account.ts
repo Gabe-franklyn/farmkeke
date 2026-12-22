@@ -1,10 +1,11 @@
 // M-82 Edit profile, M-83 Login details, M-95 Delete account.
-import { getAuthSessionId, invalidateSessions, modifyAccountCredentials, retrieveAccount } from "@convex-dev/auth/server";
+import { getAuthSessionId, invalidateSessions, modifyAccountCredentials } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { action, mutation, type ActionCtx, type MutationCtx } from "./_generated/server";
 import { PASSWORD_PROVIDER } from "./accountsInternal";
+import { matchCredential, prepareSecret } from "./lib/credentials";
 import { requireAccount } from "./lib/auth";
 import { confirmItsYou } from "./lib/reauth";
 import { assertStrongPassword } from "./lib/passwordProvider";
@@ -69,17 +70,8 @@ export const updateProfile = mutation({
 async function verifyCurrentPassword(ctx: ActionCtx, password: string): Promise<Doc<"users">> {
   const user: Doc<"users"> | null = await ctx.runQuery(internal.accountsInternal.currentViewer, {});
   if (user === null || user.isAnonymous || !user.email) throw new ConvexError({ code: "NOT_SIGNED_IN" });
-  try {
-    await retrieveAccount(ctx, {
-      provider: PASSWORD_PROVIDER,
-      account: { id: user.email, secret: password },
-    });
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : "";
-    throw new ConvexError({
-      code: reason === "TooManyFailedAttempts" ? "TOO_MANY_ATTEMPTS" : "WRONG_PASSWORD",
-    });
-  }
+  const verified = await matchCredential(ctx, PASSWORD_PROVIDER, user.email, password);
+  if (verified?._id !== user._id) throw new ConvexError({ code: "WRONG_PASSWORD" });
   return user;
 }
 
@@ -90,7 +82,7 @@ export const changePassword = action({
     assertStrongPassword(args.newPassword);
     await modifyAccountCredentials(ctx, {
       provider: PASSWORD_PROVIDER,
-      account: { id: user.email!, secret: args.newPassword },
+      account: { id: user.email!, secret: await prepareSecret(ctx, args.newPassword) },
     });
     // Sign out every other phone, keep this one signed in.
     const sessionId = await getAuthSessionId(ctx);

@@ -58,6 +58,10 @@ function Form({ email, code }: { email: string; code: string }) {
       setBusy(false);
       const c = errorCode(err);
       if (c === "INVALID_CODE") return router.replace(routes.linkExpired);
+      if (c === "RESET_INCOMPLETE") {
+        setErrors({ form: "We couldn't finish the password change. Request a new link before trying again." });
+        return;
+      }
       setErrors(
         c === "WEAK_PASSWORD"
           ? { password: "Your password needs 8 or more characters, a letter and a number." }

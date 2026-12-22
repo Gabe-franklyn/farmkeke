@@ -4,6 +4,9 @@
 // (password + emailed code) run inside Convex Auth and are exercised through
 // their database steps: recordApplication and codeVerified.
 import { convexTest } from "convex-test";
+import { Scrypt } from "lucia";
+import { staffAuthorize } from "../convex/lib/staffAuth";
+import { matchCredential, verificationFailed } from "../convex/lib/credentials";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { api, internal } from "../convex/_generated/api";
 import schema from "../convex/schema";
@@ -320,6 +323,51 @@ const lastCode = (mail: ReturnType<typeof mailbox>, to: string) => {
 const sessionOf = (t: T, userId: any) =>
   t.run(async (ctx) => (await ctx.db.query("staffSessions").withIndex("by_userId", (q) => q.eq("userId", userId)).collect()).at(-1)!);
 
+test("server errors leave reset links untouched during hashing and do not count as wrong credentials", async () => {
+  const timeout = new Error("Execution timed out");
+  const ctx = {
+    runQuery: vi.fn().mockResolvedValue({ accountId: "account", userId: "user" }),
+    runAction: vi.fn().mockRejectedValue(timeout),
+    runMutation: vi.fn(),
+  };
+  await expect(staffAuthorize({
+    flow: "staffSetPassword", email: "test@example.com", code: "sample", newPassword: "samplePassword1",
+  }, ctx as any)).rejects.toThrow(/AUTH_UNAVAILABLE/);
+  expect(ctx.runMutation).not.toHaveBeenCalled();
+  ctx.runQuery.mockResolvedValue("a".repeat(32));
+  ctx.runAction.mockResolvedValue("a".repeat(32) + ":" + "b".repeat(128));
+  ctx.runMutation.mockRejectedValue(timeout);
+  await expect(matchCredential(ctx as any, "phone-code", "+2348030001111", "5218")).rejects.toThrow(/AUTH_UNAVAILABLE/);
+  expect(() => verificationFailed(timeout)).toThrow(/AUTH_UNAVAILABLE/);
+});
+
+test("existing Lucia passwords and farmer PINs still work, with normal limits on wrong attempts", async () => {
+  vi.useRealTimers();
+  await authEnv();
+  const t = convexTest(schema, modules);
+  const email = "compat@example.com";
+  const phone = "+2348030001111";
+  const password = "Caf\u00e9Test2026";
+  const old = new Scrypt();
+  const secret = await old.hash(password);
+  const pinHash = await old.hash("5218");
+  await t.run(async (ctx) => {
+    const userId = await ctx.db.insert("users", { email, phone });
+    await ctx.db.insert("authAccounts", { userId, provider: "password", providerAccountId: email, secret });
+    await ctx.db.insert("authAccounts", { userId, provider: "phone-code", providerAccountId: phone, secret: pinHash, phoneVerified: phone });
+  });
+  const login = (password: string) => signIn(t, { flow: "signIn", identifier: email, password });
+  expect((await login(password.normalize("NFD"))).tokens?.token).toBeTruthy();
+  const pin = await t.action(api.auth.signIn, { provider: "phone-code", params: { flow: "pin", phone, pin: "5218" } });
+  expect(pin.tokens?.token).toBeTruthy();
+  const fresh = await t.action(internal.credentialHash.derive, { password });
+  expect(await old.verify(fresh, password)).toBe(true);
+  await expect(login("scrypt:" + secret)).rejects.toThrow(/INVALID_CREDENTIALS/);
+  for (let i = 0; i < 3; i++) await expect(login("incorrect")).rejects.toThrow(/INVALID_CREDENTIALS/);
+  await expect(login("incorrect")).rejects.toThrow(/TOO_MANY_ATTEMPTS/);
+  await expect(login(password)).rejects.toThrow(/TOO_MANY_ATTEMPTS/);
+}, 20000);
+
 test("sign-in flows: apply with a code, sign in with a code, Founder sets a password from the link", async () => {
   vi.useRealTimers();
   const mail = mailbox();
@@ -389,6 +437,13 @@ test("sign-in flows: apply with a code, sign in with a code, Founder sets a pass
   await signIn(t, { flow: "staffReset", email: "femi@farmkeke.com" });
   await signIn(t, { flow: "staffReset", email: "nobody@example.com" });
   expect(mail.sent.map((m) => m.subject)).toEqual(["Reset your Farmkeke admin password"]);
+  const resetCode = /set-password\?email=[^&]+&code=([0-9a-f]+)/.exec(mail.sent[0]!.text)![1];
+  const reset = { flow: "staffSetPassword", email: "femi@farmkeke.com", code: resetCode, newPassword: "changedpass2026" };
+  expect((await signIn(t, reset)).tokens?.token).toBeTruthy();
+  await expect(signIn(t, reset)).rejects.toThrow(/INVALID_CODE/);
+  await expect(signIn(t, { flow: "staffSignIn", email: reset.email, password: "founderpass2026" })).rejects.toThrow(/INVALID_CREDENTIALS/);
+  await signIn(t, { flow: "staffSignIn", email: reset.email, password: reset.newPassword });
+  expect(lastCode(mail, reset.email)).toHaveLength(6);
 
   // From the account page, signed in (no sign-in flow call from the browser)
   mail.clear();

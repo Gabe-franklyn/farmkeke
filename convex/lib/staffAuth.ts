@@ -14,13 +14,13 @@ import {
   type GenericActionCtxWithAuthConfig,
   invalidateSessions,
   modifyAccountCredentials,
-  retrieveAccount,
   signInViaProvider,
 } from "@convex-dev/auth/server";
 import { ConvexError } from "convex/values";
 import { internal } from "../_generated/api";
 import type { DataModel, Doc, Id } from "../_generated/dataModel";
 import { PASSWORD_PROVIDER } from "../accountsInternal";
+import { checkPassword, prepareSecret, verificationFailed } from "./credentials";
 import { sendEmail } from "./email";
 import { adminLinks, staffCodeEmail, staffPasswordLinkEmail } from "./emails";
 import { looksLikeEmail, normalizeNigerianPhone } from "./phone";
@@ -103,27 +103,6 @@ export const staffProviders = [staffCode, staffLink];
 
 export const STAFF_FLOWS = new Set(["staffApply", "staffSignIn", "staffCode", "staffReset", "staffSetPassword"]);
 
-/** Checks the password, with the same errors and pause as the shop's sign-in. */
-async function checkPassword(ctx: Ctx, found: NonNullable<FoundAccount>, email: string, password: string) {
-  try {
-    const { user }: { user: Doc<"users"> } = await retrieveAccount(ctx, {
-      provider: PASSWORD_PROVIDER,
-      account: { id: email, secret: password },
-    });
-    if (user.blockedAt !== undefined) fail("BLOCKED");
-    return user;
-  } catch (error) {
-    if (error instanceof ConvexError) throw error;
-    const reason = error instanceof Error ? error.message : "";
-    if (reason === "TooManyFailedAttempts") fail("TOO_MANY_ATTEMPTS");
-    const attemptsLeft: number = await ctx.runQuery(internal.accountsInternal.signInAttemptsLeft, {
-      accountId: found.accountId,
-      now: Date.now(),
-    });
-    return attemptsLeft < 1 ? fail("TOO_MANY_ATTEMPTS") : fail("INVALID_CREDENTIALS", { attemptsLeft });
-  }
-}
-
 const sendCode = (ctx: Ctx, accountId: Id<"authAccounts">, email: string) =>
   signInViaProvider(ctx, staffCode, { accountId, params: { email } });
 
@@ -155,7 +134,7 @@ export async function staffAuthorize(params: Params, ctx: Ctx): Promise<Authoriz
         assertStaffPassword(password);
         const { account, user }: { account: Doc<"authAccounts">; user: Doc<"users"> } = await createAccount<DataModel>(ctx, {
           provider: PASSWORD_PROVIDER,
-          account: { id: email, secret: password },
+          account: { id: email, secret: await prepareSecret(ctx, password) },
           profile: { email, name },
           shouldLinkViaEmail: false,
           shouldLinkViaPhone: false,
@@ -195,8 +174,8 @@ export async function staffAuthorize(params: Params, ctx: Ctx): Promise<Authoriz
       let result: Authorized = null;
       try {
         result = await signInViaProvider(ctx, staffCode, { params: { email, code: text(params.code, 12) } });
-      } catch {
-        result = null;
+      } catch (error) {
+        verificationFailed(error);
       }
       if (result === null || result.userId !== found!.userId || result.sessionId === undefined) fail("INVALID_CODE");
       await ctx.runMutation(internal.admin.access.codeVerified, {
@@ -225,17 +204,20 @@ export async function staffAuthorize(params: Params, ctx: Ctx): Promise<Authoriz
       assertStaffPassword(newPassword);
       const found: FoundAccount = await ctx.runQuery(internal.accountsInternal.passwordAccountByEmail, { email });
       if (found === null) fail("INVALID_CODE");
-      let result: Authorized = null;
+      // Finish the expensive step before consuming the one-use email link.
+      const secret = await prepareSecret(ctx, newPassword);
+      let result: Authorized;
       try {
         result = await signInViaProvider(ctx, staffLink, { params: { email, code: text(params.code, 100) } });
-      } catch {
-        result = null;
+      } catch (error) {
+        verificationFailed(error);
       }
       if (result === null || result.userId !== found!.userId || result.sessionId === undefined) fail("INVALID_CODE");
-      await modifyAccountCredentials(ctx, {
-        provider: PASSWORD_PROVIDER,
-        account: { id: email, secret: newPassword },
-      });
+      try {
+        await modifyAccountCredentials(ctx, { provider: PASSWORD_PROVIDER, account: { id: email, secret } });
+      } catch {
+        throw new ConvexError({ code: "RESET_INCOMPLETE" });
+      }
       // Every other device signed in to this account is signed out.
       await invalidateSessions(ctx, { userId: result!.userId, except: [result!.sessionId!] });
       // The emailed link proves the inbox, so this session counts as verified.
