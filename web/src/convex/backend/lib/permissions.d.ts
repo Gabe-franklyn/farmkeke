@@ -151,8 +151,8 @@ export declare const PERMISSIONS: readonly [{
 }, {
     readonly key: "payouts.release";
     readonly group: "Money";
-    readonly label: "Pay farms";
-    readonly description: "Confirm deliveries by phone and release held money to farms' bank accounts.";
+    readonly label: "Release payouts";
+    readonly description: "Confirm deliveries by phone and pay farms and riders.";
 }, {
     readonly key: "commission.manage";
     readonly group: "Money";

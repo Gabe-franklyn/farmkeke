@@ -101,7 +101,7 @@ export const NAV: NavGroup[] = [
     label: "Money",
     items: [
       { href: adminRoutes.money, label: "Money overview", icon: Wallet, any: ["money.view"] },
-      { href: adminRoutes.payouts, label: "Payouts to farms", icon: HandCoins, any: ["money.view"], badge: "payoutsToSend" },
+      { href: adminRoutes.payouts, label: "Payouts", icon: HandCoins, any: ["money.view"], badge: "payoutsToSend" },
       { href: adminRoutes.payments, label: "Payments", icon: ArrowLeftRight, any: ["money.view"] },
       { href: adminRoutes.moneyFarms, label: "Farm debts", icon: Banknote, any: ["money.view"] },
       { href: adminRoutes.refunds, label: "Refunds", icon: RotateCcw, any: ["money.view"] },

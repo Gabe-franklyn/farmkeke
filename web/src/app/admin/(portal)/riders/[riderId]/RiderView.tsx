@@ -20,6 +20,7 @@ import { admin } from "@/convex/admin";
 import type { Id } from "@/convex/api";
 import type { IdType, Vehicle } from "@/convex/returns/adminOps";
 import { dateTime, displayPhone } from "@/lib/format";
+import { useRiderBank } from "../RiderBank";
 import { AreaChecklist } from "../AreaChecklist";
 
 type Form = {
@@ -38,9 +39,6 @@ type Form = {
   gPhone: string;
   gAddress: string;
   gRelationship: string;
-  bankCode: string;
-  accountNumber: string;
-  accountName: string;
 };
 
 export function RiderView({ riderId }: { riderId: string }) {
@@ -48,7 +46,8 @@ export function RiderView({ riderId }: { riderId: string }) {
   const id = riderId as Id<"riders">;
   const r = useQuery(admin.riders.get, { riderId: id });
   const areas = useQuery(admin.areas.listAllServiceAreas, {});
-  const banks = useQuery(admin.riders.banks, {}) as { code: string; name: string }[] | undefined;
+  const bank = useRiderBank();
+
   const saveProfile = useMutation(admin.riders.saveProfile);
   const update = useMutation(admin.riders.update);
   const review = useMutation(admin.riders.review);
@@ -68,6 +67,7 @@ export function RiderView({ riderId }: { riderId: string }) {
   }
   const canManage = me.can("riders.manage");
   const openEdit = () => {
+    bank.reset();
     setForm({
       name: r.name,
       phone: r.phone,
@@ -82,9 +82,6 @@ export function RiderView({ riderId }: { riderId: string }) {
       gPhone: r.guarantor?.phone ?? "",
       gAddress: r.guarantor?.address ?? "",
       gRelationship: r.guarantor?.relationship ?? "",
-      bankCode: r.bankCode ?? "",
-      accountNumber: r.accountNumber ?? "",
-      accountName: r.accountName ?? "",
     });
     setDialog("edit");
   };
@@ -177,6 +174,7 @@ export function RiderView({ riderId }: { riderId: string }) {
           <Panel title="Bank account" description="Where the rider is paid. Check the name matches the rider or their guarantor.">
             <Facts
               items={[
+                { label: "Paystack", value: r.verified ? "Verified" : "Verification required" },
                 { label: "Bank", value: r.bankName ?? "Not added" },
                 { label: "Account number", value: r.accountNumber ?? "–" },
                 { label: "Account name", value: r.accountName ?? "–" },
@@ -257,9 +255,7 @@ export function RiderView({ riderId }: { riderId: string }) {
             if (form.vehicleType && form.vehicleType !== "bicycle" && !form.plateNumber.trim()) throw new FormError("Add the plate number.");
             const guarantorStarted = form.gName || form.gPhone || form.gAddress || form.gRelationship;
             if (guarantorStarted && (!form.gName.trim() || !form.gPhone.trim())) throw new FormError("Add the guarantor's name and phone.");
-            const bankStarted = form.bankCode || form.accountNumber || form.accountName;
-            if (bankStarted && (!form.bankCode || form.accountNumber.replace(/\D/g, "").length !== 10 || !form.accountName.trim()))
-              throw new FormError("Choose the bank and add the 10-digit account number and the account name.");
+            const bankCheck = bank.checked();
             await update({ riderId: id, name: form.name, phone: form.phone, serviceAreaIds: form.areaIds, reason: why });
             await saveProfile({
               riderId: id,
@@ -274,7 +270,7 @@ export function RiderView({ riderId }: { riderId: string }) {
               ...(guarantorStarted
                 ? { guarantor: { name: form.gName, phone: form.gPhone, address: form.gAddress, relationship: form.gRelationship } }
                 : {}),
-              ...(bankStarted ? { bankCode: form.bankCode, accountNumber: form.accountNumber, accountName: form.accountName } : {}),
+              bankCheck,
               reason: why,
             });
             setDone("Profile saved.");
@@ -325,19 +321,7 @@ export function RiderView({ riderId }: { riderId: string }) {
             <TextField label="Address" value={form.gAddress} onChange={set("gAddress")} />
           </div>
 
-          <h3 className="h3 m-0 mt-2">Bank account</h3>
-          <div className="grid grid-cols-2 gap-4 m:grid-cols-1">
-            <SelectField label="Bank" value={form.bankCode} onChange={set("bankCode")}>
-              <option value="">Choose a bank</option>
-              {(banks ?? []).map((b) => (
-                <option key={b.code} value={b.code}>
-                  {b.name}
-                </option>
-              ))}
-            </SelectField>
-            <TextField label="Account number" inputMode="numeric" value={form.accountNumber} onChange={set("accountNumber")} maxLength={10} />
-          </div>
-          <TextField label="Account name" value={form.accountName} onChange={set("accountName")} />
+          {bank.fields}
         </ReasonDialog>
       ) : null}
       <ReasonDialog

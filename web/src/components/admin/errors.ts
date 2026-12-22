@@ -2,6 +2,7 @@
 import { errorCode, errorData } from "@/lib/auth";
 
 const MESSAGES: Record<string, string> = {
+  REVERIFY_BANK: "Verify the current bank account again before continuing.",
   INVALID_CREDENTIALS: "That email and password don't match.",
   TOO_MANY_ATTEMPTS: "Too many tries. Wait a few minutes, then try again, or make a new password.",
   NOT_STAFF: "This email isn't on the admin portal. Apply for access first.",

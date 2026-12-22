@@ -111,6 +111,12 @@ http.route({
       // Payouts to farms (held payments, payments/payouts.ts)
       const reference = str(d.reference);
       if (reference === undefined) return new Response("Missing reference", { status: 400 });
+      if (reference.startsWith("fkr-")) {
+        await ctx.runMutation(internal.payments.riderTransfers.settle, {
+          reference, event, transferCode: str(d.transfer_code), amountKobo: num(d.amount), reason: str(d.reason),
+        });
+        return new Response("ok", { status: 200 });
+      }
       await ctx.runMutation(internal.payments.payouts.settleTransfer, {
         event,
         reference,

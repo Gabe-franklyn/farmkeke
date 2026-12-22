@@ -63,7 +63,7 @@ export declare const transactions: import("convex/server").RegisteredQuery<"publ
         at: number;
         kind: "payout" | "hold" | "release" | "commission" | "delivery_fee" | "refund" | "farm_share" | "farm_debt" | "debt_recovered" | "transfer_fee";
         amountKobo: number;
-        direction: "in" | "fee" | "owed" | "recovered";
+        direction: "fee" | "in" | "owed" | "recovered";
         status: "failed" | "pending" | "done";
         orderId: import("convex/values").GenericId<"orders">;
         orderNumber: string;

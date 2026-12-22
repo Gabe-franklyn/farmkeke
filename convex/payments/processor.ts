@@ -44,7 +44,7 @@ export const run = internalMutation({
       .withIndex("by_status", (q) => q.eq("status", "pending"))
       .take(50);
     for (const p of pending) {
-      if (p.transferCode) continue; // waiting for Paystack's webhook
+      if (p.transferCode || p.failureReason) continue; // waiting for Paystack's webhook
       const stuck = p.sending === true && (p.sendStartedAt ?? 0) < now - STUCK_MS;
       const neverSent = p.sending !== true && p._creationTime < now - 5 * 60_000;
       if (!stuck && !neverSent) continue;

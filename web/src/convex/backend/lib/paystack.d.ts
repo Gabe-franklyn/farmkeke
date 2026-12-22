@@ -1,3 +1,6 @@
+export declare function availableNgn(): Promise<number | null>;
+export declare const dutyKobo: (net: number) => 0 | 5000;
+export declare function fundingError(net: number, fee: number): Promise<"Could not verify the NGN balance. No transfer was initiated." | "Insufficient Paystack balance. Wait for settlement or fund the balance." | null>;
 /** Real payments are on when the secret key is set. */
 export declare const paymentsLive: () => boolean;
 /**

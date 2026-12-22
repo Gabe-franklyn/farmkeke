@@ -2,6 +2,21 @@
 // Docs: https://paystack.com/docs/api/
 import { env } from "../_generated/server";
 
+export async function availableNgn() {
+  const result = await paystack<{currency: string; balance: number}[]>("/balance");
+  const amount = result.ok && Array.isArray(result.data) ? result.data.find(row => row.currency === "NGN")?.balance : undefined;
+  return amount !== undefined && Number.isSafeInteger(amount) ? amount : null;
+}
+
+// Statutory duty is separate from the recipient's Paystack transfer fee.
+export const dutyKobo = (net: number) => net >= 1_000_000 ? 5000 : 0;
+
+export async function fundingError(net: number, fee: number) {
+  const balance = await availableNgn();
+  if (balance === null) return "Could not verify the NGN balance. No transfer was initiated.";
+  return balance < net + fee + dutyKobo(net) ? "Insufficient Paystack balance. Wait for settlement or fund the balance." : null;
+}
+
 const BASE = "https://api.paystack.co";
 
 /** Real payments are on when the secret key is set. */

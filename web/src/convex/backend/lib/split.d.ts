@@ -67,6 +67,7 @@ export declare function ordersPaidBy(ctx: QueryCtx, checkoutId: Id<"checkouts">)
     declineNote?: string | undefined;
     cancelReason?: string | undefined;
     riderId?: import("convex/values").GenericId<"riders"> | undefined;
+    riderPayoutId?: import("convex/values").GenericId<"riderPayouts"> | undefined;
     riderCollectAt?: number | undefined;
     disputeId?: import("convex/values").GenericId<"disputes"> | undefined;
     reviewedAt?: number | undefined;

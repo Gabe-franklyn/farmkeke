@@ -11,7 +11,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { internalAction, internalMutation, type MutationCtx } from "../_generated/server";
 import { setLedgerStatus } from "../lib/ledgerTotals";
 import { naira, notify, notifyStaff } from "../lib/notify";
-import { paymentsLive, paystack } from "../lib/paystack";
+import { fundingError, paystack } from "../lib/paystack";
 
 /** The payout's ledger entries (one set per order, plus the fee and any debt). */
 async function payoutEntries(ctx: MutationCtx, payoutId: Id<"payouts">) {
@@ -39,6 +39,7 @@ export const beginSend = internalMutation({
       farmId: farm._id,
       provider: payout.provider,
       amountKobo: payout.amountKobo,
+      feeKobo: payout.feeKobo ?? 0,
       reference: payout.reference,
       recipientCode: match?.recipientCode ?? null,
       accountName: farm.accountName,
@@ -68,7 +69,8 @@ export const saveRecipient = internalMutation({
 export async function freshReference(ctx: MutationCtx, payout: Doc<"payouts">) {
   // "FKP-10001" or a retry of it, "FKP-10001-2": keep the payout's own number
   const base = payout.reference.replace(/^([^-]+-[^-]+)-\d+$/, "$1");
-  const reference = `${base}-${payout.attempts + 1}`;
+  const prefix = payout.provider === "paystack" && base.startsWith("FKP-") ? "fkp-" + base.slice(4).padStart(12, "0") : base;
+  const reference = `${prefix}-${payout.attempts + 1}`;
   await ctx.db.patch("payouts", payout._id, {
     reference,
     status: "pending",
@@ -84,6 +86,7 @@ type Claim = {
   farmId: Id<"farms">;
   provider: "paystack" | "simulated";
   amountKobo: number;
+  feeKobo: number;
   reference: string;
   recipientCode: string | null;
   accountName: string;
@@ -99,10 +102,12 @@ export const send = internalAction({
     const finish = (status: "sent" | "pending" | "failed", extra: { transferCode?: string; reason?: string } = {}) =>
       ctx.runMutation(internal.payments.payouts.finishSend, { payoutId: args.payoutId, status, ...extra });
 
-    if (claim.provider === "simulated" || !paymentsLive()) {
+    if (claim.provider === "simulated") {
       await finish("sent", { reason: "simulated" });
       return;
     }
+    const problem = await fundingError(claim.amountKobo, claim.feeKobo);
+    if (problem) { await finish("failed", { reason: problem }); return; }
     let recipientCode = claim.recipientCode;
     if (recipientCode === null) {
       const created = await paystack<{ recipient_code: string }>("/transferrecipient", {
@@ -139,13 +144,15 @@ export const send = internalAction({
     });
     if (!transfer.ok) {
       console.error(`Paystack refused payout ${claim.reference}: ${transfer.message}`);
-      await finish("failed", { reason: transfer.message });
+      const uncertain = ![400,401,403,422].includes(transfer.status) || /duplicate|reference|already/i.test(transfer.message);
+      if (uncertain) await finish("pending", { reason: "Awaiting verification from Paystack. Do not resend." });
+      else await finish("failed", { reason: transfer.message });
       return;
     }
     // "success" now, or "pending"/"otp"/"queued" until the transfer.* webhook
     await finish(transfer.data.status === "success" ? "sent" : "pending", {
       transferCode: transfer.data.transfer_code,
-      reason: transfer.data.status === "otp" ? "Paystack is asking for an OTP: turn off OTP for transfers in Paystack's settings" : undefined,
+      reason: transfer.data.status === "otp" ? "Approve this transfer in Paystack." : undefined,
     });
   },
 });
@@ -242,11 +249,14 @@ export const settleTransfer = internalMutation({
       });
       return;
     }
+    if ((args.amountKobo !== undefined && args.amountKobo !== payout.amountKobo) ||
+        (args.transferCode && payout.transferCode && args.transferCode !== payout.transferCode)) return;
+    if (payout.status === "failed" || (payout.status === "sent" && args.event !== "transfer.reversed")) return;
     if (args.event === "transfer.success") {
       if (payout.status !== "sent") await markPayout(ctx, payout, "sent");
     } else if (args.event === "transfer.failed" || args.event === "transfer.reversed") {
       // A reversal after "sent" means the money came back: staff send it again
-      if (payout.status !== "failed") await markPayout(ctx, payout, "failed", args.reason ?? args.event);
+      await markPayout(ctx, payout, "failed", args.reason ?? args.event);
     }
   },
 });

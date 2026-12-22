@@ -22,7 +22,7 @@ export function MoneyView() {
     <>
       <PageHeader
         title="Money"
-        description="Every payment lands in Farmkeke's Paystack balance. Each farm's share is held until the shopper (or staff, by phone) confirms the order arrived in good condition, then staff pay the farm from Payouts. Farmkeke keeps its commission and the delivery fee."
+        description="Collections settle according to your Paystack settings. Release confirmed farm and rider earnings from Payouts. Delivery fees are owed to riders."
       />
       {o && !o.live ? (
         <div className="mb-4">

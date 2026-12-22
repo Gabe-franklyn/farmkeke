@@ -553,6 +553,7 @@ test("live Paystack path: start without a split, signed webhook, staff release b
         customer: { email: "x@y.z" } });
     }
     if (url.endsWith("/refund")) return ok({ id: 77, status: "pending" });
+    if (url.endsWith("/balance")) return ok([{ currency:"NGN", balance: 10_000_000 }]);
     if (url.endsWith("/transferrecipient")) return ok({ recipient_code: "RCP_1" });
     if (url.endsWith("/transfer")) return ok({ transfer_code: "TRF_1", status: "pending" });
     return new Response(JSON.stringify({ status: false, message: "unexpected" }), { status: 400 });
@@ -612,14 +613,14 @@ test("live Paystack path: start without a split, signed webhook, staff release b
   await t.finishAllScheduledFunctions(vi.runAllTimers);
   expect(calls.find((c) => c.url.endsWith("/transferrecipient"))!.body).toMatchObject({ type: "nuban", currency: "NGN" });
   expect(calls.find((c) => c.url.endsWith("/transfer"))!.body).toMatchObject({
-    source: "balance", amount: 426500, recipient: "RCP_1", reference: "FKP-10001",
+    source: "balance", amount: 426500, recipient: "RCP_1", reference: "fkp-000000010001",
   });
   let payout = await t.run(async (ctx) => (await ctx.db.query("payouts").first())!);
   expect(payout).toMatchObject({ status: "pending", transferCode: "TRF_1", attempts: 1 });
   // The farm's recipient is kept for its next payout
   expect(await t.run(async (ctx) => (await ctx.db.query("payoutRecipients").collect()).map((r: any) => r.recipientCode))).toEqual(["RCP_1"]);
   // Paystack's webhook says it landed
-  await hook({ event: "transfer.success", data: { reference: "FKP-10001", transfer_code: "TRF_1", amount: 426500 } });
+  await hook({ event: "transfer.success", data: { reference: "fkp-000000010001", transfer_code: "TRF_1", amount: 426500 } });
   payout = await t.run(async (ctx) => (await ctx.db.query("payouts").first())!);
   expect(payout.status).toBe("sent");
   const farmEntries = await t.run(async (ctx) => (await ctx.db.query("ledgerEntries").withIndex("by_orderId", (q) => q.eq("orderId", orderId)).collect()).map((e) => [e.kind, e.status]));

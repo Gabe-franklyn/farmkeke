@@ -6,6 +6,8 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { mutation, query, type MutationCtx } from "../_generated/server";
 import { writeAudit } from "../lib/audit";
 import { requireStaff } from "../lib/auth";
+import { takeBank } from "./riderBank";
+import { paymentsHealth } from "../lib/paystack";
 import { BANKS, bankName } from "../lib/banks";
 import { normalizeNigerianPhone } from "../lib/phone";
 import { DAY } from "../lib/settings";
@@ -107,6 +109,7 @@ export const create = mutation({
     serviceAreaIds: v.array(v.id("serviceAreas")),
     // The portal adds riders for review: not dispatchable until approved
     pendingReview: v.optional(v.boolean()),
+    bankCheck: v.optional(v.id("riderBankChecks")),
     // The details staff take when adding a rider
     vehicleType: v.optional(riderVehicle),
     plateNumber: v.optional(v.string()),
@@ -118,6 +121,7 @@ export const create = mutation({
     const phone = cleanPhone(args.phone);
     const serviceAreaIds = await checkAreas(ctx, args.serviceAreaIds);
     const vehicle = {
+      ...(args.bankCheck ? await takeBank(ctx, args.bankCheck, staff._id) : {}),
       vehicleType: args.vehicleType,
       plateNumber: optionalText(args.plateNumber, 20)?.toUpperCase(),
       bikeModel: optionalText(args.bikeModel, 60),
@@ -226,7 +230,8 @@ export const get = query({
       guarantor: r.guarantor ?? null,
       bankCode: r.bankCode ?? null,
       bankName: r.bankName ?? null,
-      accountNumber: r.accountNumber ?? null,
+      accountNumber: r.accountNumber ? "****" + r.accountNumber.slice(-4) : null,
+      verified: !!r.recipientCode && r.recipientMode === paymentsHealth().keyMode,
       accountName: r.accountName ?? null,
       reviewStatus: reviewStatus(r),
       reviewNote: r.reviewNote ?? null,
@@ -268,6 +273,7 @@ export const saveProfile = mutation({
     plateNumber: v.optional(v.string()),
     bikeModel: v.optional(v.string()),
     guarantor: v.optional(v.object({ name: v.string(), phone: v.string(), address: v.string(), relationship: v.string() })),
+    bankCheck: v.optional(v.id("riderBankChecks")),
     bankCode: v.optional(v.string()),
     accountNumber: v.optional(v.string()),
     accountName: v.optional(v.string()),
@@ -306,11 +312,13 @@ export const saveProfile = mutation({
       if (!code || name === null) throw new ConvexError({ code: "UNKNOWN_BANK" });
       const number = (args.accountNumber ?? rider.accountNumber ?? "").replace(/\D/g, "");
       if (number.length !== 10) throw new ConvexError({ code: "INVALID_ACCOUNT_NUMBER" });
+      if (rider.recipientCode) throw new ConvexError({ code: "REVERIFY_BANK" });
       patch.bankCode = code;
       patch.bankName = name;
       patch.accountNumber = number;
       patch.accountName = optionalText(args.accountName ?? rider.accountName, 100);
     }
+    if (args.bankCheck) Object.assign(patch, await takeBank(ctx, args.bankCheck, staff._id));
     await ctx.db.patch("riders", rider._id, patch);
     await writeAudit(ctx, {
       actorId: staff._id,

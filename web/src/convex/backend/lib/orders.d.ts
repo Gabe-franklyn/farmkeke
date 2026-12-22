@@ -90,6 +90,7 @@ export declare function deliveredByShopper(ctx: MutationCtx, order: Doc<"orders"
     declineNote?: string | undefined;
     cancelReason?: string | undefined;
     riderId?: import("convex/values").GenericId<"riders"> | undefined;
+    riderPayoutId?: import("convex/values").GenericId<"riderPayouts"> | undefined;
     riderCollectAt?: number | undefined;
     disputeId?: import("convex/values").GenericId<"disputes"> | undefined;
     reviewedAt?: number | undefined;
@@ -179,6 +180,7 @@ export declare function readyAtFarm(ctx: MutationCtx, order: Doc<"orders">, acto
     declineNote?: string | undefined;
     cancelReason?: string | undefined;
     riderId?: import("convex/values").GenericId<"riders"> | undefined;
+    riderPayoutId?: import("convex/values").GenericId<"riderPayouts"> | undefined;
     riderCollectAt?: number | undefined;
     disputeId?: import("convex/values").GenericId<"disputes"> | undefined;
     reviewedAt?: number | undefined;
@@ -268,6 +270,7 @@ export declare function startPickupClock(ctx: MutationCtx, order: Doc<"orders">)
     declineNote?: string | undefined;
     cancelReason?: string | undefined;
     riderId?: import("convex/values").GenericId<"riders"> | undefined;
+    riderPayoutId?: import("convex/values").GenericId<"riderPayouts"> | undefined;
     riderCollectAt?: number | undefined;
     disputeId?: import("convex/values").GenericId<"disputes"> | undefined;
     reviewedAt?: number | undefined;
@@ -403,6 +406,7 @@ export declare function endWithFullRefund(ctx: MutationCtx, order: Doc<"orders">
     declineNote?: string | undefined;
     cancelReason?: string | undefined;
     riderId?: import("convex/values").GenericId<"riders"> | undefined;
+    riderPayoutId?: import("convex/values").GenericId<"riderPayouts"> | undefined;
     riderCollectAt?: number | undefined;
     disputeId?: import("convex/values").GenericId<"disputes"> | undefined;
     reviewedAt?: number | undefined;

@@ -222,7 +222,8 @@ export const release = mutation({
     if (amounts.amountKobo <= 0) throw new ConvexError({ code: "NOTHING_TO_SEND", ...amounts });
 
     const now = Date.now();
-    const reference = `FKP-${await nextCounter(ctx, "payout", 10001)}`;
+    const serial = await nextCounter(ctx, "payout", 10001);
+    const reference = paymentsLive() ? "fkp-" + String(serial).padStart(12,"0") : "FKP-" + serial;
     const provider = paymentsLive() ? ("paystack" as const) : ("simulated" as const);
     const payoutId = await ctx.db.insert("payouts", {
       farmId: farm._id,

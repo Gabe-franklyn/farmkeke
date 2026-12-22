@@ -23,6 +23,7 @@ export declare const create: import("convex/server").RegisteredMutation<"public"
     plateNumber?: string | undefined;
     bikeModel?: string | undefined;
     pendingReview?: boolean | undefined;
+    bankCheck?: import("convex/values").GenericId<"riderBankChecks"> | undefined;
     phone: string;
     name: string;
     reason: string;
@@ -70,6 +71,7 @@ export declare const get: import("convex/server").RegisteredQuery<"public", {
     bankCode: string | null;
     bankName: string | null;
     accountNumber: string | null;
+    verified: boolean;
     accountName: string | null;
     reviewStatus: "approved" | "rejected" | "pending";
     reviewNote: string | null;
@@ -114,6 +116,7 @@ export declare const saveProfile: import("convex/server").RegisteredMutation<"pu
         address: string;
         relationship: string;
     } | undefined;
+    bankCheck?: import("convex/values").GenericId<"riderBankChecks"> | undefined;
     reason: string;
     riderId: import("convex/values").GenericId<"riders">;
 }, Promise<null>>;

@@ -270,6 +270,7 @@ test("a payout Paystack refuses: marked failed, the farm is told, staff send it 
   vi.stubGlobal("fetch", async (url: string, init?: { body?: string }) => {
     const body = init?.body ? JSON.parse(init.body) : undefined;
     const ok = (data: unknown) => new Response(JSON.stringify({ status: true, message: "ok", data }), { status: 200 });
+    if (url.endsWith("/balance")) return ok([{ currency: "NGN", balance: 10_000_000 }]);
     if (url.endsWith("/transferrecipient")) return ok({ recipient_code: "RCP_A" });
     if (url.endsWith("/transfer")) {
       transfers.push(body);
@@ -318,8 +319,8 @@ test("a payout Paystack refuses: marked failed, the farm is told, staff send it 
   await finance.mutation(api.admin.payouts.retry, { payoutId, reason: "Topped up the balance" });
   await t.finishAllScheduledFunctions(vi.runAllTimers);
   payout = await t.run(async (ctx) => (await ctx.db.get(payoutId))!);
-  expect(payout).toMatchObject({ status: "sent", reference: "FKP-10001-2" });
-  expect(transfers.map((x) => x.reference)).toEqual(["FKP-10001", "FKP-10001-2"]);
+  expect(payout).toMatchObject({ status: "sent", reference: "fkp-000000010001-2" });
+  expect(transfers.map((x) => x.reference)).toEqual(["fkp-000000010001", "fkp-000000010001-2"]);
   await expect(finance.mutation(api.admin.payouts.retry, { payoutId, reason: "again" })).rejects.toThrow(/WRONG_STATUS/);
 });
 
@@ -642,11 +643,12 @@ test("a small farm share is held like any other (no ₦100 split minimum); one s
   expect(payouts[0]).toMatchObject({ status: "sent", amountKobo: 8975 });
 });
 
-test("Paystack's transfer webhooks: failed or reversed marks the payout failed and the farm is told; the cron re-sends a stalled one, then gives up", async () => {
+test("Paystack's transfer webhooks: failed or reversed marks the payout failed and the farm is told; an uncertain send stays pending until verified", async () => {
   process.env.PAYSTACK_SECRET_KEY = "sk_test_secret";
   let hang = false;
   vi.stubGlobal("fetch", async (url: string) => {
     const ok = (data: unknown) => new Response(JSON.stringify({ status: true, message: "ok", data }), { status: 200 });
+    if (url.endsWith("/balance")) return ok([{ currency: "NGN", balance: 10_000_000 }]);
     if (url.endsWith("/transferrecipient")) return ok({ recipient_code: "RCP_A" });
     if (url.endsWith("/transfer")) {
       if (hang) throw new Error("network down");
@@ -677,7 +679,7 @@ test("Paystack's transfer webhooks: failed or reversed marks the payout failed a
   // An unknown reference changes nothing
   await t.mutation(internal.payments.payouts.settleTransfer, { event: "transfer.success", reference: "FKP-99999" });
 
-  // Sent again, but the send stalls: the cron re-sends it, and after 5 tries marks it failed for staff
+  // An uncertain result stays pending until reconciled. No retry with a fresh reference.
   hang = true;
   await as(t, s.finance).mutation(api.admin.payouts.retry, { payoutId, reason: "New account" });
   for (let i = 0; i < 6; i++) {
@@ -686,7 +688,8 @@ test("Paystack's transfer webhooks: failed or reversed marks the payout failed a
     await t.mutation(internal.payments.processor.run, {});
   }
   await t.finishAllScheduledFunctions(vi.runAllTimers);
-  expect(await t.run(async (ctx) => (await ctx.db.get(payoutId))!)).toMatchObject({ status: "failed" });
+  expect(await t.run(async (ctx) => (await ctx.db.get(payoutId))!)).toMatchObject({ status: "pending", attempts: 2 });
+  await expect(as(t,s.finance).mutation(api.admin.payouts.retry,{payoutId,reason:"Uncertain"})).rejects.toThrow(/WRONG_STATUS/);
 });
 
 test("a shopper who hasn't confirmed can be reminded; a farmer with money still held can't delete their account", async () => {
@@ -704,4 +707,127 @@ test("a shopper who hasn't confirmed can be reminded; a farmer with money still 
   await t.mutation(internal.orders.system.flagUnconfirmed, {});
   expect(await t.run(async (ctx) => (await ctx.db.get(orderId))!.status)).toBe("completed");
   expect(await t.mutation(internal.accountsInternal.deleteUserData, { userId: s.farmerA.id })).toBe("waiting_for_orders");
+});
+
+test("verified rider, combined payout, permission and duplicate guards, reversal, insufficient funds, uncertain send and reconciliation", async () => {
+  const t = convexTest(schema, modules);
+  const s = await seed(t);
+  const finance = as(t, s.finance);
+  const admin = as(t, s.admin);
+  const buyer = as(t, s.account);
+  const ids = [await paidOrder(t, s, s.account, "delivery", 1), await paidOrder(t, s, s.account, "delivery", 1)];
+  const pickup = await paidOrder(t, s, s.account, "pickup", 1);
+  const riderId = (await t.run(async (ctx) => (await ctx.db.get(ids[0]))!)).riderId!;
+  let funds = 200000;
+  let uncertain = false;
+  const transfers: any[] = [];
+  vi.stubGlobal("fetch", async (url: string, opts?: { body?: string }) => {
+    const ok = (data: unknown) => new Response(JSON.stringify({ status: true, data }), { status: 200 });
+    if (url.includes("/bank/resolve")) return ok({ account_number: "0123456789", account_name: "A Rider" });
+    if (url.endsWith("/transferrecipient")) return ok({ recipient_code: "RCP_rider" });
+    if (url.endsWith("/balance")) return ok([{ currency: "NGN", balance: funds }]);
+    if (url.endsWith("/transfer")) {
+      const body = JSON.parse(opts!.body!);
+      transfers.push(body);
+      if (uncertain) throw new Error("timeout");
+      return ok({ ...body, status: "pending", transfer_code: "TRF_1" });
+    }
+    if (url.includes("/transfer/verify/")) return ok({ ...transfers.at(-1), status: "success", transfer_code: "TRF_2" });
+    return ok({});
+  });
+  process.env.PAYSTACK_SECRET_KEY = "sk_test_mock";
+  const bank = { bankCode: "058", accountNumber: "0123456789" };
+  await expect(buyer.action(api.admin.riderBank.verify, bank)).rejects.toThrow();
+  const check = await admin.action(api.admin.riderBank.verify, bank);
+  const save = { riderId, bankCheck: check.checkId, reason: "Verified by staff" };
+  await admin.mutation(api.admin.riders.saveProfile, save);
+  await expect(admin.mutation(api.admin.riders.saveProfile, save)).rejects.toThrow(/REVERIFY_BANK/);
+  const q = await finance.query(api.admin.riderPayouts.queue, {});
+  expect(q.groups).toHaveLength(1);
+  expect(q.groups[0]!.orders).toHaveLength(2);
+  const args = { riderId, orderIds: ids, grossKobo: 200000, netKobo: 199000, verifiedAt: q.groups[0]!.verifiedAt };
+  const release = api.admin.riderPayouts.release;
+  await expect(finance.mutation(release, args)).rejects.toThrow(/NOT_READY/);
+  for (const orderId of ids) {
+    await deliver(t, s, orderId);
+    await buyer.mutation(api.orders.consumer.confirmReceipt, { orderId });
+  }
+  await expect(as(t, s.support).mutation(release, args)).rejects.toThrow();
+  await expect(finance.mutation(release, { ...args, orderIds: [pickup] })).rejects.toThrow(/NOT_READY/);
+  await expect(finance.mutation(release, { ...args, netKobo: 200000 })).rejects.toThrow(/INVALID_AMOUNT/);
+  await expect(finance.mutation(release, { ...args, orderIds: [ids[0], ids[0]] })).rejects.toThrow(/NO_ORDERS/);
+  const reference = await finance.mutation(release, args);
+  await expect(finance.mutation(release, args)).rejects.toThrow(/NOT_READY/);
+  await t.finishAllScheduledFunctions(vi.runAllTimers);
+  expect(transfers).toHaveLength(1);
+  expect(transfers[0]).toMatchObject({ reference, amount: 199000, recipient: "RCP_rider", source: "balance" });
+  const order = await t.run(async (ctx) => (await ctx.db.get(ids[0]))!);
+  expect(order.escrow).toBe("held");
+  expect(order.payoutId).toBeUndefined();
+  const retryId = order.riderPayoutId!;
+  const read = () => t.run(async (ctx) => (await ctx.db.get(retryId))!);
+  const settle = internal.payments.riderTransfers.settle;
+  await t.mutation(settle, { reference, event: "transfer.success", amountKobo: 1 });
+  expect((await read()).status).toBe("pending");
+  await t.mutation(settle, { reference, event: "transfer.success", amountKobo: 199000 });
+  expect((await read()).status).toBe("sent");
+  await t.mutation(settle, { reference, event: "transfer.reversed" });
+  expect((await read()).status).toBe("reversed");
+  funds = 0;
+  const retry = { ...args, retryId, reason: "Verified reversal" };
+  await finance.mutation(release, retry);
+  await t.finishAllScheduledFunctions(vi.runAllTimers);
+  expect(transfers).toHaveLength(1);
+  expect((await read()).status).toBe("failed");
+  funds = 200000;
+  uncertain = true;
+  const next = await finance.mutation(release, retry);
+  await t.finishAllScheduledFunctions(vi.runAllTimers);
+  expect((await read()).status).toBe("pending");
+  await expect(finance.mutation(release, retry)).rejects.toThrow(/WRONG_STATUS/);
+  await finance.action(api.payments.riderTransfers.reconcile, { reference: next });
+  expect((await read()).status).toBe("sent");
+  expect(transfers).toHaveLength(2);
+});
+
+test("rider earnings follow the final assignment and wait for dispute review even after confirmation", async () => {
+  const t = convexTest(schema, modules);
+  const s = await seed(t);
+  const buyer = as(t, s.account),
+    admin = as(t, s.admin),
+    finance = as(t, s.finance);
+  const orderId = await paidOrder(t, s, s.account, "delivery", 1);
+  const original = (await t.run(async (ctx) => (await ctx.db.get(orderId))!)).riderId;
+  const other = await admin.mutation(api.admin.riders.create, {
+    name: "Second rider",
+    phone: "08035558888",
+    serviceAreaIds: [s.areaId],
+    reason: "Cover",
+  });
+  await admin.mutation(api.admin.dispatch.assignRider, { orderId, riderId: other, collectAt: Date.now() + 10000 });
+  await deliver(t, s, orderId);
+  await buyer.mutation(api.orders.consumer.confirmReceipt, { orderId });
+  const queue = async () => (await finance.query(api.admin.riderPayouts.queue, {})).groups;
+  expect((await queue())[0]).toMatchObject({ riderId: other, verifiedAt: 0, orders: [{ fee: 100000, stage: "Ready" }] });
+  expect((await queue()).some((g) => g.riderId === original)).toBe(false);
+  await expect(
+    finance.mutation(api.admin.riderPayouts.release, {
+      riderId: other,
+      orderIds: [orderId],
+      grossKobo: 100000,
+      netKobo: 99000,
+      verifiedAt: 0,
+    }),
+  ).rejects.toThrow(/REVERIFY_BANK/);
+  const { disputeId } = await buyer.mutation(api.disputes.open, {
+    orderId,
+    reason: "damaged",
+    itemIndexes: [0],
+    note: "Bruised",
+    photoIds: [],
+  });
+  expect((await queue())[0]!.orders[0]!.stage).toBe("Review");
+  await admin.mutation(api.admin.disputes.resolve, { disputeId, outcome: "released", reason: "Checked", note: "No damage found" });
+  expect((await queue())[0]!.orders[0]!.stage).toBe("Ready");
+  await t.finishAllScheduledFunctions(vi.runAllTimers);
 });

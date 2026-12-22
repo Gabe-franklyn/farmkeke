@@ -7,6 +7,7 @@ export declare const beginSend: import("convex/server").RegisteredMutation<"inte
     farmId: import("convex/values").GenericId<"farms">;
     provider: "paystack" | "simulated";
     amountKobo: number;
+    feeKobo: number;
     reference: string;
     recipientCode: string | null;
     accountName: string;

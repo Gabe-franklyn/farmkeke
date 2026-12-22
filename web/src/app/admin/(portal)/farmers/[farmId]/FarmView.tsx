@@ -129,7 +129,7 @@ export function FarmView({ farmId }: { farmId: string }) {
             />
             <div className="mt-3 flex flex-wrap gap-4">
               <Link href={adminRoutes.payouts} className="inline-flex text-sm font-semibold">
-                Payouts to farms
+                Payouts
               </Link>
               {(farm.owedKobo ?? 0) !== 0 ? (
                 <Link href={adminRoutes.moneyFarms} className="inline-flex text-sm font-semibold">

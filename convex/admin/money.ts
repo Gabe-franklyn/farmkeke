@@ -95,7 +95,8 @@ export const overview = query({
       heldOrders: stillHeld.length,
       // Farms with confirmed orders waiting for staff to pay them
       readyFarms: new Set(stillHeld.filter((o) => payoutState(o) === "ready").map((o) => o.farmId)).size,
-      payoutsFailed: payoutsFailed.length,
+      payoutsFailed: payoutsFailed.length + (await ctx.db.query("riderPayouts").withIndex("by_status", q=>q.eq("status","failed")).take(200)).length
+        + (await ctx.db.query("riderPayouts").withIndex("by_status", q=>q.eq("status","reversed")).take(200)).length,
       farmsNotReady: notReady.length,
       farmsWithProblem: notReady.filter((f) => f.subaccountError !== undefined).length,
       live: paymentsLive(),

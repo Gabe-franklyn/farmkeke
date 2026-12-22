@@ -1,19 +1,12 @@
 "use client";
 
-// Held payments (12 Dec 2026): Farmkeke holds each farm's share of a paid
-// order until someone confirms it arrived in good condition: the shopper
-// ("I've received it"), the code at the farm, or staff after calling the
-// shopper. Then staff pay the farm here, one Paystack transfer per farm for
-// all its confirmed orders. Paystack's transfer fee and anything the farm
-// owes for earlier refunds come off the payout. Nothing is paid on its own.
-//
-// Tabs: ready to pay (by farm), delivered but not confirmed (call the
-// shopper), problems reported, and payouts sent or failed (send again).
-import { useMutation, usePaginatedQuery, useQuery } from "convex/react";
+import { DeliveryCard, RiderAction, duty, useBalanceCheck, type Receipt } from "./RiderPayments";
+import { api } from "@/convex/api";
+import { useAction, useMutation, usePaginatedQuery, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { Phone } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useStaff } from "@/components/admin/context";
 import { CONFIRMED_VIA, ORDER_STATUS, PAYOUT_STATUS } from "@/components/admin/labels";
 import { adminRoutes } from "@/components/admin/routes";
@@ -21,7 +14,6 @@ import {
   ConfirmDialog,
   DataTable,
   FilterTabs,
-  LoadMore,
   Notice,
   PageHeader,
   Panel,
@@ -38,73 +30,210 @@ type Queue = FunctionReturnType<typeof admin.payouts.queue>;
 type ReadyFarm = Queue["ready"][number];
 type HeldOrder = Queue["unconfirmed"][number];
 type PayoutRow = FunctionReturnType<typeof admin.payouts.history>["page"][number];
+type Side = "all" | "farm" | "rider";
 type Show = "ready" | "unconfirmed" | "problems" | "sent";
-
 const SHOWS: Show[] = ["ready", "unconfirmed", "problems", "sent"];
+type Match = (names: string[], when: number) => boolean;
 
 export function PayoutsView() {
   const me = useStaff();
   const params = useSearchParams();
   const initial = params.get("show") as Show | null;
+  const [side, setSide] = useState<Side>("all");
   const [show, setShow] = useState<Show>(initial && SHOWS.includes(initial) ? initial : "ready");
-  const queue = useQuery(admin.payouts.queue, {});
+  const [search, setSearch] = useState("");
+  const [date, setDate] = useState("");
   const [message, setMessage] = useState<string | null>(null);
+  const queue = useQuery(admin.payouts.queue, {});
+  const riders = useQuery(admin.riderPayouts.queue, {});
   const canPay = me.can("payouts.release");
-
+  const match: Match = (names, when) =>
+    names.some((n) => n.toLowerCase().includes(search.trim().toLowerCase())) &&
+    (!date || new Date(when + 3600000).toISOString().slice(0, 10) === date);
+  if (!queue || !riders) return <TableSkeleton />;
+  const groups =
+    side === "farm" ? [] : riders.groups.map((g) => ({ ...g, orders: g.orders.filter((o) => match([g.name, o.number], o.date)) }));
+  const stage = show === "ready" ? "Ready" : show === "unconfirmed" ? "Awaiting confirmation" : "Review";
+  const visible = groups.map((g) => ({ ...g, orders: g.orders.filter((o) => o.stage === stage) })).filter((g) => g.orders.length);
+  const farms =
+    side === "rider"
+      ? []
+      : queue.ready.filter((f) => f.orders.some((o) => match([f.farmName, o.number], o.deliveredAt ?? o.paidAt ?? 0)));
+  const filterFarm = (o: HeldOrder) => side !== "rider" && match([o.farmName, o.number], o.deliveredAt ?? o.paidAt ?? 0);
+  const waiting = queue.unconfirmed.filter(filterFarm);
+  const problems = [...queue.problems, ...queue.onHold].filter(filterFarm);
+  const orders = riders.groups.flatMap((g) => g.orders);
+  const held = orders.reduce((s, o) => s + o.fee, 0);
+  const ready = orders.reduce((s, o) => s + (o.stage === "Ready" ? o.fee : 0), 0);
+  const reserve = queue.heldKobo + held + riders.refunds + riders.inFlight;
   return (
     <>
       <PageHeader
-        title="Payouts to farms"
-        description="Farmkeke holds each farm's share until the order is confirmed: by the shopper, by the code at the farm, or by you after calling the shopper. Then pay the farm here. Paystack's transfer fee, and anything the farm owes for earlier refunds, come off the payout. Nothing is paid automatically."
+        title="Payouts"
+        description="Review confirmed orders and release funds to farms and riders. Each recipient pays their own transfer fee."
         back={{ href: adminRoutes.money, label: "Money" }}
       />
-      {queue && !queue.live ? (
-        <div className="mb-4">
-          <Notice tone="pend">Test mode: no Paystack secret key is set on the server. Payouts are marked sent without moving real money.</Notice>
-        </div>
-      ) : null}
-      {message ? (
+      <Balance
+        reserve={reserve}
+        incomplete={queue.capped || riders.capped}
+        refunds={riders.refunds}
+        held={queue.heldKobo}
+        delivery={held}
+      />
+      <div className="mb-5 grid grid-cols-4 gap-3 m:grid-cols-2">
+        <Stat label="Farm earnings ready" value={naira(queue.readyKobo)} />
+        <Stat label="Confirmed delivery fees" value={naira(ready)} />
+        <Stat label="Processing" value={naira(riders.processing)} />
+        <Stat label="Failed or reversed" value={naira(riders.failed)} />
+      </div>
+      {message && (
         <div className="mb-4">
           <Notice tone="ok">{message}</Notice>
         </div>
-      ) : null}
-      {queue === undefined ? (
-        <TableSkeleton />
-      ) : (
-        <>
-          <div className="mb-6 grid grid-cols-4 gap-4 m:grid-cols-2">
-            <Stat label="Held for farms" value={naira(queue.heldKobo)} />
-            <Stat label={`Ready to pay · ${plural(queue.ready.length, "farm")}`} value={naira(queue.readyKobo)} />
-            <Stat label={`Delivered, not confirmed · ${queue.unconfirmed.length}`} value={naira(sum(queue.unconfirmed))} />
-            <Stat label={`On the way to shoppers · ${queue.onTheWay}`} value={naira(queue.onTheWayKobo)} />
-          </div>
-          {queue.capped ? (
-            <div className="mb-4">
-              <Notice tone="pend">Showing the first 2,000 held orders. Pay the oldest farms first; the rest appear as these clear.</Notice>
-            </div>
-          ) : null}
-          <FilterTabs
-            label="Show"
-            value={show}
-            onChange={setShow}
-            tabs={[
-              { key: "ready", label: "Ready to pay", count: queue.ready.length },
-              { key: "unconfirmed", label: "Delivered, not confirmed", count: queue.unconfirmed.length },
-              { key: "problems", label: "Problem reported", count: queue.problems.length + queue.onHold.length },
-              { key: "sent", label: "Sent and failed" },
-            ]}
-          />
-          {show === "ready" ? <ReadyList farms={queue.ready} canPay={canPay} onDone={setMessage} /> : null}
-          {show === "unconfirmed" ? <Unconfirmed orders={queue.unconfirmed} canPay={canPay} onDone={setMessage} /> : null}
-          {show === "problems" ? <Problems orders={[...queue.problems, ...queue.onHold]} /> : null}
-        </>
       )}
-      {show === "sent" ? <History canPay={canPay} onDone={setMessage} /> : null}
+      <FilterTabs
+        label="Recipients"
+        value={side}
+        onChange={setSide}
+        tabs={[
+          { key: "all", label: "All payouts" },
+          { key: "farm", label: "Farmers" },
+          { key: "rider", label: "Riders" },
+        ]}
+      />
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <input
+          type="search"
+          aria-label="Find payouts"
+          placeholder="Name, order or transfer reference"
+          className="min-w-0 flex-1 rounded-xl border border-line bg-surface p-3 text-sm"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <input
+          type="date"
+          aria-label="Delivery date or history creation date in Lagos"
+          className="rounded-xl border border-line bg-surface p-3 text-sm"
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+        />
+      </div>
+      <FilterTabs
+        label="Show"
+        value={show}
+        onChange={setShow}
+        tabs={[
+          { key: "ready", label: "Ready to pay" },
+          { key: "unconfirmed", label: "Awaiting confirmation" },
+          { key: "problems", label: "Review" },
+          { key: "sent", label: "History & retries" },
+        ]}
+      />
+      {show === "sent" ? (
+        <History side={side} match={match} canPay={canPay} onDone={setMessage} />
+      ) : (
+        <div className="grid min-w-0 gap-4">
+          {show === "ready" && farms.length > 0 && (
+            <>
+              {(search || date) && (
+                <Notice tone="pend">Each matching farm includes all its ready orders. Check the full list before paying.</Notice>
+              )}
+              <ReadyList farms={farms} canPay={canPay} onDone={setMessage} />
+            </>
+          )}
+          {show === "unconfirmed" && waiting.length > 0 && <Unconfirmed orders={waiting} canPay={canPay} onDone={setMessage} />}
+          {show === "problems" && problems.length > 0 && <Problems orders={problems} />}
+          {visible.map((g) => (
+            <DeliveryCard key={g.riderId} group={g} canPay={canPay} onDone={setMessage} />
+          ))}
+          {!visible.length && !(show === "ready" ? farms : show === "unconfirmed" ? waiting : problems).length && (
+            <Panel>No matching payouts in this view.</Panel>
+          )}
+        </div>
+      )}
     </>
   );
 }
 
-const sum = (orders: { shareKobo: number }[]) => orders.reduce((s, o) => s + o.shareKobo, 0);
+function Balance({
+  reserve,
+  incomplete,
+  refunds,
+  held,
+  delivery,
+}: {
+  reserve: number;
+  incomplete: boolean;
+  refunds: number;
+  held: number;
+  delivery: number;
+}) {
+  const read = useAction(api.payments.riderTransfers.balance);
+  const [data, setData] = useState<{ amount: number | null; mode: string; at: number }>();
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let active = true;
+    const run = () =>
+      read({})
+        .then((r) => {
+          if (active) setData({ ...r, at: Date.now() });
+        })
+        .catch(() => {
+          if (active) setData({ amount: null, mode: "unknown", at: Date.now() });
+        });
+    void run();
+    const interval = setInterval(() => {
+      if (!document.hidden) void run();
+    }, 60000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, [read]);
+  return (
+    <div className="mb-4 rounded-2xl bg-forest p-5 text-white">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div className="text-sm">Paystack balance · {data?.mode ?? "checking"}</div>
+          <strong className="text-2xl">{!data ? "Checking…" : data.amount === null ? "Unavailable" : naira(data.amount)}</strong>
+        </div>
+        {data?.amount != null && !incomplete && (
+          <div>
+            <div className="text-sm">Estimate after reserves</div>
+            <strong className="text-2xl">{naira(data.amount - reserve)}</strong>
+          </div>
+        )}
+        <Button
+          size="sm"
+          variant="lime"
+          loading={busy}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              setData({ ...(await read({})), at: Date.now() });
+            } catch {
+              setData({ amount: null, mode: "unknown", at: Date.now() });
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          Refresh
+        </Button>
+      </div>
+      <p className="mt-3 text-sm">
+        Farms {naira(held)} · Riders {naira(delivery)} · Refunds {naira(refunds)} · Outstanding transfers{" "}
+        {naira(reserve - held - delivery - refunds)}
+      </p>
+      <p className="mt-2 text-xs">
+        {data && "Checked " + dateTime(data.at) + ". "}Unsettled collections are excluded. Reserves may include debits already
+        processing. Check Paystack before withdrawing.
+      </p>
+      {incomplete && <p>Queue limit reached. Totals are partial, so the remaining balance estimate is hidden.</p>}
+      {data && data.mode !== "live" && <p>Live balance unavailable. Check Paystack settings before paying.</p>}
+    </div>
+  );
+}
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
@@ -117,6 +246,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 /** Ready to pay: one card per farm, one button per farm. */
 function ReadyList({ farms, canPay, onDone }: { farms: ReadyFarm[]; canPay: boolean; onDone: (m: string) => void }) {
+  const check = useBalanceCheck();
   const release = useMutation(admin.payouts.release);
   const [paying, setPaying] = useState<ReadyFarm | null>(null);
   if (farms.length === 0) {
@@ -131,7 +261,7 @@ function ReadyList({ farms, canPay, onDone }: { farms: ReadyFarm[]; canPay: bool
       {farms.map((f) => (
         <Panel
           key={f.farmId}
-          title={f.farmName}
+          title={"Farmer · " + f.farmName}
           description={`${f.bankName} ••${f.accountLast4} · ${f.accountName}`}
           actions={
             canPay ? (
@@ -156,7 +286,8 @@ function ReadyList({ farms, canPay, onDone }: { farms: ReadyFarm[]; canPay: bool
           {!f.canRelease ? (
             <div className="px-6 pb-3 m:px-4">
               <Notice tone="pend">
-                Nothing to send yet: what the farm owes, plus the fee, is more than these orders. It stays held until the farm has more confirmed orders.
+                Nothing to send yet: what the farm owes, plus the fee, is more than these orders. It stays held until the farm has more
+                confirmed orders.
               </Notice>
             </div>
           ) : null}
@@ -187,8 +318,11 @@ function ReadyList({ farms, canPay, onDone }: { farms: ReadyFarm[]; canPay: bool
         variant="lime"
         onConfirm={async () => {
           if (!paying) return;
+          await check(paying.amountKobo, paying.feeKobo);
           const r = await release({ farmId: paying.farmId, orderIds: paying.orders.map((o) => o.orderId) });
-          onDone(`${r.reference}: ${naira(r.amountKobo)} is on its way to ${paying.farmName}. The status updates when Paystack confirms it.`);
+          onDone(
+            `${r.reference}: ${naira(r.amountKobo)} is on its way to ${paying.farmName}. The status updates when Paystack confirms it.`,
+          );
         }}
       >
         {paying ? (
@@ -209,6 +343,12 @@ function ReadyList({ farms, canPay, onDone }: { farms: ReadyFarm[]; canPay: bool
             ) : null}
             <dt className="text-muted">Paystack transfer fee</dt>
             <dd className="m-0 text-right">−{naira(paying.feeKobo)}</dd>
+            {!!duty(paying.amountKobo) && (
+              <>
+                <dt>Additional stamp duty</dt>
+                <dd>{naira(duty(paying.amountKobo))}</dd>
+              </>
+            )}
             <dt className="font-semibold">The farm receives</dt>
             <dd className="m-0 text-right font-semibold">{naira(paying.amountKobo)}</dd>
           </dl>
@@ -221,7 +361,9 @@ function ReadyList({ farms, canPay, onDone }: { farms: ReadyFarm[]; canPay: bool
 function orderColumns(kind: "ready" | "unconfirmed" | "problems"): Column<HeldOrder | ReadyFarm["orders"][number]>[] {
   return [
     { key: "n", label: "Order", render: (o) => o.number },
-    ...(kind !== "ready" ? [{ key: "farm", label: "Farm", render: (o: HeldOrder | ReadyFarm["orders"][number]) => ("farmName" in o ? o.farmName : "") }] : []),
+    ...(kind !== "ready"
+      ? [{ key: "farm", label: "Farm", render: (o: HeldOrder | ReadyFarm["orders"][number]) => ("farmName" in o ? o.farmName : "") }]
+      : []),
     { key: "share", label: "Farm's share", render: (o) => <strong>{naira(o.shareKobo)}</strong> },
     {
       key: "shopper",
@@ -230,7 +372,10 @@ function orderColumns(kind: "ready" | "unconfirmed" | "problems"): Column<HeldOr
         <span>
           {o.shopperName}
           {o.shopperPhone ? (
-            <a href={`tel:${o.shopperPhone}`} className="flex items-center gap-1 text-xs text-muted underline-offset-2 hover:underline">
+            <a
+              href={`tel:${o.shopperPhone}`}
+              className="flex items-center gap-1 text-xs text-muted underline-offset-2 hover:underline"
+            >
               <Phone aria-hidden className="size-3" />
               {o.shopperPhone}
             </a>
@@ -302,8 +447,8 @@ function Unconfirmed({ orders, canPay, onDone }: { orders: HeldOrder[]; canPay: 
     <>
       <div className="mb-4">
         <Notice tone="info">
-          These were delivered or collected, but the shopper hasn&apos;t confirmed. Call them to check everything arrived in good condition. If they report a problem
-          instead, it moves to Problem reported.
+          These were delivered or collected, but the shopper hasn&apos;t confirmed. Call them to check everything arrived in good
+          condition. If they report a problem instead, it moves to Problem reported.
         </Notice>
       </div>
       <Panel padded={false}>
@@ -344,7 +489,8 @@ function Problems({ orders }: { orders: HeldOrder[] }) {
     <>
       <div className="mb-4">
         <Notice tone="info">
-          Money stays held while a problem is open. Decide it from Disputes: a refund comes out of the farm&apos;s held share, and whatever is left becomes ready to pay.
+          Money stays held while a problem is open. Decide it from Disputes: a refund comes out of the farm&apos;s held share, and
+          whatever is left becomes ready to pay.
         </Notice>
       </div>
       <Panel padded={false}>
@@ -361,98 +507,150 @@ function Problems({ orders }: { orders: HeldOrder[] }) {
   );
 }
 
-function History({ canPay, onDone }: { canPay: boolean; onDone: (m: string) => void }) {
-  const rows = usePaginatedQuery(admin.payouts.history, {}, { initialNumItems: 30 });
-  const retry = useMutation(admin.payouts.retry);
+type Row = (PayoutRow & { kind: "farm" }) | (Receipt & { kind: "rider" });
+function History({ side, match, canPay, onDone }: { side: Side; match: Match; canPay: boolean; onDone: (message: string) => void }) {
+  const farms = usePaginatedQuery(admin.payouts.history, side === "rider" ? "skip" : {}, { initialNumItems: 30 });
+  const riders = usePaginatedQuery(admin.riderPayouts.history, side === "farm" ? "skip" : {}, { initialNumItems: 30 });
+  const [status, setStatus] = useState("all");
   const [retrying, setRetrying] = useState<PayoutRow | null>(null);
-  const columns: Column<PayoutRow>[] = [
+  const retry = useMutation(admin.payouts.retry);
+  const reconcile = useAction(api.payments.riderTransfers.reconcile);
+  const check = useBalanceCheck();
+  const rows: Row[] = [
+    ...farms.results.map((f) => ({ ...f, kind: "farm" as const })),
+    ...riders.results.map((r) => ({ ...r, kind: "rider" as const })),
+  ]
+    .filter(
+      (p) =>
+        (status === "all" || status === p.status) &&
+        match([p.reference, ...(p.kind === "farm" ? [p.farmName, ...p.orderNumbers] : [p.name, ...p.numbers])], p.createdAt),
+    )
+    .sort((a, b) => b.createdAt - a.createdAt);
+  const columns: Column<Row>[] = [
     {
-      key: "ref",
-      label: "Payout",
+      key: "recipient",
+      label: "Recipient",
       render: (p) => (
-        <span>
-          <strong>{p.reference}</strong>
-          <span className="block text-xs text-subtle">{p.farmName}</span>
-        </span>
+        <div>
+          <strong>{p.kind === "farm" ? p.farmName : p.name}</strong>
+          <div className="text-xs text-muted">
+            {p.kind === "farm" ? "Farmer" : "Rider"} · {p.reference}
+          </div>
+          <div className="text-xs">{p.kind === "farm" ? p.bankName + " ••" + p.accountLast4 : p.bank}</div>
+        </div>
       ),
     },
-    { key: "amt", label: "Sent", render: (p) => <strong>{naira(p.amountKobo)}</strong> },
     {
-      key: "sum",
-      label: "Made up of",
-      className: "min-w-[200px]",
+      key: "amount",
+      label: "Net payout",
       render: (p) => (
-        <span className="text-xs text-muted">
-          {naira(p.grossKobo)} for {p.orderNumbers.join(", ") || "–"}
-          {p.debtKobo > 0 ? `, −${naira(p.debtKobo)} owed` : p.debtKobo < 0 ? `, +${naira(-p.debtKobo)} credit` : ""}
-          {p.feeKobo > 0 ? `, −${naira(p.feeKobo)} fee` : ""}
-        </span>
+        <div>
+          <strong>{naira(p.amountKobo)}</strong>
+          <div className="text-xs text-muted">
+            Gross {naira(p.grossKobo)} · Fee {naira(p.feeKobo)}
+          </div>
+          {p.kind === "farm" && !!p.debtKobo && <div>Debt adjustment {naira(p.debtKobo)}</div>}
+          <div className="text-xs">{(p.kind === "farm" ? p.orderNumbers : p.numbers).join(", ")}</div>
+        </div>
       ),
     },
     {
       key: "status",
       label: "Status",
       render: (p) => (
-        <span className="flex flex-col gap-1">
-          <span className="flex flex-wrap gap-1.5">
-            <StatusBadge map={PAYOUT_STATUS} status={p.status} />
-            {p.simulated ? <span className="badge b-grey">Test</span> : null}
-          </span>
-          {p.failureReason ? <span className="text-xs text-err">{p.failureReason}</span> : null}
-        </span>
+        <div>
+          <StatusBadge map={{ ...PAYOUT_STATUS, reversed: ["b-err", "Reversed"] }} status={p.status} />
+          {(p.kind === "rider" ? p.mode !== "live" : p.simulated) && " Test"}
+          <div className="text-xs text-err">{p.kind === "rider" ? p.failure : p.failureReason}</div>
+        </div>
       ),
     },
-    { key: "bank", label: "Bank", render: (p) => `${p.bankName} ••${p.accountLast4}` },
     {
-      key: "at",
-      label: "Paid",
+      key: "time",
+      label: "Recorded",
       render: (p) => (
-        <span>
+        <div>
           {dateTime(p.sentAt ?? p.createdAt)}
-          {p.releasedByName ? <span className="block text-xs text-subtle">by {p.releasedByName}</span> : null}
-        </span>
+          <div className="text-xs text-muted">{p.kind === "farm" ? p.releasedByName : p.staff}</div>
+        </div>
       ),
     },
-    ...(canPay
-      ? [
-          {
-            key: "act",
-            label: "Action",
-            render: (p: PayoutRow) =>
-              p.status === "failed" ? (
-                <Button size="sm" variant="ghost" onClick={() => setRetrying(p)}>
-                  Send again
-                </Button>
-              ) : null,
-          },
-        ]
-      : []),
+    {
+      key: "action",
+      label: "Action",
+      render: (p) =>
+        !canPay ? null : p.kind === "rider" ? (
+          <RiderAction row={p} onDone={onDone} />
+        ) : p.status === "failed" ? (
+          <Button size="sm" variant="ghost" onClick={() => setRetrying(p)}>
+            Retry
+          </Button>
+        ) : p.status === "pending" && !p.simulated ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={async () => {
+              try {
+                onDone(await reconcile({ reference: p.reference }));
+              } catch {
+                onDone("Check this transfer in Paystack before proceeding.");
+              }
+            }}
+          >
+            Check status
+          </Button>
+        ) : null,
+    },
   ];
   return (
     <>
+      <FilterTabs
+        label="Transfer status"
+        value={status}
+        onChange={setStatus}
+        tabs={[
+          { key: "all", label: "All" },
+          { key: "pending", label: "Processing" },
+          { key: "sent", label: "Sent" },
+          { key: "failed", label: "Failed" },
+          { key: "reversed", label: "Reversed" },
+        ]}
+      />
       <Panel padded={false}>
-        {rows.status === "LoadingFirstPage" ? (
-          <TableSkeleton />
-        ) : (
-          <DataTable caption="Payouts" columns={columns} rows={rows.results as PayoutRow[]} rowKey={(p) => p._id} empty="No payouts yet." />
-        )}
+        <DataTable
+          caption="Payouts"
+          columns={columns}
+          rows={rows}
+          rowKey={(p) => p._id}
+          empty="No matching payouts in loaded history."
+        />
       </Panel>
-      <LoadMore status={rows.status} onMore={() => rows.loadMore(30)} />
+      {(farms.status === "CanLoadMore" || riders.status === "CanLoadMore") && (
+        <Button
+          variant="ghost"
+          onClick={() => {
+            if (farms.status === "CanLoadMore") farms.loadMore(30);
+            if (riders.status === "CanLoadMore") riders.loadMore(30);
+          }}
+        >
+          Load older transfers
+        </Button>
+      )}
       <ReasonDialog
-        open={retrying !== null}
+        open={!!retrying}
         onClose={() => setRetrying(null)}
-        title={retrying ? `Send ${retrying.reference} to ${retrying.farmName} again` : ""}
+        title={retrying ? "Retry " + retrying.reference : ""}
         description={
-          retrying
-            ? `First check Paystack's Transfers page for ${retrying.reference}. If it already went through there, don't send it again. It goes to the farm's current bank account.`
-            : undefined
+          retrying &&
+          `Confirm the original transfer failed in Paystack. Send ${naira(retrying.amountKobo)} to ${retrying.farmName} using the farm’s current account.`
         }
         confirmLabel="Send again"
         variant="lime"
         onConfirm={async (reason) => {
           if (!retrying) return;
+          await check(retrying.amountKobo, retrying.feeKobo);
           await retry({ payoutId: retrying._id, reason });
-          onDone("Sending again. The status updates when Paystack replies.");
+          onDone("Transfer submitted. Check the status before taking further action.");
         }}
       />
     </>

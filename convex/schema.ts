@@ -821,6 +821,7 @@ export default defineSchema({
     cancelReason: v.optional(v.string()),
     // Dispatch (Phase 3b)
     riderId: v.optional(v.id("riders")),
+    riderPayoutId: v.optional(v.id("riderPayouts")),
     riderCollectAt: v.optional(v.number()),
     disputeId: v.optional(v.id("disputes")),
     reviewedAt: v.optional(v.number()),
@@ -841,6 +842,7 @@ export default defineSchema({
     // Held payments: a farm's orders still waiting to be paid out
     .index("by_farmId_and_escrow", ["farmId", "escrow"])
     .index("by_status", ["status"])
+    .index("by_unpaid_delivery", ["riderPayoutId", "fulfilment", "paidAt"])
     .index("by_riderId", ["riderId"])
     // W-23 slot capacity: delivery orders per day and area
     .index("by_window_day_and_address_serviceAreaId", ["window.day", "address.serviceAreaId"])
@@ -857,7 +859,25 @@ export default defineSchema({
   }).index("by_orderId", ["orderId"]),
 
   // A-55 Farmkeke riders (managed in Phase 3b).
+  riderBankChecks: defineTable({
+    staffId: v.id("users"), bankName: v.string(), bankCode: v.string(),
+    accountName: v.string(), accountNumber: v.string(), recipientCode: v.string(),
+    mode: v.string(),
+  }),
+  riderPayouts: defineTable({
+    riderId: v.id("riders"), riderName: v.string(), releasedBy: v.id("users"),
+    reference: v.string(), status: v.union(payoutStatus, v.literal("reversed")),
+    orders: v.array(v.object({ orderId: v.id("orders"), number: v.string(), fee: v.number() })),
+    grossKobo: v.number(), feeKobo: v.number(), amountKobo: v.number(),
+    accountName: v.string(), accountLast4: v.string(), bankName: v.string(),
+    recipientCode: v.string(), mode: v.string(), attempts: v.number(),
+    startedAt: v.optional(v.number()), sentAt: v.optional(v.number()),
+    transferCode: v.optional(v.string()), failureReason: v.optional(v.string()),
+  }).index("by_reference", ["reference"]).index("by_status", ["status"]),
   riders: defineTable({
+    recipientCode: v.optional(v.string()),
+    recipientMode: v.optional(v.string()),
+    bankVerifiedAt: v.optional(v.number()),
     name: v.string(),
     phone: v.string(),
     serviceAreaIds: v.array(v.id("serviceAreas")),

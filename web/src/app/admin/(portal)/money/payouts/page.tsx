@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PayoutsView } from "./PayoutsView";
 
-export const metadata: Metadata = { title: "Payouts to farms" };
+export const metadata: Metadata = { title: "Payouts" };
 // Behind the staff gate, which only renders on the client (see the layout).
 export const instant = false;
 

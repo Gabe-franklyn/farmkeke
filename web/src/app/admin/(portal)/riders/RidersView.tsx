@@ -17,6 +17,7 @@ import { admin } from "@/convex/admin";
 import type { Id } from "@/convex/api";
 import type { RiderRow, Vehicle } from "@/convex/returns/adminOps";
 import { displayPhone } from "@/lib/format";
+import { useRiderBank } from "./RiderBank";
 import { AreaChecklist } from "./AreaChecklist";
 
 type Tab = "pending" | "active" | "off" | "rejected";
@@ -66,6 +67,7 @@ export function RidersView() {
   const [dayStart] = useState(startOfToday);
   const riders = useQuery(admin.riders.list, { dayStart });
   const areas = useQuery(admin.areas.listAllServiceAreas, {});
+  const bank = useRiderBank();
   const create = useMutation(admin.riders.create);
   const [tab, setTab] = useState<Tab>("active");
   const [adding, setAdding] = useState(false);
@@ -92,6 +94,7 @@ export function RidersView() {
               variant="lime"
               icon={<Plus aria-hidden className="size-[18px]" />}
               onClick={() => {
+                bank.reset();
                 setName("");
                 setPhone("");
                 setAreaIds([]);
@@ -128,7 +131,7 @@ export function RidersView() {
         open={adding}
         onClose={() => setAdding(false)}
         title="Add a rider"
-        description="Name, phone, vehicle and the areas they work in are what's needed. Photo, ID, guarantor and bank details can be added on the next page. They can take deliveries once the profile is approved."
+        description="Name, phone, vehicle and the areas they work in are what's needed. Photo, ID and guarantor details can be added on the next page. They can take deliveries once the profile is approved."
         label="Note"
         optional
         confirmLabel="Add and continue"
@@ -140,6 +143,7 @@ export function RidersView() {
             name,
             phone,
             serviceAreaIds: areaIds,
+            bankCheck: bank.checked(),
             pendingReview: true,
             vehicleType: vehicle,
             plateNumber: plate || undefined,
@@ -163,6 +167,7 @@ export function RidersView() {
           <TextField label="Bike model" value={model} onChange={(e) => setModel(e.target.value)} placeholder="Bajaj Boxer 150" />
         </div>
         <AreaChecklist areas={areas ?? []} value={areaIds} onChange={setAreaIds} />
+        {bank.fields}
       </ReasonDialog>
     </>
   );
