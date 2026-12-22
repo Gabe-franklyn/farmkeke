@@ -1,11 +1,7 @@
 "use client";
 
-// App Store / Google Play buttons (landing hero and closing section, W-83, shop
-// app banner). PRD rules:
-//  - On phone browsers only the matching store shows (Google Play on Android,
-//    App Store on iPhone); computers see both.
-//  - Until the apps are published the buttons read "Coming soon to …" and lead
-//    to the Get the app page. Store links come from appConfig (set by staff).
+// Phones show their own store. Computers show both. Use the public iOS
+// listing from first paint, with staff-configured store links taking priority.
 import { useQuery } from "convex/react";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
@@ -82,7 +78,7 @@ export function StoreButtons({ className }: { className?: string }) {
   const config = useQuery(api.appConfig.get, {});
   return (
     <div className={`flex flex-wrap gap-3 m:grid m:grid-cols-[repeat(auto-fit,minmax(0,1fr))] m:gap-2.5 ${className ?? ""}`}>
-      {platform !== "android" ? <StoreButton store="apple" url={config?.iosStoreUrl} /> : null}
+      {platform !== "android" ? <StoreButton store="apple" url={config?.iosStoreUrl?.trim() || routes.appStore} /> : null}
       {platform !== "iphone" ? <StoreButton store="play" url={config?.androidStoreUrl} /> : null}
     </div>
   );

@@ -9,6 +9,7 @@ export const routes = {
   buyerProtection: "/buyer-protection",
   pickupLocations: "/pickup-locations",
   getTheApp: "/get-the-app",
+  appStore: "https://apps.apple.com/ng/app/farmkeke/id6847412639",
   about: "/about",
   help: "/help",
   contact: "/contact",

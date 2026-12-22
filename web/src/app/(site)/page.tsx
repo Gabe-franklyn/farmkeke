@@ -542,7 +542,7 @@ export default function Landing() {
             <h2 id="app-h" className={`${L.h2} m-0`}>
               Fresh produce, a tap away
             </h2>
-            <p className={`${sub} max-w-[420px]`}>The fastest way to shop, follow your orders and chat with farmers. Free on iPhone and Android.</p>
+            <p className={`${sub} max-w-[420px]`}>Shop, follow your orders and chat with farmers. The Farmkeke app is free to download.</p>
             <StoreButtons className="mt-2.5 m:mt-1 m:w-full" />
             <div className="mt-[18px] flex items-center gap-3.5 self-start rounded-2xl bg-surface p-3 shadow-[inset_0_0_0_1px_#ECEDE8] m:hidden">
               <QrCode size={84} />

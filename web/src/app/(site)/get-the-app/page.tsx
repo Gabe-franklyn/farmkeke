@@ -12,7 +12,7 @@ import { routes } from "@/lib/routes";
 export const metadata: Metadata = {
   title: "Get the app",
   description:
-    "Download Farmkeke free on Android and iPhone. Shop faster, get instant order updates and chat with farmers.",
+    "Download Farmkeke for free on the App Store. Shop faster, get instant order updates and chat with farmers.",
 };
 
 const FEATURES: Array<[LucideIcon, string, string]> = [
@@ -35,7 +35,7 @@ export default function GetTheAppPage() {
             <Eyebrow icon={Smartphone}>The Farmkeke app</Eyebrow>
             <h1 className={S.h1}>Fresh produce, a tap away</h1>
             <p className={`${leadSize} text-[#3F4A37]`}>
-              Free on Android and iPhone. Shop faster, get instant order updates and chat with farmers.
+              Shop faster, get instant order updates and chat with farmers. The app is free to download.
             </p>
             <StoreButtons className="m:w-full" />
             <div className="mt-2.5 flex items-center gap-[18px] rounded-[20px] bg-surface py-4 pr-[18px] pl-4 shadow-[inset_0_0_0_1px_#DCE6CB] m:hidden">
@@ -88,9 +88,9 @@ export default function GetTheAppPage() {
           <div className={`${S.card} flex items-start gap-[18px] p-8 m:gap-3 m:p-4`}>
             <Tile icon={Smartphone} />
             <div>
-              <h2 className={S.h3}>Works on most phones</h2>
+              <h2 className={S.h3}>Downloading on iPhone?</h2>
               <p className="m-0 mt-1.5 text-sm leading-6 text-muted m:mt-1 m:text-[13px] m:leading-5">
-                Android 8 or newer, and iPhone with iOS 15 or newer. The app is small and works on slower connections.
+                Farmkeke requires iOS 16.4 or later. You can check your iOS version under Settings, General, then About.
               </p>
             </div>
           </div>

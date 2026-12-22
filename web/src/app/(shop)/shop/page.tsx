@@ -3,8 +3,8 @@
 import { ShieldCheck, Smartphone, Truck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { StoreButtons } from "@/components/brand/StoreButtons";
 import { CategoryBar } from "@/components/layout/CategoryBar";
-import { ButtonLink } from "@/components/ui/Button";
 import { getHome, siteUrl } from "@/components/shop/data";
 import { HomeNearYou } from "@/components/shop/HomeNearYou";
 import { PromoBanner } from "@/components/shop/PromoBanner";
@@ -80,14 +80,7 @@ export default async function ShopHome() {
               <h2 className="h3">Shop faster in the Farmkeke app</h2>
               <p className="sm mt-1">Get order updates, chat with farmers and reorder in a tap.</p>
             </div>
-            <div className="flex flex-wrap gap-3 m:grid m:w-full m:grid-cols-2 m:gap-2">
-              <ButtonLink href={routes.getTheApp} variant="dark">
-                App Store
-              </ButtonLink>
-              <ButtonLink href={routes.getTheApp} variant="dark">
-                Google Play
-              </ButtonLink>
-            </div>
+            <StoreButtons className="m:w-full" />
           </div>
         </section>
       </div>
