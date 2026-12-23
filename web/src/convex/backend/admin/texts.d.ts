@@ -1,3 +1,6 @@
+import { type TermiiBalance } from "../lib/sms";
+export declare const checkBalanceAccess: import("convex/server").RegisteredQuery<"internal", {}, Promise<null>>;
+export declare const balance: import("convex/server").RegisteredAction<"public", {}, Promise<TermiiBalance>>;
 export declare const list: import("convex/server").RegisteredQuery<"public", {
     delivery?: "delivered" | "failed" | "pending" | undefined;
     paginationOpts: {

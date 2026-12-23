@@ -17,6 +17,44 @@ import { normalizeNigerianPhone } from "./phone";
 
 /** Whether texts actually go out (a Termii key is set and sending isn't paused). */
 export const smsConfigured = () => Boolean(env.TERMII_API_KEY) && env.SMS_ENABLED !== "false";
+const termiiBase = () => (env.TERMII_BASE_URL ?? "https://v3.api.termii.com").replace(/\/+$/, "");
+
+export type TermiiBalance =
+  | { status: "ok"; balance: number; currency: string; checkedAt: number }
+  | { status: "unconfigured" | "unauthorised" | "unavailable" };
+
+/** The wallet remains readable even when outgoing messages are paused. */
+export async function readTermiiBalance(): Promise<TermiiBalance> {
+  const apiKey = env.TERMII_API_KEY;
+  if (!apiKey) return { status: "unconfigured" };
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  try {
+    // Termii requires a query-string key. Never log the URL, exceptions or response body.
+    const url = new URL(`${termiiBase()}/api/get-balance`);
+    if (url.protocol !== "https:") return { status: "unavailable" };
+    url.searchParams.set("api_key", apiKey);
+    const response = await fetch(url.toString(), {
+      headers: { Accept: "application/json" },
+      redirect: "error",
+      signal: controller.signal,
+    });
+    if (response.status === 401 || response.status === 403) return { status: "unauthorised" };
+    if (!response.ok) return { status: "unavailable" };
+    const data = await response.json() as { balance?: unknown; currency?: unknown };
+    const amount = data.balance;
+    const balance = typeof amount === "string" && /^-?\d+(\.\d+)?$/.test(amount.trim()) ? Number(amount) : amount;
+    const currency = typeof data.currency === "string" ? data.currency.trim().toUpperCase() : "";
+    if (typeof balance !== "number" || !Number.isFinite(balance) || !/^[A-Z]{3}$/.test(currency)) {
+      return { status: "unavailable" };
+    }
+    return { status: "ok", balance, currency, checkedAt: Date.now() };
+  } catch {
+    return { status: "unavailable" };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 
 // Two SMS pages (2 × 153 characters) keeps cost predictable.
 const MAX_LENGTH = 306;
@@ -42,7 +80,7 @@ export async function sendSms(to: string, body: string): Promise<SmsResult> {
   if (!apiKey) return { status: "failed", error: "TERMII_API_KEY is not set" };
   const number = termiiNumber(to);
   if (number === null) return { status: "failed", error: `Not a Nigerian mobile number: ${to}` };
-  const base = (env.TERMII_BASE_URL ?? "https://v3.api.termii.com").replace(/\/+$/, "");
+  const base = termiiBase();
   try {
     const response = await fetch(`${base}/api/sms/send`, {
       method: "POST",
@@ -83,7 +121,7 @@ export async function callWithCode(to: string, code: string): Promise<SmsResult>
   const number = termiiNumber(to);
   if (number === null) return { status: "failed", error: `Not a Nigerian mobile number: ${to}` };
   if (!/^[1-9]\d{3,7}$/.test(code)) return { status: "failed", error: "A voice code is 4 to 8 digits and can't start with 0" };
-  const base = (env.TERMII_BASE_URL ?? "https://v3.api.termii.com").replace(/\/+$/, "");
+  const base = termiiBase();
   try {
     const response = await fetch(`${base}/api/sms/otp/call`, {
       method: "POST",

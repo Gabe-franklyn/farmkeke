@@ -1,5 +1,15 @@
 /** Whether texts actually go out (a Termii key is set and sending isn't paused). */
 export declare const smsConfigured: () => boolean;
+export type TermiiBalance = {
+    status: "ok";
+    balance: number;
+    currency: string;
+    checkedAt: number;
+} | {
+    status: "unconfigured" | "unauthorised" | "unavailable";
+};
+/** The wallet remains readable even when outgoing messages are paused. */
+export declare function readTermiiBalance(): Promise<TermiiBalance>;
 export type SmsResult = {
     status: "sent";
     reference: string | undefined;

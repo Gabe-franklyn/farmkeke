@@ -4,10 +4,12 @@
 // newest first, and whether the network delivered it. "Sent" only means
 // Termii accepted it; the delivery report (convex/texts.ts) says whether the
 // phone got it. Sign-up codes are listed without the code.
-import { useQuery, usePaginatedQuery } from "convex/react";
-import { CheckCircle2, Clock3, Phone, TriangleAlert, XCircle, type LucideIcon } from "lucide-react";
-import { useState } from "react";
+import { useAction, useQuery, usePaginatedQuery } from "convex/react";
+import { CheckCircle2, Clock3, Phone, RefreshCw, TriangleAlert, Wallet, XCircle, type LucideIcon } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useStaff } from "@/components/admin/context";
 import { DataTable, FilterTabs, LoadMore, Notice, PageHeader, Panel, TableSkeleton, type Column } from "@/components/admin/ui";
+import { Button } from "@/components/ui/Button";
 import { admin } from "@/convex/admin";
 import { dateTime } from "@/lib/format";
 
@@ -26,6 +28,77 @@ type TextRow = {
 };
 
 const KIND: Record<TextRow["kind"], string> = { code: "Sign-up code", notification: "Order or account", test: "Test" };
+
+const LOW_BALANCE_NGN = 1000;
+const REFRESH_MS = 5 * 60_000;
+
+function TermiiWallet() {
+  const read = useAction(admin.texts.balance);
+  const [result, setResult] = useState<Awaited<ReturnType<typeof read>> | null>(null);
+  const [loading, setLoading] = useState(true);
+  const pending = useRef(false);
+  const refresh = useCallback(async () => {
+    if (pending.current) return;
+    pending.current = true;
+    setLoading(true);
+    try {
+      setResult(await read({}));
+    } catch {
+      setResult({ status: "unavailable" });
+    } finally {
+      pending.current = false;
+      setLoading(false);
+    }
+  }, [read]);
+
+  useEffect(() => {
+    const refreshVisible = () => {
+      if (!document.hidden) void refresh();
+    };
+    const initial = window.setTimeout(refreshVisible, 0);
+    const timer = window.setInterval(refreshVisible, REFRESH_MS);
+    document.addEventListener("visibilitychange", refreshVisible);
+    return () => {
+      window.clearTimeout(initial);
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refreshVisible);
+    };
+  }, [refresh]);
+
+  const wallet = result?.status === "ok" ? result : null;
+  const empty = wallet && wallet.balance <= 0;
+  const low = wallet && wallet.currency === "NGN" && wallet.balance <= LOW_BALANCE_NGN;
+  const amount = wallet ? new Intl.NumberFormat("en-NG", {
+    style: "currency", currency: wallet.currency, minimumFractionDigits: 2,
+  }).format(wallet.balance) : null;
+  const error = result?.status === "unconfigured" ? "Termii is not configured. Ask a platform administrator to check the API key."
+    : result?.status === "unauthorised" ? "Termii refused access. Check the API key and workspace."
+    : "Couldn’t check the wallet. Refresh to try again.";
+
+  return (
+    <section aria-label="Termii balance" className="mb-5 flex flex-wrap items-center gap-4 rounded-[18px] bg-surface p-5 shadow-[inset_0_0_0_1px_var(--color-line)] m:gap-3 m:p-4">
+      <div className="flex min-w-0 flex-1 items-start gap-3">
+        <span className="tile size-11 shrink-0 rounded-xl m:hidden"><Wallet aria-hidden className="size-5" /></span>
+        <div aria-live="polite" aria-atomic="true">
+          <h2 className="text-sm font-semibold text-muted">Termii balance</h2>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <span className="font-display text-[26px] leading-8 font-extrabold text-ink tabular-nums m:text-[22px]">
+              {amount ?? (loading ? "Checking…" : "Unavailable")}
+            </span>
+            {empty ? <span className="badge b-err">Out of credit</span> : low ? <span className="badge b-pend">Low balance</span> : null}
+          </div>
+          <p className="mt-1 text-xs text-subtle">
+            {wallet ? `Checked ${dateTime(wallet.checkedAt)} WAT · Updates every 5 minutes while open` : loading ? "Reading your SMS wallet…" : error}
+          </p>
+          {empty || low ? <p className="mt-1 text-sm font-semibold text-err">Top up in Termii for verification codes and order updates.</p> : null}
+        </div>
+      </div>
+      <Button variant="ghost" size="sm" loading={loading} onClick={refresh} icon={<RefreshCw aria-hidden className="size-4" />} className="m:w-full">
+        Refresh balance
+      </Button>
+    </section>
+  );
+}
 
 /** "+2348031234567" → "0803 123 4567" */
 const local = (to: string) => {
@@ -81,6 +154,7 @@ const columns: Column<TextRow>[] = [
 ];
 
 export function TextsView() {
+  const staff = useStaff();
   const [tab, setTab] = useState<"all" | "failed" | "pending" | "delivered">("all");
   const [since] = useState(() => Date.now() - 24 * 3_600_000);
   const summary = useQuery(admin.texts.summary, { since });
@@ -93,6 +167,7 @@ export function TextsView() {
         title="Text messages"
         description="Every text and code call sent through Termii, and whether the network delivered it. Termii saying “sent” only means it accepted the text."
       />
+      {staff.can("platform.manage") || staff.can("money.view") ? <TermiiWallet /> : null}
       <div className="mb-5 grid grid-cols-4 gap-3 m:grid-cols-2">
         <Stat label="Last 24 hours" value={summary?.total} note={summary ? `${summary.calls} code ${summary.calls === 1 ? "call" : "calls"}` : undefined} />
         <Stat label="Delivered" value={summary?.delivered} note={summary && sentOut > 0 ? `${Math.round((summary.delivered / sentOut) * 100)}% of those sent` : undefined} tone="ok" />

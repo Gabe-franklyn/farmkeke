@@ -4,10 +4,42 @@
 import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
-import { query } from "../_generated/server";
+import { internal } from "../_generated/api";
+import { action, internalQuery, query } from "../_generated/server";
 import { requireStaff } from "../lib/auth";
+import { readTermiiBalance, type TermiiBalance } from "../lib/sms";
 
 const VIEW: ("support.view" | "platform.manage")[] = ["support.view", "platform.manage"];
+
+export const checkBalanceAccess = internalQuery({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    await requireStaff(ctx, ["platform.manage", "money.view"]);
+    return null;
+  },
+});
+
+export const balance = action({
+  args: {},
+  returns: v.union(
+    v.object({ status: v.literal("ok"), balance: v.number(), currency: v.string(), checkedAt: v.number() }),
+    v.object({ status: v.union(v.literal("unconfigured"), v.literal("unauthorised"), v.literal("unavailable")) }),
+  ),
+  handler: async (ctx): Promise<TermiiBalance> => {
+    await ctx.runQuery(internal.admin.texts.checkBalanceAccess, {});
+    return readTermiiBalance();
+  },
+});
+
+// Translate both historical and new workspace errors without exposing workspace IDs.
+function deliveryError(error?: string) {
+  if (error && /^Termii 422: Route not configured for workspace/i.test(error) &&
+      /country=NG\s+channel=SMS\s+route=DND\b/i.test(error)) {
+    return "Termii 422: Ask Termii support to enable the Nigerian DND (transactional SMS) route for this workspace.";
+  }
+  return error ?? null;
+}
 
 const textView = (t: Doc<"smsLog">) => ({
   id: t._id,
@@ -21,7 +53,7 @@ const textView = (t: Doc<"smsLog">) => ({
   delivery: t.delivery ?? null,
   deliveryStatus: t.deliveryStatus ?? null,
   deliveryAt: t.deliveryAt ?? null,
-  error: t.error ?? null,
+  error: deliveryError(t.error),
 });
 
 export const list = query({

@@ -27,12 +27,88 @@ beforeEach(() => {
 });
 afterEach(() => {
   delete process.env.TERMII_API_KEY;
+  delete process.env.TERMII_BASE_URL;
+  delete process.env.SMS_ENABLED;
   delete process.env.TERMII_WEBHOOK_KEY;
   delete process.env.TERMII_WEBHOOK_SECRET;
   vi.unstubAllGlobals();
 });
 
 const logRows = (t: ReturnType<typeof convexTest>) => t.run(async (ctx) => await ctx.db.query("smsLog").collect());
+
+async function staffFor(t: ReturnType<typeof convexTest>, role: string) {
+  const user = await t.run(async (ctx) => {
+    const id = await ctx.db.insert("users", { email: role + "@example.com" });
+    const sessionId = await ctx.db.insert("authSessions", { userId: id, expirationTime: Date.now() + 3600000 });
+    await grantStaff(ctx, { id, sessionId }, role);
+    return { id, sessionId };
+  });
+  return t.withIdentity({ subject: `${user.id}|${user.sessionId}`, tokenIdentifier: `test|${user.id}` });
+}
+
+test("wallet access is checked before contacting Termii", async () => {
+  const t = convexTest(schema, modules);
+  const request = vi.fn();
+  vi.stubGlobal("fetch", request);
+  await expect(t.action(api.admin.texts.balance, {})).rejects.toThrow();
+  const catalog = await staffFor(t, "catalog");
+  await expect(catalog.action(api.admin.texts.balance, {})).rejects.toThrow(/FORBIDDEN/);
+  const admin = await staffFor(t, "admin");
+  delete process.env.TERMII_API_KEY;
+  await expect(admin.action(api.admin.texts.balance, {})).resolves.toEqual({ status: "unconfigured" });
+  expect(request).not.toHaveBeenCalled();
+});
+
+test("wallet uses the SMS workspace and exposes only amount, currency and check time, even for zero", async () => {
+  const t = convexTest(schema, modules);
+  const admin = await staffFor(t, "admin");
+  process.env.TERMII_BASE_URL = "https://example.termii.com/";
+  process.env.TERMII_API_KEY = "test+key&";
+  process.env.SMS_ENABLED = "false";
+  const request = vi.fn().mockResolvedValueOnce(Response.json({ balance: 0, currency: "NGN", user: "private" }))
+    .mockResolvedValueOnce(Response.json({ balance: "785.57", currency: "ngn", application: "private" }));
+  vi.stubGlobal("fetch", request);
+  for (const balance of [0, 785.57]) {
+    await expect(admin.action(api.admin.texts.balance, {})).resolves.toEqual({
+      status: "ok", balance, currency: "NGN", checkedAt: expect.any(Number),
+    });
+  }
+  expect(request).toHaveBeenCalledWith("https://example.termii.com/api/get-balance?api_key=test%2Bkey%26", expect.objectContaining({ redirect: "error" }));
+  expect(await logRows(t)).toEqual([]);
+});
+
+test("wallet errors never become a zero balance or return request details", async () => {
+  const admin = await staffFor(convexTest(schema, modules), "admin");
+  const request = vi.fn()
+    .mockResolvedValueOnce(new Response("tk_test", { status: 401 }))
+    .mockResolvedValueOnce(new Response("tk_test", { status: 503 }))
+    .mockResolvedValueOnce(Response.json({ balance: null, currency: "NGN" }))
+    .mockResolvedValueOnce(Response.json({ balance: "", currency: "NGN" }))
+    .mockResolvedValueOnce(new Response("unreadable"))
+    .mockRejectedValueOnce(new Error("/api/get-balance?api_key=tk_test"));
+  vi.stubGlobal("fetch", request);
+  await expect(admin.action(api.admin.texts.balance, {})).resolves.toEqual({ status: "unauthorised" });
+  for (let i = 0; i < 5; i++) {
+    await expect(admin.action(api.admin.texts.balance, {})).resolves.toEqual({ status: "unavailable" });
+  }
+});
+
+test("historical Termii 422 workspace failures are distinguished from low credit", async () => {
+  const t = convexTest(schema, modules);
+  const staff = await staffFor(t, "support");
+  await t.run(async (ctx) => {
+    for (const error of [
+      "Termii 422: Route not configured for workspace=private-workspace country=NG channel=SMS route=DND. Contact platform support.",
+      "Termii 400: Insufficient balance",
+    ]) {
+      await ctx.db.insert("smsLog", { to: "+2348031234567", status: "failed", body: "Bill ready", error });
+    }
+  });
+  const list = await staff.query(api.admin.texts.list, { paginationOpts: { numItems: 10, cursor: null } });
+  expect(list.page[0].error).toBe("Termii 400: Insufficient balance");
+  expect(list.page[1].error).toContain("Nigerian DND");
+  expect(list.page[1].error).not.toContain("private-workspace");
+});
 
 test("Termii's report words map to delivered, failed or still on its way", () => {
   expect(deliveryOf("Delivered")).toBe("delivered");
